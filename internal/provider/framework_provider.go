@@ -3,10 +3,13 @@ package provider
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
-	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-api-http-client-integrations/jamf/jamfprointegration"
+	"github.com/deploymenttheory/go-api-http-client/httpclient"
+	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
@@ -279,6 +282,7 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	enableClientSDKLogs := getBoolWithDefault(config.EnableClientSDKLogs, false)
 	clientSDKLogExportPath := getStringWithDefault(config.ClientSDKLogExportPath, "")
 	hideSensitiveData := getBoolWithDefault(config.HideSensitiveData, true)
+	loadBalancerLock := getBoolWithDefault(config.LoadBalancerLock, false)
 	tokenRefreshBuffer := time.Duration(getInt64WithDefault(config.TokenRefreshBufferPeriodSeconds, 300)) * time.Second
 	mandatoryRequestDelay := time.Duration(getInt64WithDefault(config.MandatoryRequestDelayMilliseconds, 100)) * time.Millisecond
 
@@ -321,41 +325,140 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 			return
 		}
 	}
-	if err := unsupportedConfig(authProvider, getStringValueWithEnvFallback(config.BearerTokenHeader, "JAMFPRO_BEARER_TOKEN_HEADER"), len(config.CustomCookies.Elements())); err != nil {
-		resp.Diagnostics.AddError("Unsupported provider configuration", err.Error())
-		return
-	}
-	requestHeaders, err := requestHeaderConfig(headers, authMethod)
+	headerConfig, err := requestHeaderConfig(headers, getStringValueWithEnvFallback(config.BearerTokenHeader, "JAMFPRO_BEARER_TOKEN_HEADER"), authMethod)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid request header configuration", err.Error())
 		return
 	}
-	auth := &jamfpro.AuthConfig{
-		InstanceDomain:           instanceFQDN,
-		AuthMethod:               authMethod,
-		ClientID:                 clientID,
-		ClientSecret:             clientSecret,
-		Username:                 basicUsername,
-		Password:                 basicPassword,
-		TokenRefreshBufferPeriod: tokenRefreshBuffer,
-		HideSensitiveData:        hideSensitiveData,
+	baseURL := instanceFQDN
+	if authProvider == "platform" {
+		baseURL = platformBaseURL
+	}
+	// Token bootstrap and SDK requests must use the same library-owned header policy.
+	bootstrapClient, err := headerConfig.HTTPClient(http.Client{Timeout: 60 * time.Second}, baseURL)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid request header configuration", err.Error())
+		return
+	}
+	var jamfIntegration *jamfprointegration.Integration
+
+	switch authProvider {
+	case "platform":
+		jamfIntegration, err = jamfprointegration.BuildWithPlatformGatewayOAuth(
+			platformBaseURL,
+			sugaredLogger,
+			tokenRefreshBuffer,
+			clientID,
+			clientSecret,
+			platformTenantID,
+			hideSensitiveData,
+			bootstrapClient,
+		)
+	case "direct":
+		switch authMethod {
+		case "oauth2":
+			jamfIntegration, err = jamfprointegration.BuildWithOAuth(
+				instanceFQDN,
+				sugaredLogger,
+				tokenRefreshBuffer,
+				clientID,
+				clientSecret,
+				hideSensitiveData,
+				bootstrapClient,
+			)
+		case "basic":
+			jamfIntegration, err = jamfprointegration.BuildWithBasicAuth(
+				instanceFQDN,
+				sugaredLogger,
+				tokenRefreshBuffer,
+				basicUsername,
+				basicPassword,
+				hideSensitiveData,
+				bootstrapClient,
+			)
+		}
 	}
 
-	// The new SDK keeps a cookie jar, so sticky sessions need no setup here.
-	jamfProSdk, err := jamfpro.NewClient(auth,
-		jamfpro.WithLogger(sugaredLogger.Desugar()),
-		jamfpro.WithGlobalHeaders(requestHeaders),
-		jamfpro.WithMandatoryRequestDelay(mandatoryRequestDelay),
-	)
 	if err != nil {
 		resp.Diagnostics.AddError(
-			"Error building Jamf Pro client",
+			"Error building jamf integration",
 			fmt.Sprintf("Error: %v", err),
 		)
 		return
 	}
 
-	warning, err := CheckJamfProVersion(ctx, jamfProSdk)
+	// Handle cookies - matching SDKv2 provider logic
+	var cookiesList []*http.Cookie
+
+	if loadBalancerLock {
+		cookies, err := jamfIntegration.GetSessionCookies()
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error getting session cookies",
+				fmt.Sprintf("error: %v", err),
+			)
+			return
+		}
+		cookiesList = append(cookiesList, cookies...)
+	}
+
+	// Handle custom cookies
+	if !config.CustomCookies.IsNull() && !config.CustomCookies.IsUnknown() {
+		var customCookies []customCookieModel
+		resp.Diagnostics.Append(config.CustomCookies.ElementsAs(ctx, &customCookies, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		jamfLoadBalancerCookieName := "jpro-ingress"
+		for _, cookieConfig := range customCookies {
+			cookieName := cookieConfig.Name.ValueString()
+			cookieValue := cookieConfig.Value.ValueString()
+
+			if cookieName == jamfLoadBalancerCookieName && loadBalancerLock {
+				resp.Diagnostics.AddError(
+					"Error: Conflicts in Load balancer configuration",
+					"Both 'jamfpro_load_balancer_lock' and 'custom_cookies' with 'jpro-ingress' are set. Please use only one method.",
+				)
+				return
+			}
+
+			cookie := &http.Cookie{
+				Name:  cookieName,
+				Value: cookieValue,
+			}
+			cookiesList = append(cookiesList, cookie)
+		}
+	}
+
+	// Build HTTP client configuration - exactly matching SDKv2 provider
+	clientConfig := httpclient.ClientConfig{
+		Integration:              jamfIntegration,
+		Sugar:                    sugaredLogger,
+		HideSensitiveData:        hideSensitiveData,
+		TokenRefreshBufferPeriod: tokenRefreshBuffer,
+		CustomCookies:            cookiesList,
+		RequestHeaders:           headerConfig,
+		MandatoryRequestDelay:    mandatoryRequestDelay,
+		RetryEligiableRequests:   false, // Forced because terraform handles concurrency
+		HTTP:                     http.Client{},
+	}
+
+	httpClient, err := clientConfig.Build()
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error building HTTP client",
+			fmt.Sprintf("Error: %v", err),
+		)
+		return
+	}
+
+	// Create Jamf Pro SDK client - mirroring SDKv2 provider logic
+	jamfProSdk := jamfpro.Client{
+		HTTP: httpClient,
+	}
+
+	warning, err := CheckJamfProVersion(&jamfProSdk)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Failed to verify Jamf Pro version",
@@ -371,6 +474,6 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	}
 
 	// Store client for use by resources and data sources
-	resp.ResourceData = jamfProSdk
-	resp.DataSourceData = jamfProSdk
+	resp.ResourceData = &jamfProSdk
+	resp.DataSourceData = &jamfProSdk
 }

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	apiresponse "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
+	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
 )
 
 var errTestUnrelatedGroup = errors.New("permission denied for group 404")
