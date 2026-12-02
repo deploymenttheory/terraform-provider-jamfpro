@@ -12,6 +12,7 @@ import (
 	"github.com/deploymenttheory/go-api-http-client-integrations/jamf/jamfprointegration"
 	"github.com/deploymenttheory/go-api-http-client/httpclient"
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	jamfprov2 "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/access_management_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account_driven_user_enrollment_settings"
@@ -815,6 +816,33 @@ func Provider() *schema.Provider {
 		jamfProSdk := jamfpro.Client{
 			HTTP: httpClient,
 		}
+
+		// ============================================================================
+		// go-sdk-jamfpro-v2 client: TEMPORARY, MIGRATION ONLY
+		//
+		// Builds the new SDK's client from the same provider settings as the old
+		// client above, to check that the settings map onto it. The result is
+		// dropped: nothing uses it and it is not passed to any resource or data
+		// source. A failure is a warning only. The old client stays in charge.
+		//
+		// NewClient fetches a token, so this makes one extra call to Jamf.
+		// ============================================================================
+		customCookieList, _ := customCookies.([]any)
+		if _, err := newSDKv2Client(&jamfprov2.AuthConfig{
+			InstanceDomain:           jamfFQDN,
+			AuthMethod:               authMethod,
+			ClientID:                 clientId,
+			ClientSecret:             clientSecret,
+			Username:                 basicAuthUsername,
+			Password:                 basicAuthPassword,
+			TokenRefreshBufferPeriod: tokenRefrshBufferPeriod,
+			HideSensitiveData:        hide_sensitive_data,
+		}, authProvider, headerConfig, len(customCookieList), defaultLogger, config.MandatoryRequestDelay); err != nil {
+			diags = append(diags, diag.Diagnostic{Severity: diag.Warning, Summary: "go-sdk-jamfpro-v2 client did not initialise", Detail: err.Error()})
+		}
+		// ============================================================================
+		// End of go-sdk-jamfpro-v2 client
+		// ============================================================================
 
 		warning, err := CheckJamfProVersion(&jamfProSdk)
 		if err != nil {
