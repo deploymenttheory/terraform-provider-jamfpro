@@ -4,11 +4,14 @@ package provider
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"time"
 
-	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-api-http-client-integrations/jamf/jamfprointegration"
+	"github.com/deploymenttheory/go-api-http-client/httpclient"
+	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/access_management_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account_driven_user_enrollment_settings"
@@ -545,6 +548,7 @@ func Provider() *schema.Provider {
 	provider.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (any, diag.Diagnostics) {
 		var err error
 		var diags diag.Diagnostics
+		var jamfIntegration *jamfprointegration.Integration
 		var jamfFQDN,
 			clientId,
 			clientSecret,
@@ -586,6 +590,8 @@ func Provider() *schema.Provider {
 			return nil, append(diags, diag.FromErr(err)...)
 		}
 
+		sugaredLogger := defaultLogger.Sugar()
+
 		// Auth
 		authMethod := GetAuthMethod(d, &diags)
 		authProvider := d.Get("auth_provider").(string)
@@ -609,17 +615,18 @@ func Provider() *schema.Provider {
 			header := item.(map[string]any)
 			headers = append(headers, customHeaderModel{Name: header["name"].(string), Value: header["value"].(string)})
 		}
-		if err := unsupportedConfig(authProvider, d.Get("bearer_token_header").(string), len(d.Get("custom_cookies").([]any))); err != nil {
-			return nil, append(diags, diag.Diagnostic{Severity: diag.Error, Summary: "Unsupported provider configuration", Detail: err.Error()})
-		}
-		requestHeaders, err := requestHeaderConfig(headers, authMethod)
+		headerConfig, err := requestHeaderConfig(headers, d.Get("bearer_token_header").(string), authMethod)
 		if err != nil {
 			return nil, append(diags, diag.Diagnostic{Severity: diag.Error, Summary: "Invalid request header configuration", Detail: err.Error()})
 		}
-		auth := &jamfpro.AuthConfig{
-			AuthMethod:               authMethod,
-			TokenRefreshBufferPeriod: tokenRefrshBufferPeriod,
-			HideSensitiveData:        hide_sensitive_data,
+		baseURL := strings.TrimRight(d.Get("jamfpro_instance_fqdn").(string), "/")
+		if authProvider == "platform" {
+			baseURL = strings.TrimRight(d.Get("platform_base_url").(string), "/")
+		}
+		// Token bootstrap and SDK requests must use the same library-owned header policy.
+		bootstrapClient, err := headerConfig.HTTPClient(http.Client{}, baseURL)
+		if err != nil {
+			return nil, append(diags, diag.Diagnostic{Severity: diag.Error, Summary: "Invalid request header configuration", Detail: err.Error()})
 		}
 
 		switch authProvider {
@@ -642,7 +649,16 @@ func Provider() *schema.Provider {
 			}
 			clientId = GetClientID(d, &diags)
 			clientSecret = GetClientSecret(d, &diags)
-			// TODO(sdk-v2): platform gateway OAuth. unsupportedConfig rejects it above.
+			jamfIntegration, err = jamfprointegration.BuildWithPlatformGatewayOAuth(
+				platformBaseURL,
+				sugaredLogger,
+				tokenRefrshBufferPeriod,
+				clientId,
+				clientSecret,
+				platformTenantID,
+				hide_sensitive_data,
+				bootstrapClient,
+			)
 
 		case "direct":
 			switch authMethod {
@@ -650,13 +666,29 @@ func Provider() *schema.Provider {
 				jamfFQDN = GetJamfFqdn(d, &diags)
 				clientId = GetClientID(d, &diags)
 				clientSecret = GetClientSecret(d, &diags)
-				auth.InstanceDomain, auth.ClientID, auth.ClientSecret = jamfFQDN, clientId, clientSecret
+				jamfIntegration, err = jamfprointegration.BuildWithOAuth(
+					jamfFQDN,
+					sugaredLogger,
+					tokenRefrshBufferPeriod,
+					clientId,
+					clientSecret,
+					hide_sensitive_data,
+					bootstrapClient,
+				)
 
 			case "basic":
 				jamfFQDN = GetJamfFqdn(d, &diags)
 				basicAuthUsername = GetBasicAuthUsername(d, &diags)
 				basicAuthPassword = GetBasicAuthPassword(d, &diags)
-				auth.InstanceDomain, auth.Username, auth.Password = jamfFQDN, basicAuthUsername, basicAuthPassword
+				jamfIntegration, err = jamfprointegration.BuildWithBasicAuth(
+					jamfFQDN,
+					sugaredLogger,
+					tokenRefrshBufferPeriod,
+					basicAuthUsername,
+					basicAuthPassword,
+					hide_sensitive_data,
+					bootstrapClient,
+				)
 
 			default:
 				return nil, append(diags, diag.Diagnostic{
@@ -675,8 +707,53 @@ func Provider() *schema.Provider {
 
 		}
 
-		// The new SDK keeps a cookie jar, so sticky sessions need no setup here.
+		if err != nil {
+			return nil, append(diags, diag.Diagnostic{
+				Severity: diag.Error,
+				Summary:  "Error building jamf integration",
+				Detail:   fmt.Sprintf("error: %v", err),
+			})
+		}
+
+		// Cookies
+		var cookiesList []*http.Cookie
 		load_balancer_lock_enabled := d.Get("jamfpro_load_balancer_lock").(bool)
+		customCookies := d.Get("custom_cookies")
+
+		if load_balancer_lock_enabled {
+			cookies, err := jamfIntegration.GetSessionCookies()
+			if err != nil {
+				return nil, append(diags, diag.Diagnostic{
+					Severity: diag.Error,
+					Summary:  "Error getting session cookies",
+					Detail:   fmt.Sprintf("error: %v", err),
+				})
+			}
+
+			cookiesList = append(cookiesList, cookies...)
+
+		}
+
+		if customCookies != nil && len(customCookies.([]any)) > 0 {
+			for _, v := range customCookies.([]any) {
+				name := v.(map[string]any)["name"]
+				value := v.(map[string]any)["value"]
+
+				if name == jamfLoadBalancerCookieName && load_balancer_lock_enabled {
+					return nil, append(diags, diag.Diagnostic{
+						Severity: diag.Error,
+						Summary:  "Cannot have load balancer lock and custom cookie of same name. (jpro-ingress)",
+					})
+				}
+
+				httpCookie := &http.Cookie{
+					Name:  name.(string),
+					Value: value.(string),
+				}
+
+				cookiesList = append(cookiesList, httpCookie)
+			}
+		}
 
 		// Timeout overrides for resourccs which will take longer than the default ones.
 		// Adjusts for if the load balancer lock is on.
@@ -718,16 +795,28 @@ func Provider() *schema.Provider {
 		}
 
 		// Packaging
-		jamfProSdk, err := jamfpro.NewClient(auth,
-			jamfpro.WithLogger(defaultLogger),
-			jamfpro.WithGlobalHeaders(requestHeaders),
-			jamfpro.WithMandatoryRequestDelay(time.Duration(d.Get("mandatory_request_delay_milliseconds").(int))*time.Millisecond),
-		)
+		config := httpclient.ClientConfig{
+			Integration:              jamfIntegration,
+			Sugar:                    sugaredLogger,
+			HideSensitiveData:        d.Get("hide_sensitive_data").(bool),
+			TokenRefreshBufferPeriod: tokenRefrshBufferPeriod,
+			CustomCookies:            cookiesList,
+			RequestHeaders:           headerConfig,
+			MandatoryRequestDelay:    time.Duration(d.Get("mandatory_request_delay_milliseconds").(int)) * time.Millisecond,
+			RetryEligiableRequests:   false, // Forced because terraform handles concurrency
+			HTTP:                     http.Client{},
+		}
+
+		httpClient, err := config.Build()
 		if err != nil {
 			return nil, append(diags, diag.FromErr(err)...)
 		}
 
-		warning, err := CheckJamfProVersion(ctx, jamfProSdk)
+		jamfProSdk := jamfpro.Client{
+			HTTP: httpClient,
+		}
+
+		warning, err := CheckJamfProVersion(&jamfProSdk)
 		if err != nil {
 			return nil, append(diags, diag.Diagnostic{
 				Severity: diag.Error,
@@ -743,7 +832,7 @@ func Provider() *schema.Provider {
 			})
 		}
 
-		return jamfProSdk, diags
+		return &jamfProSdk, diags
 	}
 
 	return provider
