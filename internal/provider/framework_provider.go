@@ -10,6 +10,7 @@ import (
 	"github.com/deploymenttheory/go-api-http-client-integrations/jamf/jamfprointegration"
 	"github.com/deploymenttheory/go-api-http-client/httpclient"
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	jamfprov2 "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
@@ -457,6 +458,32 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	jamfProSdk := jamfpro.Client{
 		HTTP: httpClient,
 	}
+
+	// ============================================================================
+	// go-sdk-jamfpro-v2 client: TEMPORARY, MIGRATION ONLY
+	//
+	// Builds the new SDK's client from the same provider settings as the old
+	// client above, to check that the settings map onto it. The result is
+	// dropped: nothing uses it and it is not passed to any resource or data
+	// source. A failure is a warning only. The old client stays in charge.
+	//
+	// NewClient fetches a token, so this makes one extra call to Jamf.
+	// ============================================================================
+	if _, err := newSDKv2Client(&jamfprov2.AuthConfig{
+		InstanceDomain:           instanceFQDN,
+		AuthMethod:               authMethod,
+		ClientID:                 clientID,
+		ClientSecret:             clientSecret,
+		Username:                 basicUsername,
+		Password:                 basicPassword,
+		TokenRefreshBufferPeriod: tokenRefreshBuffer,
+		HideSensitiveData:        hideSensitiveData,
+	}, authProvider, headerConfig, len(config.CustomCookies.Elements()), sugaredLogger.Desugar(), mandatoryRequestDelay); err != nil {
+		resp.Diagnostics.AddWarning("go-sdk-jamfpro-v2 client did not initialise", err.Error())
+	}
+	// ============================================================================
+	// End of go-sdk-jamfpro-v2 client
+	// ============================================================================
 
 	warning, err := CheckJamfProVersion(&jamfProSdk)
 	if err != nil {
