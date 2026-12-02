@@ -31,6 +31,12 @@ func navigateToFieldRecursive(current reflect.Value, parts []string) (reflect.Va
 		if current.IsNil() {
 			return reflect.Value{}, false
 		}
+		// Point the copy at its own struct, so redacting it leaves the caller's payload alone.
+		if current.CanSet() {
+			clone := reflect.New(current.Type().Elem())
+			clone.Elem().Set(current.Elem())
+			current.Set(clone)
+		}
 		current = current.Elem()
 	}
 
