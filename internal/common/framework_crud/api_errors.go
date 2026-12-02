@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
+	apiresponse "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 )
 
 // APIStatusCode returns a wrapped SDK API error's HTTP status, or zero for a transport error.
