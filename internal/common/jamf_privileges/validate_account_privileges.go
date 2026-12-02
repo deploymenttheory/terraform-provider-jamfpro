@@ -1,11 +1,14 @@
 package jamf_privileges
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/accounts"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_role_privileges"
+	"resty.dev/v3"
 
 	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
@@ -18,13 +21,13 @@ type invalidPrivInfo struct {
 }
 
 type privilegeCatalog interface {
-	GetJamfAPIPrivileges() (*jamfpro.ResourceApiRolePrivilegesList, error)
+	ListV1(ctx context.Context) (*api_role_privileges.ListResponse, *resty.Response, error)
 }
 
 // ValidateAccountPrivileges validates names against the connected server's privilege
 // catalog. An administrator's assigned privileges are not a complete catalog.
-func ValidateAccountPrivileges(client privilegeCatalog, privileges jamfpro.AccountSubsetPrivileges) error {
-	catalog, err := client.GetJamfAPIPrivileges()
+func ValidateAccountPrivileges(ctx context.Context, client privilegeCatalog, privileges accounts.PrivilegesSubset) error {
+	catalog, _, err := client.ListV1(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to fetch the Jamf Pro privilege catalog (requires Read API Roles): %w", err)
 	}
