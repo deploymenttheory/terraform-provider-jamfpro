@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"resty.dev/v3"
 )
 
 // Type definitions for function signatures used in CRUD operations
@@ -16,17 +17,20 @@ import (
 // payoadConstructorFunc defines a function type that builds an SDK payload from ResourceData
 type payoadConstructorFunc[T any] func(*schema.ResourceData) (*T, error)
 
+// sdkID is the type an SDK call takes for a resource ID: string in the Jamf Pro API, int in the Classic API.
+type sdkID interface{ string | int }
+
 // sdkCreateUpdateFunc defines a function type for SDK create/update operations
-type sdkCreateUpdateFunc[PayloadType any, ResponseType any] func(Payload *PayloadType) (*ResponseType, error)
+type sdkCreateUpdateFunc[PayloadType any, ResponseType any] func(ctx context.Context, Payload *PayloadType) (*ResponseType, *resty.Response, error)
 
 // sdkUpdateFunc defines a function type for SDK update operations requiring a resource ID
-type sdkUpdateFunc[PayloadType any, ResponseType any] func(resourceID string, Payload *PayloadType) (*ResponseType, error)
+type sdkUpdateFunc[idType sdkID, PayloadType any, ResponseType any] func(ctx context.Context, resourceID idType, Payload *PayloadType) (*ResponseType, *resty.Response, error)
 
 // sdkGetFunc defines a function type for SDK read operations
-type sdkGetFunc[responseType any] func(resourceID string) (*responseType, error)
+type sdkGetFunc[idType sdkID, responseType any] func(ctx context.Context, resourceID idType) (*responseType, *resty.Response, error)
 
 // sdkDeleteFunc defines a function type for SDK delete operations
-type sdkDeleteFunc func(resourceID string) error
+type sdkDeleteFunc[idType sdkID] func(ctx context.Context, resourceID idType) (*resty.Response, error)
 
 // providerStateFunc defines a function type for updating Terraform state from SDK response
 type providerStateFunc[resourceType any] func(d *schema.ResourceData, resource *resourceType) diag.Diagnostics
@@ -68,7 +72,7 @@ func Create[sdkPayloadType any, sdkResponseType any](
 	var outcomeResponse *sdkResponseType
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		outcomeResponse, apiErr = serverOutcomeFunc(payload)
+		outcomeResponse, _, apiErr = serverOutcomeFunc(ctx, payload)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -102,12 +106,12 @@ func Create[sdkPayloadType any, sdkResponseType any](
 //
 // Returns:
 // - diag.Diagnostics containing any errors or warnings from the operation
-func Update[sdkPayloadType any, sdkResponseType any](
+func Update[idType sdkID, sdkPayloadType any, sdkResponseType any](
 	ctx context.Context,
 	d *schema.ResourceData,
 	meta any,
 	constructor payoadConstructorFunc[sdkPayloadType],
-	outcomeFunc sdkUpdateFunc[sdkPayloadType, sdkResponseType],
+	outcomeFunc sdkUpdateFunc[idType, sdkPayloadType, sdkResponseType],
 	reader providerReadFunc,
 
 ) diag.Diagnostics {
@@ -122,8 +126,13 @@ func Update[sdkPayloadType any, sdkResponseType any](
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro %s for update: %v", payloadtypeName, err))
 	}
 
+	id, err := parseID[idType](resourceID)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := outcomeFunc(resourceID, payload)
+		_, _, apiErr := outcomeFunc(ctx, id, payload)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -150,22 +159,27 @@ func Update[sdkPayloadType any, sdkResponseType any](
 //
 // Returns:
 // - diag.Diagnostics containing any errors or warnings from the operation
-func Read[sdkResponseType any](
+func Read[idType sdkID, sdkResponseType any](
 	ctx context.Context,
 	d *schema.ResourceData,
 	meta any,
 	removeDeleteResourcesFromState bool,
-	serverOutcomeFunc sdkGetFunc[sdkResponseType],
+	serverOutcomeFunc sdkGetFunc[idType, sdkResponseType],
 	providerStateFunc providerStateFunc[sdkResponseType],
 ) diag.Diagnostics {
 
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
+	id, err := parseID[idType](resourceID)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+
 	var response *sdkResponseType
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = serverOutcomeFunc(resourceID)
+		response, _, apiErr = serverOutcomeFunc(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -190,12 +204,17 @@ func Read[sdkResponseType any](
 //
 // Returns:
 // - diag.Diagnostics containing any errors or warnings from the operation
-func Delete(ctx context.Context, d *schema.ResourceData, meta any, serverOutcomeFunc sdkDeleteFunc) diag.Diagnostics {
+func Delete[idType sdkID](ctx context.Context, d *schema.ResourceData, meta any, serverOutcomeFunc sdkDeleteFunc[idType]) diag.Diagnostics {
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		apiErr := serverOutcomeFunc(resourceID)
+	id, err := parseID[idType](resourceID)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
+		_, apiErr := serverOutcomeFunc(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
