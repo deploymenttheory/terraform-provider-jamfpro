@@ -370,3 +370,19 @@ func BenchmarkSerializeAndRedactJSON(b *testing.B) {
 		}
 	}
 }
+
+func TestSerializeAndRedactLeavesPayloadBehindPointersAlone(t *testing.T) {
+	payload := &TestStruct{Nested: &NestedStruct{Secret: "s3cret", DeepNest: &DeepNestedStruct{HiddenField: "hidden"}}}
+	fields := []string{"Nested.Secret", "Nested.DeepNest.HiddenField"}
+
+	out, err := SerializeAndRedactJSON(payload, fields)
+	if err != nil || strings.Contains(out, "s3cret") || strings.Contains(out, "hidden") {
+		t.Fatalf("JSON output not redacted: %v\n%s", err, out)
+	}
+	if _, err := SerializeAndRedactXML(payload, fields); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Nested.Secret != "s3cret" || payload.Nested.DeepNest.HiddenField != "hidden" {
+		t.Fatalf("redaction changed the real payload: %+v", payload.Nested)
+	}
+}
