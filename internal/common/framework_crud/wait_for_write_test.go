@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
+	apiresponse "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 	"github.com/stretchr/testify/require"
 )
 

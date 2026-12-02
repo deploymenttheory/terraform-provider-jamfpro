@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	frameworkprovider "github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -123,7 +123,7 @@ func TestProviderRequestHeadersAndTokenRefresh(t *testing.T) {
 			require.False(t, failed, "provider configuration failed")
 			require.Equal(t, int32(1), tokens.Load())
 			time.Sleep(1100 * time.Millisecond)
-			version, err := client.GetJamfProVersion()
+			version, _, err := client.JamfProAPI.JamfProVersion.GetV1(context.Background())
 			require.NoError(t, err)
 			require.Equal(t, "11.33.3", *version.Version)
 			require.Equal(t, int32(2), tokens.Load(), "the header must use the automatically refreshed token")

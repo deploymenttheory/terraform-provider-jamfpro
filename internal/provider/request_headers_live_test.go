@@ -3,6 +3,7 @@
 package provider
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"testing"
@@ -37,7 +38,7 @@ func TestLiveProxyHeaders(t *testing.T) {
 			client, failed := configureHeaderTestProvider(t, framework, input)
 			require.False(t, failed, "provider configuration through the live proxy failed")
 			time.Sleep(1100 * time.Millisecond)
-			version, err := client.GetJamfProVersion()
+			version, _, err := client.JamfProAPI.JamfProVersion.GetV1(context.Background())
 			require.NoError(t, err)
 			require.Equal(t, config.ExpectedVersion, *version.Version)
 		})

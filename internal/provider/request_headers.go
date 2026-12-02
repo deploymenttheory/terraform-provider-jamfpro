@@ -5,13 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-
-	"github.com/deploymenttheory/go-api-http-client/httpclient"
 )
 
 var (
 	errDuplicateCustomHeader = errors.New("custom header names must be unique, ignoring case")
 	errBasicProxyHeader      = errors.New("a custom Authorization header requires auth_method oauth2; Jamf basic authentication needs Authorization for its token request")
+	errUnsupportedBySDK      = errors.New("not supported by go-sdk-jamfpro-v2 yet")
 )
 
 type customHeaderModel struct {
@@ -19,17 +18,33 @@ type customHeaderModel struct {
 	Value string `tfsdk:"value"`
 }
 
-func requestHeaderConfig(headers []customHeaderModel, tokenHeader, authMethod string) (httpclient.RequestHeaderConfig, error) {
-	result := httpclient.RequestHeaderConfig{BearerTokenHeader: tokenHeader, CustomHeaders: make(map[string]string, len(headers))}
+// unsupportedConfig rejects settings the new SDK cannot honour.
+//
+// TODO(sdk-v2): go-sdk-jamfpro-v2 v0.18.0 has no platform gateway OAuth, always
+// sends the bearer token in Authorization, and has no custom cookies.
+func unsupportedConfig(authProvider, tokenHeader string, customCookies int) error {
+	switch {
+	case authProvider == "platform":
+		return fmt.Errorf("auth_provider 'platform': %w", errUnsupportedBySDK)
+	case tokenHeader != "" && !strings.EqualFold(tokenHeader, "Authorization"):
+		return fmt.Errorf("bearer_token_header: %w", errUnsupportedBySDK)
+	case customCookies > 0:
+		return fmt.Errorf("custom_cookies: %w", errUnsupportedBySDK)
+	}
+	return nil
+}
+
+func requestHeaderConfig(headers []customHeaderModel, authMethod string) (map[string]string, error) {
+	result := make(map[string]string, len(headers))
 	for _, header := range headers {
 		name := http.CanonicalHeaderKey(header.Name)
-		if _, exists := result.CustomHeaders[name]; exists {
-			return httpclient.RequestHeaderConfig{}, fmt.Errorf("%w: %s", errDuplicateCustomHeader, name)
+		if _, exists := result[name]; exists {
+			return nil, fmt.Errorf("%w: %s", errDuplicateCustomHeader, name)
 		}
 		if authMethod == "basic" && strings.EqualFold(name, "Authorization") {
-			return httpclient.RequestHeaderConfig{}, errBasicProxyHeader
+			return nil, errBasicProxyHeader
 		}
-		result.CustomHeaders[name] = header.Value
+		result[name] = header.Value
 	}
 	return result, nil
 }
