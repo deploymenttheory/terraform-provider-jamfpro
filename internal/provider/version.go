@@ -1,11 +1,10 @@
 package provider
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/go-version"
 
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
@@ -16,9 +15,9 @@ const MinimumSupportedJamfProVersion = "11.22.0"
 
 // CheckJamfProVersion validates that the Jamf Pro instance version meets minimum requirements
 // Returns a warning message if the version is below minimum supported, or error if version cannot be determined
-func CheckJamfProVersion(ctx context.Context, client *jamfpro.Client) (warning string, err error) {
+func CheckJamfProVersion(client *jamfpro.Client) (warning string, err error) {
 
-	versionResp, _, err := client.JamfProAPI.JamfProVersion.GetV1(ctx)
+	versionResp, err := client.GetJamfProVersion()
 	if err != nil {
 		return "", fmt.Errorf("failed to retrieve Jamf Pro version: %w", err)
 	}
