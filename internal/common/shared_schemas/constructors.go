@@ -2,7 +2,7 @@
 package sharedschemas
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/shared/models"
 )
 
 const (
@@ -14,25 +14,25 @@ const (
 )
 
 // ConstructSharedResourceSite constructs a SharedResourceSite object from the provided schema data,
-func ConstructSharedResourceSite(siteId int) *jamfpro.SharedResourceSite {
+func ConstructSharedResourceSite(siteId int) *models.SharedResourceSite {
 	if siteId == 0 || siteId == -1 {
-		return &jamfpro.SharedResourceSite{
+		return &models.SharedResourceSite{
 			ID:   EmptySiteId,
 			Name: EmptySiteName,
 		}
 	}
 
-	return &jamfpro.SharedResourceSite{ID: siteId}
+	return &models.SharedResourceSite{ID: siteId}
 }
 
 // ConstructSharedResourceCategory constructs a SharedResourceCategory object from the provided schema data,
-func ConstructSharedResourceCategory(categoryId int) *jamfpro.SharedResourceCategory {
+func ConstructSharedResourceCategory(categoryId int) *models.SharedResourceCategory {
 	if categoryId == 0 || categoryId == -1 {
-		return &jamfpro.SharedResourceCategory{
+		return &models.SharedResourceCategory{
 			ID:   EmptySiteId,
 			Name: EmptySiteName,
 		}
 	}
 
-	return &jamfpro.SharedResourceCategory{ID: categoryId}
+	return &models.SharedResourceCategory{ID: categoryId}
 }
