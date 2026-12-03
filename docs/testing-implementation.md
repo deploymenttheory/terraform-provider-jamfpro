@@ -21,8 +21,8 @@ Each test folder should contain Terraform modules that will be executed automati
 
 ## Automated Testing
 
-Tests are automatically triggered by the `jamfpro-provider-integration-test.yml` GitHub workflow on:
-- Pull requests that modify files in `internal/`
+Tests are run by the `provider-integration-test.yml` GitHub workflow on:
+- A pull request, when a maintainer who has read the code comments `/test <commit>` on it (see `pr-internal-checks.yml`)
 - Manual workflow dispatch
 
 The workflow will:
@@ -36,4 +36,4 @@ The workflow will:
 1. Create your test folder: `testing/payloads/[your_resource_name]/`
 2. Add your Terraform configuration files
 3. Ensure your resource implementation exists in `internal/resources/[resource_name]/`
-4. Submit your PR - tests will run automatically
+4. Submit your PR - a maintainer starts the tests once they have read it

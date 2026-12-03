@@ -1,10 +1,10 @@
-name: PR Title Validation
+name: Check PR title
 
+# Called by pr-checks.yml.
 on:
-  pull_request:
+  workflow_call:
 
 jobs:
-
   Check-PR-Title:
     env:
       PR_TITLE: ${{ github.event.pull_request.title }}
@@ -18,7 +18,3 @@ jobs:
 
       - name: Run Check Script
         run: python3 scripts/pr_title_validator.py
-
-
-
-  

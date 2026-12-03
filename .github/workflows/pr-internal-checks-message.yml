@@ -1,0 +1,77 @@
+name: PR internal checks message
+
+# After "PR checks" finishes, tells the pull request that the internal checks
+# have not run for its latest commit and how a maintainer starts them.
+#
+# This runs from the default branch with a write token. It must never check
+# out or run code from the pull request.
+on:
+  workflow_run:
+    workflows: [PR checks]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  message:
+    name: Ask for the internal checks
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Set the status and the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+        run: |
+          # The event names no pull request when the run came from a fork.
+          pr="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
+            | jq -r --arg sha "$SHA" '.[] | select(.head.sha == $sha) | .number')"
+          if [[ -z "$pr" ]]; then
+            echo "No open pull request has $SHA as its latest commit."
+            exit 0
+          fi
+
+          # PR checks also runs on title edits. Keep a result that is there.
+          existing="$(gh api --paginate "repos/$REPO/commits/$SHA/statuses" \
+            --jq '.[] | select(.context == "Internal checks") | .state')"
+          if [[ -n "$existing" ]]; then
+            echo "Internal checks already has a status for $SHA."
+            exit 0
+          fi
+
+          short="${SHA:0:7}"
+          marker="<!-- internal-checks -->"
+          # The files list stops at 3000, so a larger pull request counts as
+          # touching provider code. A rename out of internal/ counts too.
+          count="$(gh api "repos/$REPO/pulls/$pr" --jq .changed_files)"
+          files="$(gh api --paginate "repos/$REPO/pulls/$pr/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          if ((count >= 3000)) || grep -qE '^(internal|testing)/' <<<"$files"; then
+            state=pending
+            description="Waiting for a maintainer to comment /test $short"
+            body="Internal checks have not run for \`$short\`. A maintainer who has read the code can start them by commenting \`/test $short\`."
+          else
+            state=success
+            description="Not needed: nothing under internal/ or testing/ changed"
+            body="Internal checks are not needed for \`$short\`: nothing under \`internal/\` or \`testing/\` changed."
+          fi
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state="$state" \
+            -f context="Internal checks" \
+            -f description="$description"
+
+          # One comment per pull request, updated on each push.
+          comment="$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+            | jq -r --arg marker "$marker" \
+              '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id')"
+          comment="${comment%%$'\n'*}"
+          if [[ -n "$comment" ]]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$marker"$'\n'"$body"
+          elif [[ "$state" == "pending" ]]; then
+            gh api "repos/$REPO/issues/$pr/comments" -f body="$marker"$'\n'"$body"
+          fi

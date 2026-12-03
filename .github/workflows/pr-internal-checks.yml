@@ -1,0 +1,111 @@
+name: PR internal checks
+run-name: "Internal checks for #${{ github.event.issue.number }}"
+
+# Checks that use the sandbox secrets. They run only when someone with write
+# access comments `/test <commit>` on a pull request, naming the commit they
+# read. This file and the workflows it calls are read from the default branch,
+# so a pull request cannot change them.
+#
+# To add a check: write a workflow with `on: workflow_call`, add a job below
+# that calls it with `needs: gate`, and add that job to `needs` in report.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  gate:
+    name: Check the request
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/test ')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+      fork: ${{ steps.check.outputs.fork }}
+    steps:
+      - name: Check the commenter and the commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          permission="$(gh api "repos/$REPO/collaborators/$COMMENTER/permission" --jq .permission)"
+          if [[ "$permission" != "admin" && "$permission" != "write" ]]; then
+            echo "::error::$COMMENTER has $permission access. /test needs write access."
+            exit 1
+          fi
+
+          if [[ ! "$BODY" =~ ^/test[[:space:]]+([0-9a-f]{7,40})[[:space:]]*$ ]]; then
+            echo "::error::Comment only '/test <commit>', with the commit you read."
+            exit 1
+          fi
+          wanted="${BASH_REMATCH[1]}"
+
+          read -r head fork < <(gh api "repos/$REPO/pulls/$PR" \
+            --jq '[.head.sha, .head.repo.full_name != .base.repo.full_name] | @tsv')
+          # A push after the review means the code has not been read.
+          if [[ -z "$head" || "$head" != "$wanted"* ]]; then
+            echo "::error::$wanted is not the latest commit of #$PR ($head)."
+            exit 1
+          fi
+          {
+            echo "sha=$head"
+            echo "fork=$fork"
+          } >>"$GITHUB_OUTPUT"
+
+  integration:
+    needs: gate
+    permissions:
+      contents: read
+      packages: read
+      pull-requests: read
+    uses: ./.github/workflows/provider-integration-test.yml
+    with:
+      pr: ${{ github.event.issue.number }}
+      sha: ${{ needs.gate.outputs.sha }}
+      fork: ${{ needs.gate.outputs.fork == 'true' }}
+    # Passed by name so the job that runs pull request code gets no other
+    # secret. The called job names an environment, and an environment secret
+    # of the same name takes precedence over the value passed here.
+    secrets:
+      TESTING_CLIENT_ID: ${{ secrets.TESTING_CLIENT_ID }}
+      TESTING_CLIENT_SECRET: ${{ secrets.TESTING_CLIENT_SECRET }}
+      TESTING_JAMFPRO_INSTANCE_FQDN: ${{ secrets.TESTING_JAMFPRO_INSTANCE_FQDN }}
+
+  report:
+    name: Report the result
+    if: ${{ always() && needs.gate.result == 'success' }}
+    needs: [gate, integration]
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Set the status and reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ "$PASSED" == "true" ]]; then
+            state=success
+            result=passed
+          else
+            state=failure
+            result=failed
+          fi
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state="$state" \
+            -f context="Internal checks" \
+            -f description="Internal checks $result" \
+            -f target_url="$RUN_URL"
+          gh api "repos/$REPO/issues/$PR/comments" \
+            -f body="Internal checks $result for \`${SHA:0:7}\`: $RUN_URL"

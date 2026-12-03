@@ -9,13 +9,31 @@ on:
         required: false
         default: 'compileonly'
 
-  pull_request_target:
-    types: [opened, synchronize]
-    paths:
-      - 'internal/**'
+  # Called by pr-internal-checks.yml once a maintainer has asked for it.
+  workflow_call:
+    inputs:
+      pr:
+        description: 'Pull request number'
+        type: number
+        required: true
+      sha:
+        description: 'Commit to test'
+        type: string
+        required: true
+      fork:
+        description: 'Whether the pull request comes from a fork'
+        type: boolean
+        required: true
+    secrets:
+      TESTING_CLIENT_ID:
+        required: false
+      TESTING_CLIENT_SECRET:
+        required: false
+      TESTING_JAMFPRO_INSTANCE_FQDN:
+        required: false
 
 env:
-  PR: ${{ github.event_name == 'pull_request_target' }}
+  PR: ${{ inputs.pr && 'true' || 'false' }}
   TARGETS: ${{ inputs.targets }}
 
 jobs:
@@ -24,7 +42,13 @@ jobs:
     container:
       image: ghcr.io/${{ github.repository }}/provider_testing:latest
 
-    environment: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'workflow_dispatch') && 'provider-integration-testing-internal' || 'provider-integration-testing-external' }}
+    environment: ${{ inputs.fork && 'provider-integration-testing-external' || 'provider-integration-testing-internal' }}
+
+    permissions:
+      contents: read
+      # The test image is private.
+      packages: read
+      pull-requests: read
 
     concurrency:
       group: sandbox_interfacing_testing_environment
@@ -34,7 +58,7 @@ jobs:
       CLIENT_ID: ${{ secrets.TESTING_CLIENT_ID }}
       CLIENT_SEC: ${{ secrets.TESTING_CLIENT_SECRET }}
       CLIENT_FQDN: ${{ secrets.TESTING_JAMFPRO_INSTANCE_FQDN }}
-      REF_TO_CHECKOUT: ${{ github.event_name == 'pull_request_target' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+      REF_TO_CHECKOUT: ${{ inputs.sha || github.ref }}
 
     steps:
       - name: Checkout
@@ -42,12 +66,33 @@ jobs:
         with:
           repository: deploymenttheory/terraform-provider-jamfpro
           ref: ${{ env.REF_TO_CHECKOUT }}
-          # Required by actions/checkout@v7 to check out fork PR code under
-          # pull_request_target. See https://gh.io/securely-using-pull_request_target
-          # This means this workflow will run with the base repository's GITHUB_TOKEN
-          # By fetching and executing a fork's code, we must validate carefully the pr
-          # because this can lead to "pwn request" vulnerabilities.
+          # actions/checkout@v7 asks for this before it checks out fork code under
+          # pull_request_target or workflow_run. Its README does not name
+          # issue_comment, which is what starts this job for a pull request; the
+          # input is kept in case the same guard applies.
+          # The fork's code runs with the sandbox secrets, so a maintainer has to
+          # read the commit first. pr-internal-checks.yml enforces that.
           allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+
+      # Fork code builds the provider, but the scripts that drive the sandbox
+      # come from the default branch.
+      - name: Checkout Trusted Test Scripts
+        if: inputs.fork
+        uses: actions/checkout@v7
+        with:
+          path: trusted
+          sparse-checkout: testing/action_scripts
+          persist-credentials: false
+
+
+      - name: Use Trusted Test Scripts
+        if: inputs.fork
+        run: |
+          rm -rf testing/action_scripts .env testing/.env
+          mv trusted/testing/action_scripts testing/action_scripts
+          rm -rf trusted
 
 
       - name: Compile Provider Binary
@@ -61,13 +106,13 @@ jobs:
 
       - name: Generate Test Targets
         id: generate-test-targets
-        if: github.event_name == 'pull_request_target' && env.TARGETS != 'compileonly'
+        if: inputs.pr && env.TARGETS != 'compileonly'
         working-directory: .
         run: |
           python3 testing/action_scripts/generate_test_targets.py \
           --repo-owner ${{ github.repository_owner }} \
           --repo-name ${{ github.event.repository.name }} \
-          --pr-number ${{ github.event.pull_request.number }} \
+          --pr-number ${{ inputs.pr }} \
           --github-token ${{ secrets.GITHUB_TOKEN }}
 
 

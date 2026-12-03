@@ -1,24 +1,19 @@
-name: 'Linter'
+name: Check Go
+
+# Called by pr-checks.yml when Go files change.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
-      - '.golangci.yml'
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   golangci:
-    name: '🧹golangci'
+    name: "🧹golangci"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      
-    
+
       - uses: actions/setup-go@v7
         with:
           go-version: 1.26.3
