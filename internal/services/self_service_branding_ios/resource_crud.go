@@ -4,7 +4,7 @@ package self_service_branding_ios
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -17,7 +17,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateSelfServiceBrandingIOS,
+		meta.(*clients.Clients).V1.CreateSelfServiceBrandingIOS,
 		readNoCleanup,
 	)
 }
@@ -29,7 +29,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetSelfServiceBrandingIOSByID,
+		meta.(*clients.Clients).V1.GetSelfServiceBrandingIOSByID,
 		updateState,
 	)
 }
@@ -48,7 +48,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdateSelfServiceBrandingIOSByID,
+		meta.(*clients.Clients).V1.UpdateSelfServiceBrandingIOSByID,
 		readNoCleanup,
 	)
 }
@@ -58,6 +58,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	return crud.Delete(ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteSelfServiceBrandingIOSByID,
+		meta.(*clients.Clients).V1.DeleteSelfServiceBrandingIOSByID,
 	)
 }

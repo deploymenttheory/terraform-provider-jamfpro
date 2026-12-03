@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -13,7 +14,7 @@ import (
 
 // create is responsible for creating a new Jamf Pro SSO Failover URL in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -36,7 +37,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of a Jamf Pro SSO Failover URL from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_sso_failover_singleton")

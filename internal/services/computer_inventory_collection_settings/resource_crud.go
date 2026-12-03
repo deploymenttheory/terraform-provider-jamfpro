@@ -8,6 +8,7 @@ import (
 	"log"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	helper "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -25,7 +26,7 @@ var (
 
 // create is responsible for initializing the Jamf Pro Computer Inventory Collection Settings in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	settings, err := construct(d)
@@ -72,7 +73,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Computer Inventory Collection Settings.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 	var err error
 
@@ -106,7 +107,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro Computer Inventory Collection Settings.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	if d.HasChange("computer_inventory_collection_preferences") {
@@ -179,7 +180,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // Since this resource represents a configuration and not an actual entity that can be deleted,
 // this function will simply remove it from the Terraform state after cleaning up custom paths.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 
 	// Clean up all custom paths
 	for _, pt := range pathTypes {

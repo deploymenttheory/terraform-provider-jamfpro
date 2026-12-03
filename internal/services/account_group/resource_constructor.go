@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/jamf_privileges"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -14,7 +15,7 @@ import (
 
 // construct constructs a jamf pro Account group object from the provided schema data.
 func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAccountGroup, error) {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 
 	privileges := constructAccountSubsetPrivileges(d)
 

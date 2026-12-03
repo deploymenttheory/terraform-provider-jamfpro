@@ -4,7 +4,7 @@ package static_mobile_device_group
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -18,7 +18,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateMobileDeviceGroup,
+		meta.(*clients.Clients).V1.CreateMobileDeviceGroup,
 		readNoCleanup,
 	)
 }
@@ -30,7 +30,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetMobileDeviceGroupByID,
+		meta.(*clients.Clients).V1.GetMobileDeviceGroupByID,
 		updateState,
 	)
 }
@@ -52,7 +52,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdateMobileDeviceGroupByID,
+		meta.(*clients.Clients).V1.UpdateMobileDeviceGroupByID,
 		readNoCleanup,
 	)
 }
@@ -63,6 +63,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteMobileDeviceGroupByID,
+		meta.(*clients.Clients).V1.DeleteMobileDeviceGroupByID,
 	)
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -21,7 +21,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreatePolicy,
+		meta.(*clients.Clients).V1.CreatePolicy,
 		readNoCleanup,
 	)
 }
@@ -34,7 +34,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetPolicyByID,
+		meta.(*clients.Clients).V1.GetPolicyByID,
 		updateState,
 	)
 }
@@ -76,7 +76,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdatePolicyByID,
+		meta.(*clients.Clients).V1.UpdatePolicyByID,
 		readNoCleanup,
 	)...)
 }
@@ -87,6 +87,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeletePolicyByID,
+		meta.(*clients.Clients).V1.DeletePolicyByID,
 	)
 }

@@ -3,6 +3,7 @@ package account
 
 import (
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/jamf_privileges"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -10,7 +11,7 @@ import (
 
 // construct builds an Account object from schema data and validates privileges
 func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAccount, error) {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 
 	privileges := constructAccountSubsetPrivileges(d)
 

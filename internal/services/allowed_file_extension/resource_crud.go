@@ -3,7 +3,7 @@ package allowed_file_extension
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -20,7 +20,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateAllowedFileExtension,
+		meta.(*clients.Clients).V1.CreateAllowedFileExtension,
 		readNoCleanup,
 	)
 }
@@ -32,7 +32,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetAllowedFileExtensionByID,
+		meta.(*clients.Clients).V1.GetAllowedFileExtensionByID,
 		updateState,
 	)
 }
@@ -65,6 +65,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteAllowedFileExtensionByID,
+		meta.(*clients.Clients).V1.DeleteAllowedFileExtensionByID,
 	)
 }
