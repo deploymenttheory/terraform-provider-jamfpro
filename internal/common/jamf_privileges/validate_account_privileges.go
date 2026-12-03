@@ -1,11 +1,15 @@
 package jamf_privileges
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/accounts"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_role_privileges"
+	"resty.dev/v3"
 
 	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
@@ -21,6 +25,11 @@ type privilegeCatalog interface {
 	GetJamfAPIPrivileges() (*jamfpro.ResourceApiRolePrivilegesList, error)
 }
 
+// privilegeCatalogV2 is privilegeCatalog for go-sdk-jamfpro-v2; client.JamfProAPI.ApiRolePrivileges satisfies it.
+type privilegeCatalogV2 interface {
+	ListV1(ctx context.Context) (*api_role_privileges.ListResponse, *resty.Response, error)
+}
+
 // ValidateAccountPrivileges validates names against the connected server's privilege
 // catalog. An administrator's assigned privileges are not a complete catalog.
 func ValidateAccountPrivileges(client privilegeCatalog, privileges jamfpro.AccountSubsetPrivileges) error {
@@ -28,7 +37,26 @@ func ValidateAccountPrivileges(client privilegeCatalog, privileges jamfpro.Accou
 	if err != nil {
 		return fmt.Errorf("failed to fetch the Jamf Pro privilege catalog (requires Read API Roles): %w", err)
 	}
-	if catalog == nil || len(catalog.Privileges) == 0 {
+	if catalog == nil {
+		return errEmptyPrivilegeCatalog
+	}
+	return validateAgainstCatalog(catalog.Privileges, accounts.PrivilegesSubset(privileges))
+}
+
+// ValidateAccountPrivilegesV2 is ValidateAccountPrivileges for go-sdk-jamfpro-v2.
+func ValidateAccountPrivilegesV2(ctx context.Context, client privilegeCatalogV2, privileges accounts.PrivilegesSubset) error {
+	catalog, _, err := client.ListV1(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to fetch the Jamf Pro privilege catalog (requires Read API Roles): %w", err)
+	}
+	if catalog == nil {
+		return errEmptyPrivilegeCatalog
+	}
+	return validateAgainstCatalog(catalog.Privileges, privileges)
+}
+
+func validateAgainstCatalog(reference []string, privileges accounts.PrivilegesSubset) error {
+	if len(reference) == 0 {
 		return errEmptyPrivilegeCatalog
 	}
 
@@ -63,13 +91,13 @@ func ValidateAccountPrivileges(client privilegeCatalog, privileges jamfpro.Accou
 		}
 	}
 
-	validatePrivilegeSet(privileges.JSSObjects, catalog.Privileges, "JSS Objects")
-	validatePrivilegeSet(privileges.JSSSettings, catalog.Privileges, "JSS Settings")
-	validatePrivilegeSet(privileges.JSSActions, catalog.Privileges, "JSS Actions")
-	validatePrivilegeSet(privileges.Recon, catalog.Privileges, "Recon")
-	validatePrivilegeSet(privileges.CasperAdmin, catalog.Privileges, "Casper Admin")
-	validatePrivilegeSet(privileges.CasperRemote, catalog.Privileges, "Casper Remote")
-	validatePrivilegeSet(privileges.CasperImaging, catalog.Privileges, "Casper Imaging")
+	validatePrivilegeSet(privileges.JSSObjects, reference, "JSS Objects")
+	validatePrivilegeSet(privileges.JSSSettings, reference, "JSS Settings")
+	validatePrivilegeSet(privileges.JSSActions, reference, "JSS Actions")
+	validatePrivilegeSet(privileges.Recon, reference, "Recon")
+	validatePrivilegeSet(privileges.CasperAdmin, reference, "Casper Admin")
+	validatePrivilegeSet(privileges.CasperRemote, reference, "Casper Remote")
+	validatePrivilegeSet(privileges.CasperImaging, reference, "Casper Imaging")
 
 	if len(invalidPrivileges) > 0 {
 		var msg strings.Builder
