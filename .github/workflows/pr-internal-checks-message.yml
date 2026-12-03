@@ -18,9 +18,19 @@ jobs:
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
       statuses: write
     steps:
+      # With no ref this is the default branch, not the pull request.
+      # generate_test_targets.py decides what needs testing, here and in the
+      # integration test, so the two cannot disagree.
+      - name: Check out the test scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: testing/action_scripts
+          persist-credentials: false
+
       - name: Set the status and the comment
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,9 +39,9 @@ jobs:
           HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
         run: |
           # The event names no pull request when the run came from a fork.
-          pr="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
+          prs="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
             | jq -r --arg sha "$SHA" '.[] | select(.head.sha == $sha) | .number')"
-          if [[ -z "$pr" ]]; then
+          if [[ -z "$prs" ]]; then
             echo "No open pull request has $SHA as its latest commit."
             exit 0
           fi
@@ -44,34 +54,46 @@ jobs:
             exit 0
           fi
 
-          short="${SHA:0:7}"
           marker="<!-- internal-checks -->"
-          # The files list stops at 3000, so a larger pull request counts as
-          # touching provider code. A rename out of internal/ counts too.
-          count="$(gh api "repos/$REPO/pulls/$pr" --jq .changed_files)"
-          files="$(gh api --paginate "repos/$REPO/pulls/$pr/files" \
-            --jq '.[] | .filename, (.previous_filename // empty)')"
-          if ((count >= 3000)) || grep -qE '^(internal|testing)/' <<<"$files"; then
-            state=pending
-            description="Waiting for a maintainer to comment /test $short"
-            body="Internal checks have not run for \`$short\`. A maintainer who has read the code can start them by commenting \`/test $short\`."
+          state=success
+          # One branch can have pull requests into several base branches. The
+          # status belongs to the commit, so it waits if any of them needs a
+          # test.
+          while read -r pr; do
+            python3 testing/action_scripts/generate_test_targets.py \
+              --repo-owner "${REPO%/*}" \
+              --repo-name "${REPO#*/}" \
+              --pr-number "$pr" \
+              --github-token "$GH_TOKEN"
+            if [[ -s targets.txt ]]; then
+              needed=true
+              state=pending
+              # The full commit: a short one can be matched by a second commit
+              # made to start with the same characters.
+              body="Internal checks have not run for \`$SHA\`. A maintainer who has read the code can start them by commenting \`/test $SHA\`."
+            else
+              needed=false
+              body="Internal checks are not needed for \`$SHA\`: nothing the integration test covers changed."
+            fi
+
+            # One comment per pull request, updated on each push.
+            comment="$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+              | jq -r --arg marker "$marker" \
+                '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id')"
+            comment="${comment%%$'\n'*}"
+            if [[ -n "$comment" ]]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$marker"$'\n'"$body"
+            elif [[ "$needed" == "true" ]]; then
+              gh api "repos/$REPO/issues/$pr/comments" -f body="$marker"$'\n'"$body"
+            fi
+          done <<<"$prs"
+
+          if [[ "$state" == "pending" ]]; then
+            description="Waiting for a maintainer to comment /test and the commit"
           else
-            state=success
-            description="Not needed: nothing under internal/ or testing/ changed"
-            body="Internal checks are not needed for \`$short\`: nothing under \`internal/\` or \`testing/\` changed."
+            description="Not needed: nothing the integration test covers changed"
           fi
           gh api "repos/$REPO/statuses/$SHA" \
             -f state="$state" \
             -f context="Internal checks" \
             -f description="$description"
-
-          # One comment per pull request, updated on each push.
-          comment="$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
-            | jq -r --arg marker "$marker" \
-              '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id')"
-          comment="${comment%%$'\n'*}"
-          if [[ -n "$comment" ]]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$marker"$'\n'"$body"
-          elif [[ "$state" == "pending" ]]; then
-            gh api "repos/$REPO/issues/$pr/comments" -f body="$marker"$'\n'"$body"
-          fi

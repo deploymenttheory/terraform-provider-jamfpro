@@ -20,7 +20,8 @@ jobs:
     if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/test ')
     runs-on: ubuntu-latest
     permissions:
-      pull-requests: read
+      # write: to reply when the request is rejected.
+      pull-requests: write
     outputs:
       sha: ${{ steps.check.outputs.sha }}
       fork: ${{ steps.check.outputs.fork }}
@@ -34,24 +35,32 @@ jobs:
           COMMENTER: ${{ github.event.comment.user.login }}
           BODY: ${{ github.event.comment.body }}
         run: |
+          # No reply to someone without write access: anyone can comment.
           permission="$(gh api "repos/$REPO/collaborators/$COMMENTER/permission" --jq .permission)"
           if [[ "$permission" != "admin" && "$permission" != "write" ]]; then
             echo "::error::$COMMENTER has $permission access. /test needs write access."
             exit 1
           fi
 
-          if [[ ! "$BODY" =~ ^/test[[:space:]]+([0-9a-f]{7,40})[[:space:]]*$ ]]; then
-            echo "::error::Comment only '/test <commit>', with the commit you read."
+          reject() {
+            gh api "repos/$REPO/issues/$PR/comments" \
+              -f body="Internal checks did not start. $1" >/dev/null
+            echo "::error::$1"
             exit 1
+          }
+
+          # The full commit: a short one can be matched by a second commit
+          # made to start with the same characters.
+          if [[ ! "$BODY" =~ ^/test[[:space:]]+([0-9a-f]{40})[[:space:]]*$ ]]; then
+            reject "Comment only \`/test\` and the full 40-character commit you read."
           fi
           wanted="${BASH_REMATCH[1]}"
 
           read -r head fork < <(gh api "repos/$REPO/pulls/$PR" \
             --jq '[.head.sha, .head.repo.full_name != .base.repo.full_name] | @tsv')
           # A push after the review means the code has not been read.
-          if [[ -z "$head" || "$head" != "$wanted"* ]]; then
-            echo "::error::$wanted is not the latest commit of #$PR ($head)."
-            exit 1
+          if [[ "$head" != "$wanted" ]]; then
+            reject "\`$wanted\` is not the latest commit of this pull request. The latest is \`$head\`."
           fi
           {
             echo "sha=$head"
@@ -92,26 +101,39 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
           SHA: ${{ needs.gate.outputs.sha }}
-          PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') }}
+          CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TESTED: ${{ needs.integration.outputs.tested }}
           SKIPPED: ${{ needs.integration.outputs.skipped }}
         run: |
-          if [[ "$PASSED" == "true" ]]; then
-            state=success
-            result=passed
-          else
+          count() { tr ',' '\n' <<<"$1" | grep -c . || true; }
+
+          if [[ "$FAILED" == "true" ]]; then
             state=failure
-            result=failed
+            description="Internal checks failed"
+            body="Internal checks failed for \`$SHA\`: $RUN_URL"
+          elif [[ "$CANCELLED" == "true" ]]; then
+            # The sandbox runs one test at a time and keeps one waiting, so a
+            # newer /test pushes a waiting one out. That is not a test failure.
+            state=error
+            description="Cancelled before finishing. Comment /test again."
+            body="Internal checks were cancelled for \`$SHA\` before they finished, most likely because a newer \`/test\` took their place in the queue. Comment \`/test $SHA\` again to re-run them: $RUN_URL"
+          else
+            state=success
+            # A pass must say what ran, so it cannot be read as "all tested".
+            if [[ "$TESTED" == "all" ]]; then
+              description="Passed: every test project ran"
+            else
+              description="Passed: $(count "$TESTED") tested, $(count "$SKIPPED") with no test project"
+            fi
+            body="Internal checks passed for \`$SHA\`: $RUN_URL"
+            if [[ -z "$TESTED" ]]; then
+              body+=$'\n\n'"Nothing was tested: the change maps to no test project."
+            fi
           fi
-          # A pass must say what ran, so it cannot be read as "all tested".
-          description="Internal checks $result"
-          body="Internal checks $result for \`${SHA:0:7}\`: $RUN_URL"
           if [[ -n "$TESTED" ]]; then
             body+=$'\n\n'"Tested: ${TESTED//,/, }."
-          elif [[ "$PASSED" == "true" ]]; then
-            description="Passed with nothing tested"
-            body+=$'\n\n'"Nothing was tested: the change maps to no test project."
           fi
           if [[ -n "$SKIPPED" ]]; then
             body+=$'\n\n'"Not tested, no test project: ${SKIPPED//,/, }."

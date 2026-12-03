@@ -11,10 +11,10 @@ Place your tests in `testing/payloads/[resource_name]/`
 
 ### Naming Convention
 - The folder name in `testing/payloads/` **MUST** match the resource name
-- The resource folder in `internal/resources/` **MUST** also match the resource name
+- The resource folder in `internal/services/` **MUST** also match the resource name
 - Example: `jamfpro_building` resource needs:
   - `testing/payloads/jamfpro_building/` folder
-  - `internal/resources/building/` folder
+  - `internal/services/building/` folder
 
 ### Test Content
 Each test folder should contain Terraform modules that will be executed automatically by the integration testing workflow.
@@ -22,12 +22,12 @@ Each test folder should contain Terraform modules that will be executed automati
 ## Automated Testing
 
 Tests are run by the `provider-integration-test.yml` GitHub workflow on:
-- A pull request, when a maintainer who has read the code comments `/test <commit>` on it (see `pr-internal-checks.yml`)
+- A pull request, when a maintainer who has read the code comments `/test` and the full commit on it (see `pr-internal-checks.yml`)
 - Manual workflow dispatch
 
 The workflow will:
 1. Compile the provider binary
-2. Generate test targets based on changed files: a change under `internal/services/[name]/` targets `jamfpro_[name]`, and any other change under `internal/` adds the targets in `testing/action_scripts/smoke_targets.txt`
+2. Generate test targets based on changed files: a change under `internal/services/[name]/` or `testing/payloads/jamfpro_[name]/` targets `jamfpro_[name]`, and any other change under `internal/` or `testing/`, or to `go.mod`, `go.sum` or `main.go`, adds the targets in `testing/action_scripts/smoke_targets.txt`
 3. Execute the Terraform modules of the targets that have a folder in `testing/payloads/`
 4. Clean up resources after testing
 
@@ -37,5 +37,5 @@ On a pull request, the reply names the targets that were tested and the ones tha
 
 1. Create your test folder: `testing/payloads/[your_resource_name]/`
 2. Add your Terraform configuration files
-3. Ensure your resource implementation exists in `internal/resources/[resource_name]/`
+3. Ensure your resource implementation exists in `internal/services/[resource_name]/`
 4. Submit your PR - a maintainer starts the tests once they have read it

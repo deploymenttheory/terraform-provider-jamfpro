@@ -40,7 +40,6 @@ on:
         value: ${{ jobs.Run-Integration-Test.outputs.skipped }}
 
 env:
-  PR: ${{ inputs.pr && 'true' || 'false' }}
   TARGETS: ${{ inputs.targets }}
 
 jobs:

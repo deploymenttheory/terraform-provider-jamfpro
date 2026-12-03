@@ -9,11 +9,18 @@ name: PR checks
 # Branch rules only need to require all-checks.
 on:
   pull_request:
-    # edited: the title check has to run again when the title changes.
+    # edited: the title check has to run again when the title changes. An
+    # edit to the description starts a full run too, because all-checks has
+    # to report on every check each time it runs.
     types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
+
+# A new push or edit replaces the run that is still going.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -67,9 +74,9 @@ jobs:
 
   all-checks:
     name: all-checks
-    # Runs when a check failed or was skipped, so the one required status
-    # always reports.
-    if: ${{ !cancelled() }}
+    # Runs when a check failed, was skipped or was cancelled, so the one
+    # required status always reports. A skipped job would count as a pass.
+    if: ${{ always() }}
     needs: [changes, title, dependencies, go, python]
     runs-on: ubuntu-latest
     steps:

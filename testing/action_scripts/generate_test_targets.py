@@ -1,13 +1,20 @@
 """Works out which test projects a pull request should run.
 
 Asks the GitHub API for the pull request's changed files and writes the test
-targets to targets.txt, comma-separated. A change under
-internal/services/<name>/ gives the target jamfpro_<name>. Any other change
-under internal/ can affect every resource, so it adds the targets listed in
-smoke_targets.txt.
+targets to targets.txt, comma-separated:
 
-An empty targets.txt is a valid result: the workflow then skips the tests.
-Writing no file would make the workflow fall through to "all".
+- internal/services/<name>/ and testing/payloads/jamfpro_<name>/ give the
+  target jamfpro_<name>.
+- Any other change under internal/ or testing/, or to go.mod, go.sum or
+  main.go, can affect every resource, so it adds the targets listed in
+  smoke_targets.txt.
+
+An empty targets.txt means nothing in the pull request needs an integration
+test. pr-internal-checks-message.yml reads it that way too, so this file is
+the one place that decides what needs testing. Writing no file would make the
+integration workflow fall through to "all".
+
+Uses only the standard library, so it runs on a bare runner.
 
 Usage:
     python3 testing/action_scripts/generate_test_targets.py \
@@ -16,35 +23,45 @@ Usage:
 """
 
 import argparse
+import itertools
+import json
 import re
+import urllib.request
 from pathlib import Path
 
-import requests
-
-SERVICE_PATH = re.compile(r"^internal/services/([a-z0-9_]+)/")
+TARGET_PATH = re.compile(
+    r"^(?:internal/services/|testing/payloads/jamfpro_)([a-z0-9_]+)/"
+)
+SHARED_PATH = re.compile(r"^(?:internal/|testing/|go\.mod$|go\.sum$|main\.go$)")
 SMOKE_FILE = Path(__file__).with_name("smoke_targets.txt")
+PAGE_SIZE = 100
 # The files API returns at most this many files for one pull request.
 API_FILE_LIMIT = 3000
 
 
 def get_changed_files(owner, repo, token, pr_number):
-    """Returns every changed path in the pull request, old names included."""
-    url = (
-        f"https://api.github.com/repos/{owner}/{repo}"
-        f"/pulls/{pr_number}/files?per_page=100"
-    )
+    """Returns the changed paths, old names included, and whether that is all."""
     paths = []
-    while url:
-        resp = requests.get(
-            url, headers={"Authorization": f"Bearer {token}"}, timeout=30
+    count = 0
+    for page in itertools.count(1):
+        request = urllib.request.Request(
+            f"https://api.github.com/repos/{owner}/{repo}/pulls/{pr_number}"
+            f"/files?per_page={PAGE_SIZE}&page={page}",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+            },
         )
-        resp.raise_for_status()
-        for changed in resp.json():
+        with urllib.request.urlopen(request, timeout=30) as response:
+            files = json.load(response)
+        count += len(files)
+        for changed in files:
             paths.append(changed["filename"])
             if "previous_filename" in changed:
                 paths.append(changed["previous_filename"])
-        url = resp.links.get("next", {}).get("url")
-    return paths
+        if len(files) < PAGE_SIZE or count >= API_FILE_LIMIT:
+            break
+    return paths, count < API_FILE_LIMIT
 
 
 def read_smoke_targets():
@@ -60,11 +77,17 @@ def pick_targets(paths, smoke, complete=True):
 
     >>> pick_targets(["internal/services/building/a.go", "README.md"], ["s"])
     ['jamfpro_building']
+    >>> pick_targets(["testing/payloads/jamfpro_site/site.tf"], ["s"])
+    ['jamfpro_site']
     >>> pick_targets(["internal/common/x.go"], ["jamfpro_site"])
+    ['jamfpro_site']
+    >>> pick_targets(["go.mod"], ["jamfpro_site"])
+    ['jamfpro_site']
+    >>> pick_targets(["testing/action_scripts/cleanup.py"], ["jamfpro_site"])
     ['jamfpro_site']
     >>> pick_targets(["internal/services/$(id)/a.go"], ["jamfpro_site"])
     ['jamfpro_site']
-    >>> pick_targets(["docs/index.md"], ["jamfpro_site"])
+    >>> pick_targets(["docs/index.md", "tools/go.mod"], ["jamfpro_site"])
     []
     >>> pick_targets(["docs/index.md"], ["jamfpro_site"], complete=False)
     ['jamfpro_site']
@@ -72,10 +95,10 @@ def pick_targets(paths, smoke, complete=True):
     targets = set()
     shared = not complete
     for path in paths:
-        service = SERVICE_PATH.match(path)
-        if service:
-            targets.add("jamfpro_" + service.group(1))
-        elif path.startswith("internal/"):
+        target = TARGET_PATH.match(path)
+        if target:
+            targets.add("jamfpro_" + target.group(1))
+        elif SHARED_PATH.match(path):
             shared = True
     if shared:
         targets.update(smoke)
@@ -91,12 +114,10 @@ def main():
     parser.add_argument("--github-token", required=True, help="GitHub token.")
     args = parser.parse_args()
 
-    paths = get_changed_files(
+    paths, complete = get_changed_files(
         args.repo_owner, args.repo_name, args.github_token, args.pr_number
     )
-    targets = pick_targets(
-        paths, read_smoke_targets(), complete=len(paths) < API_FILE_LIMIT
-    )
+    targets = pick_targets(paths, read_smoke_targets(), complete)
     if not targets:
         print("no targets found - no integration tests apply to this change")
 
