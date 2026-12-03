@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/constructors"
 	helpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/plist"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
@@ -93,7 +94,7 @@ func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode
 		var existingPlist map[string]any
 		var newPlist map[string]any
 
-		client := meta.(*jamfpro.Client)
+		client := meta.(*clients.Clients).V1
 		resourceID := d.Id()
 		var err error
 		existingProfile, err = client.GetMacOSConfigurationProfileByID(resourceID)

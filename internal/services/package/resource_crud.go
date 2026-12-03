@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/files"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
@@ -31,7 +32,7 @@ const PackagesMetaTimeout time.Duration = 10 * time.Minute
 // 8. Performs cleanup of downloaded package if it was from an HTTP(s) source.
 // 9. Reads the created package to ensure the Terraform state is up-to-date.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 	var packageID string
 
@@ -124,7 +125,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of a Jamf Pro Site Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	resourceID := d.Id()
 	var diags diag.Diagnostics
 
@@ -166,7 +167,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 //  7. Performs cleanup of downloaded package if it was from an HTTP(s) source.
 //  8. Reads the updated package to ensure the Terraform state is up-to-date.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
@@ -254,6 +255,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeletePackageByID,
+		meta.(*clients.Clients).V1.DeletePackageByID,
 	)
 }

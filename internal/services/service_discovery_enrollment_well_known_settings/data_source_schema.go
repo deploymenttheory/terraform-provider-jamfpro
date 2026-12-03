@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 )
@@ -32,16 +33,16 @@ func (d *serviceDiscoveryEnrollmentWellKnownSettingsDataSource) Configure(_ cont
 		return
 	}
 
-	client, ok := req.ProviderData.(*jamfpro.Client)
+	providerClients, ok := req.ProviderData.(*clients.Clients)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			"Expected *jamfpro.Client. Please report this issue to the provider developers.",
+			"Expected *clients.Clients. Please report this issue to the provider developers.",
 		)
 		return
 	}
 
-	d.client = client
+	d.client = providerClients.V1
 }
 
 func (d *serviceDiscoveryEnrollmentWellKnownSettingsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
