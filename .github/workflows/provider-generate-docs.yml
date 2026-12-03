@@ -1,7 +1,9 @@
 name: Provider | Generate Docs
 
 on:
-  pull_request_target:
+  # After a merge, not on the pull request: this job has a write token, so it
+  # must not run code that has not been reviewed.
+  push:
     branches:
       - main
     paths:
@@ -25,11 +27,6 @@ jobs:
       with:
         egress-policy: audit
     - uses: actions/checkout@v7
-      with:
-        ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.ref }}
-        # Required by actions/checkout@v7 to check out fork PR code under
-        # pull_request_target. See https://gh.io/securely-using-pull_request_target
-        allow-unsafe-pr-checkout: true
 
     - uses: actions/setup-go@v7
       with:

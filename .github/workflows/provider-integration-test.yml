@@ -9,13 +9,37 @@ on:
         required: false
         default: 'compileonly'
 
-  pull_request_target:
-    types: [opened, synchronize]
-    paths:
-      - 'internal/**'
+  # Called by pr-internal-checks.yml once a maintainer has asked for it.
+  workflow_call:
+    inputs:
+      pr:
+        description: 'Pull request number'
+        type: number
+        required: true
+      sha:
+        description: 'Commit to test'
+        type: string
+        required: true
+      fork:
+        description: 'Whether the pull request comes from a fork'
+        type: boolean
+        required: true
+    secrets:
+      TESTING_CLIENT_ID:
+        required: false
+      TESTING_CLIENT_SECRET:
+        required: false
+      TESTING_JAMFPRO_INSTANCE_FQDN:
+        required: false
+    outputs:
+      tested:
+        description: 'Test projects that ran, comma-separated'
+        value: ${{ jobs.Run-Integration-Test.outputs.tested }}
+      skipped:
+        description: 'Targets that have no test project, comma-separated'
+        value: ${{ jobs.Run-Integration-Test.outputs.skipped }}
 
 env:
-  PR: ${{ github.event_name == 'pull_request_target' }}
   TARGETS: ${{ inputs.targets }}
 
 jobs:
@@ -24,17 +48,27 @@ jobs:
     container:
       image: ghcr.io/${{ github.repository }}/provider_testing:latest
 
-    environment: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'workflow_dispatch') && 'provider-integration-testing-internal' || 'provider-integration-testing-external' }}
+    environment: ${{ inputs.fork && 'provider-integration-testing-external' || 'provider-integration-testing-internal' }}
+
+    permissions:
+      contents: read
+      # The test image is private.
+      packages: read
+      pull-requests: read
 
     concurrency:
       group: sandbox_interfacing_testing_environment
       cancel-in-progress: false
 
+    outputs:
+      tested: ${{ steps.set-targets.outputs.tested }}
+      skipped: ${{ steps.set-targets.outputs.skipped }}
+
     env: 
       CLIENT_ID: ${{ secrets.TESTING_CLIENT_ID }}
       CLIENT_SEC: ${{ secrets.TESTING_CLIENT_SECRET }}
       CLIENT_FQDN: ${{ secrets.TESTING_JAMFPRO_INSTANCE_FQDN }}
-      REF_TO_CHECKOUT: ${{ github.event_name == 'pull_request_target' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+      REF_TO_CHECKOUT: ${{ inputs.sha || github.ref }}
 
     steps:
       - name: Checkout
@@ -42,12 +76,15 @@ jobs:
         with:
           repository: deploymenttheory/terraform-provider-jamfpro
           ref: ${{ env.REF_TO_CHECKOUT }}
-          # Required by actions/checkout@v7 to check out fork PR code under
-          # pull_request_target. See https://gh.io/securely-using-pull_request_target
-          # This means this workflow will run with the base repository's GITHUB_TOKEN
-          # By fetching and executing a fork's code, we must validate carefully the pr
-          # because this can lead to "pwn request" vulnerabilities.
+          # actions/checkout@v7 asks for this before it checks out fork code under
+          # pull_request_target or workflow_run. Its README does not name
+          # issue_comment, which is what starts this job for a pull request; the
+          # input is kept in case the same guard applies.
+          # The fork's code runs with the sandbox secrets, so a maintainer has to
+          # read the commit first. pr-internal-checks.yml enforces that, and
+          # refuses a fork that changes testing/action_scripts.
           allow-unsafe-pr-checkout: true
+          persist-credentials: false
 
 
       - name: Compile Provider Binary
@@ -61,14 +98,19 @@ jobs:
 
       - name: Generate Test Targets
         id: generate-test-targets
-        if: github.event_name == 'pull_request_target' && env.TARGETS != 'compileonly'
+        if: inputs.pr && env.TARGETS != 'compileonly'
         working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ inputs.pr }}
         run: |
           python3 testing/action_scripts/generate_test_targets.py \
-          --repo-owner ${{ github.repository_owner }} \
-          --repo-name ${{ github.event.repository.name }} \
-          --pr-number ${{ github.event.pull_request.number }} \
-          --github-token ${{ secrets.GITHUB_TOKEN }}
+            --repo-owner "$REPO_OWNER" \
+            --repo-name "$REPO_NAME" \
+            --pr-number "$PR_NUMBER" \
+            --github-token "$GH_TOKEN"
 
 
       - name: Set Test Targets Var
@@ -77,8 +119,7 @@ jobs:
         working-directory: .
         run: |
           # targets.txt is authoritative when present, including when empty:
-          # an empty file means the PR touched internal/ but no payload project
-          # maps to it, so there is nothing to integration test.
+          # an empty file means nothing in the PR maps to a test target.
           if [ -f "targets.txt" ]; then
             targets=$(cat targets.txt)
           elif [ "$TARGETS" != "all" ] && [ ! -z "$TARGETS" ]; then
@@ -86,13 +127,40 @@ jobs:
           else
             targets="all"
           fi
-          echo "targets=$targets" >> $GITHUB_OUTPUT
-          if [ -z "$targets" ]; then
-            echo "No payload projects map to this change - skipping integration tests."
-            echo "has_targets=false" >> $GITHUB_OUTPUT
+          # The names come from file paths in the pull request and are used in
+          # paths and commands below.
+          case "$targets" in
+            *[!a-z0-9_,]*)
+              echo "::error::Test targets must be lowercase letters, digits and underscores, separated by commas with no spaces."
+              exit 1
+              ;;
+          esac
+
+          # A target is only tested if it has a project in testing/payloads.
+          tested=""
+          skipped=""
+          if [ "$targets" = "all" ]; then
+            tested="all"
           else
-            echo "$targets"
-            echo "has_targets=true" >> $GITHUB_OUTPUT
+            for t in $(echo "$targets" | tr ',' ' '); do
+              if [ -d "testing/payloads/$t" ]; then
+                tested="${tested:+$tested,}$t"
+              else
+                skipped="${skipped:+$skipped,}$t"
+              fi
+            done
+          fi
+          {
+            echo "targets=$targets"
+            echo "tested=$tested"
+            echo "skipped=$skipped"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tested: ${tested:-none}. No test project: ${skipped:-none}."
+          if [ -z "$tested" ]; then
+            echo "No test project maps to this change - skipping integration tests."
+            echo "has_targets=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_targets=true" >> "$GITHUB_OUTPUT"
           fi
 
 
@@ -109,8 +177,10 @@ jobs:
         id: generate-test-dir
         if: env.TARGETS != 'compileonly' && steps.set-targets.outputs.has_targets != 'false'
         working-directory: .
+        env:
+          TEST_TARGETS: ${{ steps.set-targets.outputs.targets }}
         run: |
-          python3 testing/action_scripts/generate_test_directory.py "${{ steps.set-targets.outputs.targets }}"
+          python3 testing/action_scripts/generate_test_directory.py "$TEST_TARGETS"
 
 
       - name: Build TFVARS File
@@ -133,9 +203,12 @@ jobs:
         if: env.TARGETS != 'compileonly' && steps.set-targets.outputs.has_targets != 'false'
         working-directory: ./testing
         id: run-tests
+        env:
+          TEST_TARGETS: ${{ steps.set-targets.outputs.targets }}
+          RUN_ID: ${{ steps.generate-uuid.outputs.uuid }}
         run: |
           chmod +x action_scripts/start_test.sh
-          action_scripts/start_test.sh "${{ steps.set-targets.outputs.targets }}" "${{ steps.generate-uuid.outputs.uuid }}"
+          action_scripts/start_test.sh "$TEST_TARGETS" "$RUN_ID"
 
 
       - name: 5s Delay to Allow Jamf API to Settle

@@ -35,7 +35,7 @@ Find the resource type you want to write tests for. It will be under `testing/<r
 
 1) Create a directory for the resource type and create a terraform configuration file. Write your test config in this file.
 2) Symlink the root provider.tf in the directory
-3) In `testing/jamfpy` add the resource to the clean up script.
+3) In `testing/action_scripts/cleanup.py` add the resource to the clean up script.
 4) in `tests/smoke_test.tftest.hcl` add a run block pointing to the directory made in step 1.
 
 ### Test case names
