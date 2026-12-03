@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -46,13 +47,13 @@ func (d *smartComputerGroupV3DataSource) Configure(
 	if req.ProviderData == nil {
 		return
 	}
-	client, ok := req.ProviderData.(*jamfpro.Client)
-	if !ok || client == nil {
+	providerClients, ok := req.ProviderData.(*clients.Clients)
+	if !ok || providerClients == nil {
 		resp.Diagnostics.AddError("Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *jamfpro.Client, got %T.", req.ProviderData))
+			fmt.Sprintf("Expected *clients.Clients, got %T.", req.ProviderData))
 		return
 	}
-	d.client = client
+	d.client = providerClients.V1
 }
 
 func (d *smartComputerGroupV3DataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {

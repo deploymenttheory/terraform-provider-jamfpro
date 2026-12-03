@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -12,7 +13,7 @@ import (
 )
 
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -46,7 +47,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetCategoryByID,
+		meta.(*clients.Clients).V1.GetCategoryByID,
 		updateState,
 	)
 }
@@ -68,7 +69,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdateCategoryByID,
+		meta.(*clients.Clients).V1.UpdateCategoryByID,
 		readNoCleanup,
 	)
 }
@@ -79,6 +80,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteCategoryByID,
+		meta.(*clients.Clients).V1.DeleteCategoryByID,
 	)
 }

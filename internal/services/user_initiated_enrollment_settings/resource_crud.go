@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	enrollmentlock "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/enrollment_lock"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -65,7 +66,7 @@ func applyEnrollmentSettings(ctx context.Context, d *schema.ResourceData, client
 // and ldap groups. It performs multiple api calls and therefore doesn't follow the function pattern
 // of simpler resource types.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	// Step 1: Update main enrollment settings (API doesn't have a true "create" operation)
@@ -143,7 +144,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read handles reading the current state of the user initiated enrollment settings from Jamf Pro
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	// --- Step 1: Read base enrollment configuration ---
@@ -233,7 +234,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 // all other language settings. It then reapplies as needed. The http method is PUT.
 // It then follows the same flow for LDAP Directory Service Groups.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	// Step 1: Update main enrollment settings
@@ -464,7 +465,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // delete handles cleanup of specific sub-configurations in Jamf Pro
 // before removing the resource from Terraform state.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 	log.Printf("[DEBUG] Starting deletion cleanup for resource %s.", ResourceIDSingleton)
 

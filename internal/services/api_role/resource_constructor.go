@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/jamf_privileges"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -14,7 +15,7 @@ import (
 
 // construct builds an ResourceAPIRole object from the provided schema data
 func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, error) {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 
 	resource := &jamfpro.ResourceAPIRole{
 		DisplayName: d.Get("display_name").(string),

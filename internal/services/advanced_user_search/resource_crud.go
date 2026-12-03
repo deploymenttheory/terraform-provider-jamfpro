@@ -3,7 +3,7 @@ package advanced_user_search
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -17,7 +17,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateAdvancedUserSearch,
+		meta.(*clients.Clients).V1.CreateAdvancedUserSearch,
 		readNoCleanup,
 	)
 }
@@ -29,7 +29,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetAdvancedUserSearchByID,
+		meta.(*clients.Clients).V1.GetAdvancedUserSearchByID,
 		updateState,
 	)
 }
@@ -51,7 +51,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdateAdvancedUserSearchByID,
+		meta.(*clients.Clients).V1.UpdateAdvancedUserSearchByID,
 		readNoCleanup,
 	)
 }
@@ -62,6 +62,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteAdvancedUserSearchByID,
+		meta.(*clients.Clients).V1.DeleteAdvancedUserSearchByID,
 	)
 }

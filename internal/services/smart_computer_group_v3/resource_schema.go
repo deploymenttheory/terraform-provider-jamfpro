@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -77,13 +78,13 @@ func (r *smartComputerGroupV3FrameworkResource) Configure(
 	if req.ProviderData == nil {
 		return
 	}
-	client, ok := req.ProviderData.(*jamfpro.Client)
-	if !ok || client == nil {
+	providerClients, ok := req.ProviderData.(*clients.Clients)
+	if !ok || providerClients == nil {
 		resp.Diagnostics.AddError("Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *jamfpro.Client, got %T.", req.ProviderData))
+			fmt.Sprintf("Expected *clients.Clients, got %T.", req.ProviderData))
 		return
 	}
-	r.client = client
+	r.client = providerClients.V1
 }
 
 func (r *smartComputerGroupV3FrameworkResource) ImportState(
