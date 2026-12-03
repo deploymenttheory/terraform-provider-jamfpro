@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -14,7 +15,7 @@ import (
 
 // create creates a new macOS onboarding settings resource in Jamf Pro.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -41,7 +42,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read reads the macOS onboarding settings resource from Jamf Pro.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_macos_onboarding_settings_singleton")
@@ -75,7 +76,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update updates the macOS onboarding settings resource in Jamf Pro.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)

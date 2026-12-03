@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -17,10 +18,11 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	var diags diag.Diagnostics
 	var ident string
 
-	client, ok := meta.(*jamfpro.Client)
+	providerClients, ok := meta.(*clients.Clients)
 	if !ok {
 		return diag.Errorf("error asserting meta as *client.client")
 	}
+	client := providerClients.V1
 
 	var computer *jamfpro.ResourceComputerInventory
 	var err error
