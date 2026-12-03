@@ -11,6 +11,7 @@ import (
 	"github.com/deploymenttheory/go-api-http-client/httpclient"
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	jamfprov2 "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
@@ -460,16 +461,16 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	}
 
 	// ============================================================================
-	// go-sdk-jamfpro-v2 client: TEMPORARY, MIGRATION ONLY
+	// go-sdk-jamfpro-v2 client: MIGRATION
 	//
-	// Builds the new SDK's client from the same provider settings as the old
-	// client above, to check that the settings map onto it. The result is
-	// dropped: nothing uses it and it is not passed to any resource or data
-	// source. A failure is a warning only. The old client stays in charge.
+	// Built from the same provider settings as the old client above. Both are
+	// handed to every resource and data source in clients.Clients: a package
+	// uses V1 until it is migrated and V2 afterwards. If this client cannot be
+	// built, Configure fails.
 	//
 	// NewClient fetches a token, so this makes one extra call to Jamf.
 	// ============================================================================
-	if _, err := newSDKv2Client(&jamfprov2.AuthConfig{
+	v2Auth := &jamfprov2.AuthConfig{
 		InstanceDomain:           instanceFQDN,
 		AuthMethod:               authMethod,
 		ClientID:                 clientID,
@@ -478,8 +479,16 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 		Password:                 basicPassword,
 		TokenRefreshBufferPeriod: tokenRefreshBuffer,
 		HideSensitiveData:        hideSensitiveData,
-	}, authProvider, headerConfig, len(config.CustomCookies.Elements()), sugaredLogger.Desugar(), mandatoryRequestDelay); err != nil {
-		resp.Diagnostics.AddWarning("go-sdk-jamfpro-v2 client did not initialise", err.Error())
+	}
+	if authProvider == "platform" {
+		v2Auth.AuthMethod = "platform"
+		v2Auth.InstanceDomain = platformBaseURL
+		v2Auth.TenantID = platformTenantID
+	}
+	jamfProSdkV2, err := newSDKv2Client(v2Auth, headerConfig, cookiesList, sugaredLogger.Desugar(), mandatoryRequestDelay)
+	if err != nil {
+		resp.Diagnostics.AddError("Error building go-sdk-jamfpro-v2 client", err.Error())
+		return
 	}
 	// ============================================================================
 	// End of go-sdk-jamfpro-v2 client
@@ -501,6 +510,7 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	}
 
 	// Store client for use by resources and data sources
-	resp.ResourceData = &jamfProSdk
-	resp.DataSourceData = &jamfProSdk
+	providedClients := &clients.Clients{V1: &jamfProSdk, V2: jamfProSdkV2}
+	resp.ResourceData = providedClients
+	resp.DataSourceData = providedClients
 }
