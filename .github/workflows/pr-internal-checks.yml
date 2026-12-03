@@ -20,12 +20,20 @@ jobs:
     if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/test ')
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       # write: to reply when the request is rejected.
       pull-requests: write
     outputs:
       sha: ${{ steps.check.outputs.sha }}
       fork: ${{ steps.check.outputs.fork }}
     steps:
+      # With no ref this is the default branch, not the pull request.
+      - name: Check out the test scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: testing/action_scripts
+          persist-credentials: false
+
       - name: Check the commenter and the commit
         id: check
         env:
@@ -61,6 +69,22 @@ jobs:
           # A push after the review means the code has not been read.
           if [[ "$head" != "$wanted" ]]; then
             reject "\`$wanted\` is not the latest commit of this pull request. The latest is \`$head\`."
+          fi
+
+          # A fork may not change the scripts that drive the sandbox.
+          if [[ "$fork" == "true" ]]; then
+            status=0
+            python3 testing/action_scripts/generate_test_targets.py \
+              --repo-owner "${REPO%/*}" \
+              --repo-name "${REPO#*/}" \
+              --pr-number "$PR" \
+              --github-token "$GH_TOKEN" \
+              --from-fork || status=$?
+            if ((status == 3)); then
+              reject "This pull request comes from a fork and changes \`testing/action_scripts/\`. A maintainer has to make that change from a branch in this repository."
+            elif ((status != 0)); then
+              exit "$status"
+            fi
           fi
           {
             echo "sha=$head"

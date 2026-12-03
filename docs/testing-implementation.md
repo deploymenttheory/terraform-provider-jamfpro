@@ -33,6 +33,8 @@ The workflow will:
 
 On a pull request, the reply names the targets that were tested and the ones that have no test folder.
 
+A pull request from a fork cannot change `testing/action_scripts/`: its internal checks fail and `/test` is refused. A maintainer has to make that change from a branch in this repository.
+
 ## Getting Started
 
 1. Create your test folder: `testing/payloads/[your_resource_name]/`

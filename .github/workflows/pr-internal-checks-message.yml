@@ -40,7 +40,8 @@ jobs:
         run: |
           # The event names no pull request when the run came from a fork.
           prs="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
-            | jq -r --arg sha "$SHA" '.[] | select(.head.sha == $sha) | .number')"
+            | jq -r --arg sha "$SHA" '.[] | select(.head.sha == $sha)
+              | [.number, .head.repo.full_name != .base.repo.full_name] | @tsv')"
           if [[ -z "$prs" ]]; then
             echo "No open pull request has $SHA as its latest commit."
             exit 0
@@ -57,17 +58,28 @@ jobs:
           marker="<!-- internal-checks -->"
           state=success
           # One branch can have pull requests into several base branches. The
-          # status belongs to the commit, so it waits if any of them needs a
-          # test.
-          while read -r pr; do
-            python3 testing/action_scripts/generate_test_targets.py \
-              --repo-owner "${REPO%/*}" \
-              --repo-name "${REPO#*/}" \
-              --pr-number "$pr" \
-              --github-token "$GH_TOKEN"
-            if [[ -s targets.txt ]]; then
+          # status belongs to the commit, so the worst answer wins: blocked,
+          # then waiting, then not needed.
+          while read -r pr fork; do
+            args=(--repo-owner "${REPO%/*}" --repo-name "${REPO#*/}"
+              --pr-number "$pr" --github-token "$GH_TOKEN")
+            if [[ "$fork" == "true" ]]; then
+              args+=(--from-fork)
+            fi
+            status=0
+            python3 testing/action_scripts/generate_test_targets.py "${args[@]}" || status=$?
+            if ((status == 3)); then
+              # A fork may not change the scripts that drive the sandbox.
               needed=true
-              state=pending
+              state=failure
+              body="Internal checks cannot run for \`$SHA\`: this pull request comes from a fork and changes \`testing/action_scripts/\`. A maintainer has to make that change from a branch in this repository."
+            elif ((status != 0)); then
+              exit "$status"
+            elif [[ -s targets.txt ]]; then
+              needed=true
+              if [[ "$state" == "success" ]]; then
+                state=pending
+              fi
               # The full commit: a short one can be matched by a second commit
               # made to start with the same characters.
               body="Internal checks have not run for \`$SHA\`. A maintainer who has read the code can start them by commenting \`/test $SHA\`."
@@ -88,7 +100,9 @@ jobs:
             fi
           done <<<"$prs"
 
-          if [[ "$state" == "pending" ]]; then
+          if [[ "$state" == "failure" ]]; then
+            description="Blocked: a fork cannot change testing/action_scripts/"
+          elif [[ "$state" == "pending" ]]; then
             description="Waiting for a maintainer to comment /test and the commit"
           else
             description="Not needed: nothing the integration test covers changed"

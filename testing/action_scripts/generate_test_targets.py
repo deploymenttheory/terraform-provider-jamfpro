@@ -14,18 +14,24 @@ test. pr-internal-checks-message.yml reads it that way too, so this file is
 the one place that decides what needs testing. Writing no file would make the
 integration workflow fall through to "all".
 
+With --from-fork it exits with status 3, and writes nothing, when the pull
+request changes testing/action_scripts/. Those scripts drive the sandbox, so
+a fork may not change them. pr-internal-checks.yml and
+pr-internal-checks-message.yml run the default branch's copy with that flag.
+
 Uses only the standard library, so it runs on a bare runner.
 
 Usage:
     python3 testing/action_scripts/generate_test_targets.py \
         --repo-owner <owner> --repo-name <repo> --pr-number <number> \
-        --github-token <token>
+        --github-token <token> [--from-fork]
 """
 
 import argparse
 import itertools
 import json
 import re
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -33,6 +39,8 @@ TARGET_PATH = re.compile(
     r"^(?:internal/services/|testing/payloads/jamfpro_)([a-z0-9_]+)/"
 )
 SHARED_PATH = re.compile(r"^(?:internal/|testing/|go\.mod$|go\.sum$|main\.go$)")
+HARNESS_PATH = "testing/action_scripts/"
+BLOCKED_EXIT = 3
 SMOKE_FILE = Path(__file__).with_name("smoke_targets.txt")
 PAGE_SIZE = 100
 # The files API returns at most this many files for one pull request.
@@ -68,6 +76,21 @@ def read_smoke_targets():
     """Returns the targets in smoke_targets.txt, without comments."""
     lines = SMOKE_FILE.read_text(encoding="utf-8").splitlines()
     return [s for s in (line.strip() for line in lines) if s and s[0] != "#"]
+
+
+def changes_test_scripts(paths, complete=True):
+    """Reports whether the paths include the scripts that run the tests.
+
+    complete is False when the list of paths may be cut short.
+
+    >>> changes_test_scripts(["testing/action_scripts/cleanup.py"])
+    True
+    >>> changes_test_scripts(["testing/payloads/jamfpro_site/site.tf"])
+    False
+    >>> changes_test_scripts([], complete=False)
+    True
+    """
+    return not complete or any(p.startswith(HARNESS_PATH) for p in paths)
 
 
 def pick_targets(paths, smoke, complete=True):
@@ -112,11 +135,19 @@ def main():
     parser.add_argument("--repo-name", required=True, help="Repository name.")
     parser.add_argument("--pr-number", required=True, help="Pull request number.")
     parser.add_argument("--github-token", required=True, help="GitHub token.")
+    parser.add_argument(
+        "--from-fork",
+        action="store_true",
+        help=f"Exit {BLOCKED_EXIT} if the pull request changes {HARNESS_PATH}",
+    )
     args = parser.parse_args()
 
     paths, complete = get_changed_files(
         args.repo_owner, args.repo_name, args.github_token, args.pr_number
     )
+    if args.from_fork and changes_test_scripts(paths, complete):
+        print(f"blocked: a fork may not change {HARNESS_PATH}")
+        sys.exit(BLOCKED_EXIT)
     targets = pick_targets(paths, read_smoke_targets(), complete)
     if not targets:
         print("no targets found - no integration tests apply to this change")

@@ -81,28 +81,10 @@ jobs:
           # issue_comment, which is what starts this job for a pull request; the
           # input is kept in case the same guard applies.
           # The fork's code runs with the sandbox secrets, so a maintainer has to
-          # read the commit first. pr-internal-checks.yml enforces that.
+          # read the commit first. pr-internal-checks.yml enforces that, and
+          # refuses a fork that changes testing/action_scripts.
           allow-unsafe-pr-checkout: true
           persist-credentials: false
-
-
-      # Fork code builds the provider, but the scripts that drive the sandbox
-      # come from the default branch.
-      - name: Checkout Trusted Test Scripts
-        if: inputs.fork
-        uses: actions/checkout@v7
-        with:
-          path: trusted
-          sparse-checkout: testing/action_scripts
-          persist-credentials: false
-
-
-      - name: Use Trusted Test Scripts
-        if: inputs.fork
-        run: |
-          rm -rf testing/action_scripts .env testing/.env
-          mv trusted/testing/action_scripts testing/action_scripts
-          rm -rf trusted
 
 
       - name: Compile Provider Binary
