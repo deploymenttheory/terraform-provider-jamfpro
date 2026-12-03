@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	privileges "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/jamf_privileges"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/provider"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -32,8 +33,9 @@ func TestLivePrivilegeValidationMatchesCurl(t *testing.T) {
 		"hide_sensitive_data": true, "enable_client_sdk_logs": false, "jamfpro_load_balancer_lock": false,
 	}))
 	require.False(t, diags.HasError(), "%v", diags)
-	client, ok := p.Meta().(*jamfpro.Client)
+	providerClients, ok := p.Meta().(*clients.Clients)
 	require.True(t, ok)
+	client := providerClients.V1
 	current, err := client.GetJamfAPIPrivileges()
 	require.NoError(t, err)
 	slices.Sort(captured.Privileges)
