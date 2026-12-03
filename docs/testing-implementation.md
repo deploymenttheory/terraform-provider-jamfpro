@@ -27,9 +27,11 @@ Tests are run by the `provider-integration-test.yml` GitHub workflow on:
 
 The workflow will:
 1. Compile the provider binary
-2. Generate test targets based on changed files
-3. Execute the relevant Terraform modules
+2. Generate test targets based on changed files: a change under `internal/services/[name]/` targets `jamfpro_[name]`, and any other change under `internal/` adds the targets in `testing/action_scripts/smoke_targets.txt`
+3. Execute the Terraform modules of the targets that have a folder in `testing/payloads/`
 4. Clean up resources after testing
+
+On a pull request, the reply names the targets that were tested and the ones that have no test folder.
 
 ## Getting Started
 

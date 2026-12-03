@@ -94,6 +94,8 @@ jobs:
           SHA: ${{ needs.gate.outputs.sha }}
           PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TESTED: ${{ needs.integration.outputs.tested }}
+          SKIPPED: ${{ needs.integration.outputs.skipped }}
         run: |
           if [[ "$PASSED" == "true" ]]; then
             state=success
@@ -102,10 +104,21 @@ jobs:
             state=failure
             result=failed
           fi
+          # A pass must say what ran, so it cannot be read as "all tested".
+          description="Internal checks $result"
+          body="Internal checks $result for \`${SHA:0:7}\`: $RUN_URL"
+          if [[ -n "$TESTED" ]]; then
+            body+=$'\n\n'"Tested: ${TESTED//,/, }."
+          elif [[ "$PASSED" == "true" ]]; then
+            description="Passed with nothing tested"
+            body+=$'\n\n'"Nothing was tested: the change maps to no test project."
+          fi
+          if [[ -n "$SKIPPED" ]]; then
+            body+=$'\n\n'"Not tested, no test project: ${SKIPPED//,/, }."
+          fi
           gh api "repos/$REPO/statuses/$SHA" \
             -f state="$state" \
             -f context="Internal checks" \
-            -f description="Internal checks $result" \
+            -f description="$description" \
             -f target_url="$RUN_URL"
-          gh api "repos/$REPO/issues/$PR/comments" \
-            -f body="Internal checks $result for \`${SHA:0:7}\`: $RUN_URL"
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$body"

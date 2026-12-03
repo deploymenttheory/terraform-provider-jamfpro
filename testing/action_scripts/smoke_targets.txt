@@ -1,0 +1,8 @@
+# Test projects that run when a pull request changes shared code: anything
+# under internal/ outside internal/services/<name>/. One target per line.
+# Keep the list short, quick and free of dependencies on other resources.
+jamfpro_building
+jamfpro_category
+jamfpro_department
+jamfpro_script
+jamfpro_site
