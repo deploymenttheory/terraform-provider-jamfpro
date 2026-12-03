@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -16,7 +17,7 @@ import (
 // in as a parameter to the constructor to perform dynamic lookup for valid
 // privileges.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	resource, err := construct(d, meta)
@@ -50,7 +51,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetJamfApiRoleByID,
+		meta.(*clients.Clients).V1.GetJamfApiRoleByID,
 		updateState,
 	)
 }
@@ -70,7 +71,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 // in as a parameter to the constructor to perform dynamic lookup for valid
 // privileges.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	resource, err := construct(d, meta)
@@ -108,6 +109,6 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteJamfApiRoleByID,
+		meta.(*clients.Clients).V1.DeleteJamfApiRoleByID,
 	)
 }
