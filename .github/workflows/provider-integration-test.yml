@@ -59,6 +59,8 @@ jobs:
     concurrency:
       group: sandbox_interfacing_testing_environment
       cancel-in-progress: false
+      # Runs wait their turn. Without this a third run cancels the second.
+      queue: max
 
     outputs:
       tested: ${{ steps.set-targets.outputs.tested }}
@@ -105,7 +107,16 @@ jobs:
           REPO_OWNER: ${{ github.repository_owner }}
           REPO_NAME: ${{ github.event.repository.name }}
           PR_NUMBER: ${{ inputs.pr }}
+          TEST_SHA: ${{ inputs.sha }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
+          # The targets come from the pull request as it is now. A push since
+          # /test would pick them for a commit other than the one under test.
+          head="$(git ls-remote "$REPO_URL" "refs/pull/$PR_NUMBER/head" | cut -f1)"
+          if [ "$head" != "$TEST_SHA" ]; then
+            echo "::error::The pull request moved on from $TEST_SHA during this run. Comment /test on the new commit."
+            exit 1
+          fi
           python3 testing/action_scripts/generate_test_targets.py \
             --repo-owner "$REPO_OWNER" \
             --repo-name "$REPO_NAME" \

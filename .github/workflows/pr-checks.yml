@@ -67,6 +67,11 @@ jobs:
     if: needs.changes.outputs.go == 'true'
     uses: ./.github/workflows/check-go.yml
 
+  go-test:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    uses: ./.github/workflows/check-go-test.yml
+
   python:
     needs: changes
     if: needs.changes.outputs.python == 'true'
@@ -77,7 +82,7 @@ jobs:
     # Runs when a check failed, was skipped or was cancelled, so the one
     # required status always reports. A skipped job would count as a pass.
     if: ${{ always() }}
-    needs: [changes, title, dependencies, go, python]
+    needs: [changes, title, dependencies, go, go-test, python]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any check failed

@@ -23,8 +23,10 @@ jobs:
       statuses: write
     steps:
       # With no ref this is the default branch, not the pull request.
-      # generate_test_targets.py decides what needs testing, here and in the
-      # integration test, so the two cannot disagree.
+      # generate_test_targets.py decides what needs testing. The /test gate
+      # runs this same copy. The integration test runs the copy in the commit
+      # it tests, so a branch older than a change to the script picks its
+      # targets by the old rules until it is rebased.
       - name: Check out the test scripts
         uses: actions/checkout@v7
         with:
@@ -47,11 +49,14 @@ jobs:
             exit 0
           fi
 
-          # PR checks also runs on title edits. Keep a result that is there.
+          # PR checks also runs on title edits. Keep a result that /test
+          # wrote: only those link to a run. This workflow's own answers
+          # depend on the pull request's files and base, so they are worked
+          # out again every time.
           existing="$(gh api --paginate "repos/$REPO/commits/$SHA/statuses" \
-            --jq '.[] | select(.context == "Internal checks") | .state')"
+            --jq '.[] | select(.context == "Internal checks" and .target_url) | .state')"
           if [[ -n "$existing" ]]; then
-            echo "Internal checks already has a status for $SHA."
+            echo "Internal checks already has a /test result for $SHA."
             exit 0
           fi
 

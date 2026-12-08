@@ -17,15 +17,18 @@ while getopts "r:f" opt; do
   esac
 done
 
+# Run from testing/, whatever folder this was called from.
+cd "$(dirname "$0")/.." || exit 1
+
 printf "\n##### BEGINNING CLEANUP #####\n"
 printf "Purging data source files in /data_sources...\n"
-rm -rf ../data_sources
+rm -rf ./data_sources
 printf "purging resources in jamfpro...\n"
 
 if [ "$FORCE" = true ]; then
-  python3 jamfpy/clean_up.py -f
+  python3 action_scripts/cleanup.py -f
 elif [ -n "$RUNID" ]; then
-  python3 jamfpy/clean_up.py -r $RUNID
+  python3 action_scripts/cleanup.py -r "$RUNID"
 else
-  python3 jamfpy/clean_up.py
+  python3 action_scripts/cleanup.py
 fi

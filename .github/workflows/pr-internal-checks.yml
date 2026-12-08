@@ -138,11 +138,10 @@ jobs:
             description="Internal checks failed"
             body="Internal checks failed for \`$SHA\`: $RUN_URL"
           elif [[ "$CANCELLED" == "true" ]]; then
-            # The sandbox runs one test at a time and keeps one waiting, so a
-            # newer /test pushes a waiting one out. That is not a test failure.
+            # A run that was cancelled did not fail a test.
             state=error
             description="Cancelled before finishing. Comment /test again."
-            body="Internal checks were cancelled for \`$SHA\` before they finished, most likely because a newer \`/test\` took their place in the queue. Comment \`/test $SHA\` again to re-run them: $RUN_URL"
+            body="Internal checks were cancelled for \`$SHA\` before they finished. Comment \`/test $SHA\` again to re-run them: $RUN_URL"
           else
             state=success
             # A pass must say what ran, so it cannot be read as "all tested".
