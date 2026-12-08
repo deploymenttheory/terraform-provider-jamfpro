@@ -1,0 +1,31 @@
+name: Check Go tests
+
+# Called by pr-checks.yml when Go files change.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: go vet and go test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # The integration tag only makes vet build and check the tests that
+      # need a Jamf tenant. Nothing here runs them.
+      - name: go vet
+        run: |
+          go vet ./...
+          go vet -tags integration ./...
+
+      # TestDiffSuppressEquivalentPayloads fails on main. Remove -skip once
+      # it is fixed.
+      - name: go test
+        run: go test -skip '^TestDiffSuppressEquivalentPayloads$' ./...

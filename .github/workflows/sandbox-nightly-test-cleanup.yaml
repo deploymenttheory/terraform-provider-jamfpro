@@ -36,5 +36,5 @@ jobs:
 
       - name: Run full cleanup
         run: |
-          cd ./terraform-provider-jamfpro/testing/jamfpy
-          python clean_up.py -f
+          cd ./terraform-provider-jamfpro/testing
+          python action_scripts/cleanup.py -f

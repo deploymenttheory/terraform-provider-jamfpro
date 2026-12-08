@@ -1,0 +1,28 @@
+name: Check Python
+
+# Called by pr-checks.yml when Python files change.
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pylint
+      - name: Analysing the code with pylint
+        run: |
+          pylint --fail-under=9 --rcfile=testing/action_scripts/.pylintrc $(git ls-files '*.py')
+      - name: Run the doctests
+        run: |
+          python -m doctest testing/action_scripts/generate_test_targets.py

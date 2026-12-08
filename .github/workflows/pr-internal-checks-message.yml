@@ -1,0 +1,118 @@
+name: PR internal checks message
+
+# After "PR checks" finishes, tells the pull request that the internal checks
+# have not run for its latest commit and how a maintainer starts them.
+#
+# This runs from the default branch with a write token. It must never check
+# out or run code from the pull request.
+on:
+  workflow_run:
+    workflows: [PR checks]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  message:
+    name: Ask for the internal checks
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    steps:
+      # With no ref this is the default branch, not the pull request.
+      # generate_test_targets.py decides what needs testing. The /test gate
+      # runs this same copy. The integration test runs the copy in the commit
+      # it tests, so a branch older than a change to the script picks its
+      # targets by the old rules until it is rebased.
+      - name: Check out the test scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: testing/action_scripts
+          persist-credentials: false
+
+      - name: Set the status and the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+        run: |
+          # The event names no pull request when the run came from a fork.
+          prs="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
+            | jq -r --arg sha "$SHA" '.[] | select(.head.sha == $sha)
+              | [.number, .head.repo.full_name != .base.repo.full_name] | @tsv')"
+          if [[ -z "$prs" ]]; then
+            echo "No open pull request has $SHA as its latest commit."
+            exit 0
+          fi
+
+          # PR checks also runs on title edits. Keep a result that /test
+          # wrote: only those link to a run. This workflow's own answers
+          # depend on the pull request's files and base, so they are worked
+          # out again every time.
+          existing="$(gh api --paginate "repos/$REPO/commits/$SHA/statuses" \
+            --jq '.[] | select(.context == "Internal checks" and .target_url) | .state')"
+          if [[ -n "$existing" ]]; then
+            echo "Internal checks already has a /test result for $SHA."
+            exit 0
+          fi
+
+          marker="<!-- internal-checks -->"
+          state=success
+          # One branch can have pull requests into several base branches. The
+          # status belongs to the commit, so the worst answer wins: blocked,
+          # then waiting, then not needed.
+          while read -r pr fork; do
+            args=(--repo-owner "${REPO%/*}" --repo-name "${REPO#*/}"
+              --pr-number "$pr" --github-token "$GH_TOKEN")
+            if [[ "$fork" == "true" ]]; then
+              args+=(--from-fork)
+            fi
+            status=0
+            python3 testing/action_scripts/generate_test_targets.py "${args[@]}" || status=$?
+            if ((status == 3)); then
+              # A fork may not change the scripts that drive the sandbox.
+              needed=true
+              state=failure
+              body="Internal checks cannot run for \`$SHA\`: this pull request comes from a fork and changes \`testing/action_scripts/\`. A maintainer has to make that change from a branch in this repository."
+            elif ((status != 0)); then
+              exit "$status"
+            elif [[ -s targets.txt ]]; then
+              needed=true
+              if [[ "$state" == "success" ]]; then
+                state=pending
+              fi
+              # The full commit: a short one can be matched by a second commit
+              # made to start with the same characters.
+              body="Internal checks have not run for \`$SHA\`. A maintainer who has read the code can start them by commenting \`/test $SHA\`."
+            else
+              needed=false
+              body="Internal checks are not needed for \`$SHA\`: nothing the integration test covers changed."
+            fi
+
+            # One comment per pull request, updated on each push.
+            comment="$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+              | jq -r --arg marker "$marker" \
+                '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id')"
+            comment="${comment%%$'\n'*}"
+            if [[ -n "$comment" ]]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$marker"$'\n'"$body"
+            elif [[ "$needed" == "true" ]]; then
+              gh api "repos/$REPO/issues/$pr/comments" -f body="$marker"$'\n'"$body"
+            fi
+          done <<<"$prs"
+
+          if [[ "$state" == "failure" ]]; then
+            description="Blocked: a fork cannot change testing/action_scripts/"
+          elif [[ "$state" == "pending" ]]; then
+            description="Waiting for a maintainer to comment /test and the commit"
+          else
+            description="Not needed: nothing the integration test covers changed"
+          fi
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state="$state" \
+            -f context="Internal checks" \
+            -f description="$description"

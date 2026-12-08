@@ -1,0 +1,90 @@
+name: PR checks
+
+# Every check that needs no secrets, for every pull request.
+#
+# To add a check: write check-<name>.yml with `on: workflow_call`, add a job
+# below that calls it, and add that job to `needs` in all-checks.
+# To remove one: delete its job, its `needs` entry and its file.
+#
+# Branch rules only need to require all-checks.
+on:
+  pull_request:
+    # edited: the title check has to run again when the title changes. An
+    # edit to the description starts a full run too, because all-checks has
+    # to report on every check each time it runs.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+# A new push or edit replaces the run that is still going.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find changed file types
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      go: ${{ steps.files.outputs.go }}
+      python: ${{ steps.files.outputs.python }}
+    steps:
+      - name: List the changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # The files list stops at 3000, so a larger pull request gets
+          # every check.
+          count="$(gh api "repos/$REPO/pulls/$PR" --jq .changed_files)"
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          matches() {
+            if ((count >= 3000)) || grep -qE "$1" <<<"$files"; then
+              echo true
+            else
+              echo false
+            fi
+          }
+          {
+            echo "go=$(matches '\.go$|^go\.(mod|sum)$|^\.golangci\.yml$')"
+            echo "python=$(matches '\.py$')"
+          } >>"$GITHUB_OUTPUT"
+
+  title:
+    uses: ./.github/workflows/check-pr-title.yml
+
+  dependencies:
+    uses: ./.github/workflows/check-dependencies.yml
+
+  go:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    uses: ./.github/workflows/check-go.yml
+
+  go-test:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    uses: ./.github/workflows/check-go-test.yml
+
+  python:
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/check-python.yml
+
+  all-checks:
+    name: all-checks
+    # Runs when a check failed, was skipped or was cancelled, so the one
+    # required status always reports. A skipped job would count as a pass.
+    if: ${{ always() }}
+    needs: [changes, title, dependencies, go, go-test, python]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any check failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
