@@ -22,7 +22,8 @@ Each test folder should contain Terraform modules that will be executed automati
 ## Automated Testing
 
 Tests are run by the `provider-integration-test.yml` GitHub workflow on:
-- A pull request, when a maintainer who has read the code comments `/test` and the full commit on it (see `pr-internal-checks.yml`)
+- A pull request from a branch in this repository, automatically once `PR checks` finishes
+- A pull request from a fork or from Dependabot, when a maintainer who has read the code comments `/test` and the full commit on it (see `pr-internal-checks.yml`)
 - Manual workflow dispatch
 
 The workflow will:

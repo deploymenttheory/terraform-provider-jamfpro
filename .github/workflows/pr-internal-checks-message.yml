@@ -1,7 +1,8 @@
 name: PR internal checks message
 
-# After "PR checks" finishes, tells the pull request that the internal checks
-# have not run for its latest commit and how a maintainer starts them.
+# After "PR checks" finishes, starts the internal checks for a pull request
+# from a branch in this repository. For one from a fork or from Dependabot it
+# says that they have not run and how a maintainer starts them.
 #
 # This runs from the default branch with a write token. It must never check
 # out or run code from the pull request.
@@ -17,7 +18,13 @@ jobs:
     name: Ask for the internal checks
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    # One at a time for a commit, so two PR checks runs that finish together
+    # cannot both start the test.
+    concurrency:
+      group: internal-checks-message-${{ github.event.workflow_run.head_sha }}
     permissions:
+      # write: to start pr-internal-checks.yml.
+      actions: write
       contents: read
       pull-requests: write
       statuses: write
@@ -38,34 +45,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RUNS_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/pr-internal-checks.yml
           HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
         run: |
           # The event names no pull request when the run came from a fork.
           prs="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD" \
             | jq -r --arg sha "$SHA" '.[] | select(.head.sha == $sha)
-              | [.number, .head.repo.full_name != .base.repo.full_name] | @tsv')"
+              | [.number, .head.repo.full_name != .base.repo.full_name,
+                 .user.login == "dependabot[bot]"] | @tsv')"
           if [[ -z "$prs" ]]; then
             echo "No open pull request has $SHA as its latest commit."
             exit 0
           fi
 
-          # PR checks also runs on title edits. Keep a result that /test
-          # wrote: only those link to a run. This workflow's own answers
-          # depend on the pull request's files and base, so they are worked
-          # out again every time.
+          # PR checks also runs on title edits. Keep a status that links to
+          # a run: a /test result, or a test this workflow already started.
+          # Its other answers depend on the pull request's files and base,
+          # so they are worked out again every time.
           existing="$(gh api --paginate "repos/$REPO/commits/$SHA/statuses" \
             --jq '.[] | select(.context == "Internal checks" and .target_url) | .state')"
           if [[ -n "$existing" ]]; then
-            echo "Internal checks already has a /test result for $SHA."
+            echo "Internal checks already ran or started for $SHA."
             exit 0
           fi
 
           marker="<!-- internal-checks -->"
           state=success
+          started=false
           # One branch can have pull requests into several base branches. The
           # status belongs to the commit, so the worst answer wins: blocked,
-          # then waiting, then not needed.
-          while read -r pr fork; do
+          # then waiting for /test, then started, then not needed.
+          while read -r pr fork dependabot; do
             args=(--repo-owner "${REPO%/*}" --repo-name "${REPO#*/}"
               --pr-number "$pr" --github-token "$GH_TOKEN")
             if [[ "$fork" == "true" ]]; then
@@ -80,9 +91,20 @@ jobs:
               body="Internal checks cannot run for \`$SHA\`: this pull request comes from a fork and changes \`testing/action_scripts/\`. A maintainer has to make that change from a branch in this repository."
             elif ((status != 0)); then
               exit "$status"
+            elif [[ -s targets.txt && "$fork" == "false" && "$dependabot" == "false" ]]; then
+              # A branch in this repository: its author has write access
+              # already, so nobody has to ask for the test. One run for the
+              # commit, even if the branch has several pull requests.
+              if [[ "$started" == "false" ]]; then
+                gh workflow run pr-internal-checks.yml --repo "$REPO" \
+                  --ref "$DEFAULT_BRANCH" -f pr="$pr" -f sha="$SHA"
+                started=true
+              fi
+              needed=false
+              body="Internal checks started by themselves for \`$SHA\`."
             elif [[ -s targets.txt ]]; then
               needed=true
-              if [[ "$state" == "success" ]]; then
+              if [[ "$state" != "failure" ]]; then
                 state=pending
               fi
               # The full commit: a short one can be matched by a second commit
@@ -105,14 +127,23 @@ jobs:
             fi
           done <<<"$prs"
 
+          link=()
           if [[ "$state" == "failure" ]]; then
             description="Blocked: a fork cannot change testing/action_scripts/"
           elif [[ "$state" == "pending" ]]; then
             description="Waiting for a maintainer to comment /test and the commit"
+          elif [[ "$started" == "true" ]]; then
+            state=pending
+            description="Started automatically"
           else
             description="Not needed: nothing the integration test covers changed"
+          fi
+          # The link is what stops a second start for the same commit when
+          # PR checks runs again.
+          if [[ "$started" == "true" ]]; then
+            link=(-f target_url="$RUNS_URL")
           fi
           gh api "repos/$REPO/statuses/$SHA" \
             -f state="$state" \
             -f context="Internal checks" \
-            -f description="$description"
+            -f description="$description" "${link[@]}"
