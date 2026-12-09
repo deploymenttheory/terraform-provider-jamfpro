@@ -383,8 +383,8 @@ because their membership is derived from `criteria`.
 
 | `jamfpro_user_group` with | Use | Arguments that move across |
 | --- | --- | --- |
-| `is_smart = true` | `jamfpro_smart_user_group` | `name`, `is_notify_on_change`, `criteria` |
-| `is_smart = false` | `jamfpro_static_user_group` | `name`, `is_notify_on_change`, `assigned_user_ids`, `user_additions`, `user_deletions` |
+| `is_smart = true` | `jamfpro_smart_user_group` | `name`, `site_id`, `is_notify_on_change`, `criteria` |
+| `is_smart = false` | `jamfpro_static_user_group` | `name`, `site_id`, `is_notify_on_change`, `assigned_user_ids`, `user_additions`, `user_deletions` |
 
 The new resources have no `is_smart` argument. Everything else keeps its name and meaning.
 
@@ -409,4 +409,3 @@ removed {
   }
 }
 ```
-
