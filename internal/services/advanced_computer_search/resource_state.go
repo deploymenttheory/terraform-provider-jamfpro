@@ -4,13 +4,13 @@ package advanced_computer_search
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/advanced_computer_searches"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Advanced Computer Search information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceAdvancedComputerSearch) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *advanced_computer_searches.ResourceAdvancedComputerSearch) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", strconv.Itoa(resp.ID)); err != nil {
@@ -33,9 +33,9 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceAdvancedComputerS
 	}
 
 	criteriaList := []any{}
-	if resp.Criteria.Criterion != nil && len(*resp.Criteria.Criterion) > 0 {
-		criteriaList = make([]any, len(*resp.Criteria.Criterion))
-		for i, crit := range *resp.Criteria.Criterion {
+	if len(resp.Criteria.Criterion) > 0 {
+		criteriaList = make([]any, len(resp.Criteria.Criterion))
+		for i, crit := range resp.Criteria.Criterion {
 			criteriaMap := map[string]any{
 				"name":          crit.Name,
 				"priority":      crit.Priority,
