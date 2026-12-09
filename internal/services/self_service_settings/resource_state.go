@@ -1,13 +1,13 @@
 package self_service_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/self_service_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Self Service settings information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceSelfServiceSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *self_service_settings.ResourceSelfServiceSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	settings := map[string]any{
