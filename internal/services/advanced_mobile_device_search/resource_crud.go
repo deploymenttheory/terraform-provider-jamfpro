@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/advanced_mobile_device_searches"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -14,7 +14,7 @@ import (
 
 // create is responsible for creating a new Jamf Pro mobile device Search in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -22,10 +22,10 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		return diag.FromErr(fmt.Errorf("failed to construct Advanced Mobile Search: %w", err))
 	}
 
-	var creationResponse *jamfpro.ResponseAdvancedMobileDeviceSearchCreate
+	var creationResponse *advanced_mobile_device_searches.CreateResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		creationResponse, apiErr = client.CreateAdvancedMobileDeviceSearch(*resource)
+		creationResponse, _, apiErr = client.JamfProAPI.AdvancedMobileDeviceSearches.CreateV1(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -43,12 +43,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of a Jamf Pro mobile device Search from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetAdvancedMobileDeviceSearchByID,
+		meta.(*clients.Clients).V2.JamfProAPI.AdvancedMobileDeviceSearches.GetByIDV1,
 		updateState,
 	)
 }
@@ -65,7 +65,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro mobile device Search on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
@@ -75,7 +75,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateAdvancedMobileDeviceSearchByID(resourceID, *resource)
+		_, _, apiErr := client.JamfProAPI.AdvancedMobileDeviceSearches.UpdateByIDV1(ctx, resourceID, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -91,10 +91,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete is responsible for deleting a Jamf Pro AdvancedMobileDeviceSearch.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteAdvancedMobileDeviceSearchByID,
+		meta.(*clients.Clients).V2.JamfProAPI.AdvancedMobileDeviceSearches.DeleteByIDV1,
 	)
 }
