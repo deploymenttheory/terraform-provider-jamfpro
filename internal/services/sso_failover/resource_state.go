@@ -1,13 +1,13 @@
 package sso_failover
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_failover"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the values from the Jamf Pro SSO Failover response.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResponseSSOFailover) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *sso_failover.FailoverSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	oldURL, hasOldURL := d.GetOk("failover_url")
