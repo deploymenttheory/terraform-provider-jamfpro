@@ -17,7 +17,7 @@ func (d *serviceDiscoveryEnrollmentWellKnownSettingsDataSource) Read(ctx context
 		return
 	}
 
-	response, err := d.client.GetServiceDiscoveryEnrollmentWellKnownSettingsV1()
+	response, _, err := d.client.JamfProAPI.ServiceDiscoveryEnrollment.GetV1(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading Service Discovery Enrollment Well-Known Settings",

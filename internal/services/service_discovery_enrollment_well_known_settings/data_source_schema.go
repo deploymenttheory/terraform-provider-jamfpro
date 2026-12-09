@@ -3,7 +3,7 @@ package service_discovery_enrollment_well_known_settings
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -42,7 +42,7 @@ func (d *serviceDiscoveryEnrollmentWellKnownSettingsDataSource) Configure(_ cont
 		return
 	}
 
-	d.client = providerClients.V1
+	d.client = providerClients.V2
 }
 
 func (d *serviceDiscoveryEnrollmentWellKnownSettingsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {

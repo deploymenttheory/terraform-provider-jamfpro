@@ -1,11 +1,11 @@
 package service_discovery_enrollment_well_known_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/service_discovery_enrollment"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func applyResponse(data *serviceDiscoveryEnrollmentWellKnownSettingsResourceModel, response *jamfpro.ResponseServiceDiscoveryEnrollmentWellKnownSettingsV1) {
+func applyResponse(data *serviceDiscoveryEnrollmentWellKnownSettingsResourceModel, response *service_discovery_enrollment.WellKnownSettingsResponseV1) {
 	if response == nil {
 		return
 	}
