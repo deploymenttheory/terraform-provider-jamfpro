@@ -3,13 +3,13 @@ package ldap_server
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/ldap_servers"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest LDAP Server information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceLDAPServers) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *ldap_servers.ResourceLDAPServer) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", strconv.Itoa(resp.Connection.ID)); err != nil {
