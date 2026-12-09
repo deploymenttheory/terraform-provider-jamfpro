@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -15,7 +15,7 @@ import (
 
 // create creates a new SSO settings resource in Jamf Pro.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -24,7 +24,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateSsoSettings(*resource)
+		_, _, apiErr := client.JamfProAPI.SsoSettings.UpdateV3(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -42,15 +42,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read reads the SSO settings resource from Jamf Pro.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_sso_settings_singleton")
 
-	var response *jamfpro.ResourceSsoSettings
+	var response *sso_settings.ResourceSsoSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetSsoSettings()
+		response, _, apiErr = client.JamfProAPI.SsoSettings.GetV3(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -76,7 +76,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update updates the SSO settings resource in Jamf Pro.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -85,7 +85,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateSsoSettings(*resource)
+		_, _, apiErr := client.JamfProAPI.SsoSettings.UpdateV3(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -101,13 +101,13 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete deletes the SSO settings resource from Jamf Pro and disables SSO if enabled.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	ssoEnabled := d.Get("sso_enabled").(bool)
 	if ssoEnabled {
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-			apiErr := client.DisableSso()
+			_, apiErr := client.JamfProAPI.SsoSettings.DisableV3(ctx)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
