@@ -5,7 +5,7 @@ import (
 	"log"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
 )
 
 // FixDuplicateNotificationKey handles the double key issue in the notification field of the self_service block.
@@ -27,7 +27,7 @@ import (
         <notification_message/>
     </self_service>
 */
-func FixDuplicateNotificationKey(resp *jamfpro.ResourceMacOSConfigurationProfile) (bool, error) {
+func FixDuplicateNotificationKey(resp *macos_configuration_profiles.Resource) (bool, error) {
 	for _, k := range resp.SelfService.Notification {
 		strValue := fmt.Sprintf("%v", k)
 		if strValue == "true" || strValue == "false" {
