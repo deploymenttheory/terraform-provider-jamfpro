@@ -4,13 +4,13 @@ package api_role
 import (
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_roles"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest API Role information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceAPIRole) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *api_roles.ResourceAPIRole) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	apiRoleData := map[string]any{
