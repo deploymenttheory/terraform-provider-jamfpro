@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/groups"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -12,7 +12,7 @@ import (
 
 // dataSourceRead fetches the details of a specific group from Jamf Pro using either its unique Name or its Id.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	name := d.Get("name").(string)
 	groupPlatformId := d.Get("group_platform_id").(string)
@@ -31,29 +31,29 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(errGroupTypeRequired)
 	}
 
-	var resource *jamfpro.ResourceGroup
+	var resource *groups.ResourceGroup
 	var lookupMethod, lookupValue string
 	var apiErr error
 
 	switch {
 	case name != "" && groupType == "COMPUTER":
-		resource, apiErr = client.GetComputerGroupByJamfProName(name)
+		resource, _, apiErr = client.JamfProAPI.Groups.GetComputerGroupByNameV1(ctx, name)
 		lookupMethod = "name (COMPUTER)"
 		lookupValue = name
 	case name != "" && groupType == "MOBILE":
-		resource, apiErr = client.GetMobileGroupByJamfProName(name)
+		resource, _, apiErr = client.JamfProAPI.Groups.GetMobileGroupByNameV1(ctx, name)
 		lookupMethod = "name (MOBILE)"
 		lookupValue = name
 	case groupPlatformId != "":
-		resource, apiErr = client.GetGroupByID(groupPlatformId)
+		resource, _, apiErr = client.JamfProAPI.Groups.GetByIDV1(ctx, groupPlatformId)
 		lookupMethod = "group_platform_id"
 		lookupValue = groupPlatformId
 	case groupJamfProId != "" && groupType == "COMPUTER":
-		resource, apiErr = client.GetComputerGroupByJamfProID(groupJamfProId)
+		resource, _, apiErr = client.JamfProAPI.Groups.GetComputerGroupByIDV1(ctx, groupJamfProId)
 		lookupMethod = "group_jamfpro_id (COMPUTER)"
 		lookupValue = groupJamfProId
 	case groupJamfProId != "" && groupType == "MOBILE":
-		resource, apiErr = client.GetMobileGroupByJamfProID(groupJamfProId)
+		resource, _, apiErr = client.JamfProAPI.Groups.GetMobileGroupByIDV1(ctx, groupJamfProId)
 		lookupMethod = "group_jamfpro_id (MOBILE)"
 		lookupValue = groupJamfProId
 	}
@@ -67,7 +67,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 }
 
 // updateState sets the Terraform state from the ResourceGroup object.
-func updateState(d *schema.ResourceData, resource *jamfpro.ResourceGroup) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resource *groups.ResourceGroup) diag.Diagnostics {
 	fields := map[string]any{
 		"group_platform_id": resource.GroupPlatformId,
 		"group_jamfpro_id":  resource.GroupJamfProId,
