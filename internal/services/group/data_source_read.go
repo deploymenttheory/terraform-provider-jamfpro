@@ -71,7 +71,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 func findGroup(ctx context.Context, api *groups.Groups, rsqlQuery map[string]string, match func(groups.ResourceGroup) bool) (*groups.ResourceGroup, error) {
 	list, _, err := api.ListV2(ctx, rsqlQuery)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list groups: %w", err)
+		return nil, fmt.Errorf("group lookup: %w", err)
 	}
 	i := slices.IndexFunc(list.Results, match)
 	if i < 0 {
