@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/access_management_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -14,8 +14,8 @@ var (
 )
 
 // constructAccessManagementSettings constructs a ResourceAccessManagementSettings object from the provided schema data
-func constructAccessManagementSettings(d *schema.ResourceData) (*jamfpro.ResourceAccessManagementSettings, error) {
-	resource := &jamfpro.ResourceAccessManagementSettings{
+func constructAccessManagementSettings(d *schema.ResourceData) (*access_management_settings.ResourceAccessManagementSettings, error) {
+	resource := &access_management_settings.ResourceAccessManagementSettings{
 		AutomatedDeviceEnrollmentServerUuid: d.Get("automated_device_enrollment_server_uuid").(string),
 	}
 
