@@ -1,11 +1,11 @@
 package cloud_distribution_point
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/cloud_distribution_point"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func (data *cloudDistributionPointResourceModel) applyResponse(config *jamfpro.ResponseCloudDistributionPointV1, uploadCap *jamfpro.ResourceCloudDistributionPointUploadCapabilityV1) {
+func (data *cloudDistributionPointResourceModel) applyResponse(config *cloud_distribution_point.ResourceCloudDistributionPointV1, uploadCap *cloud_distribution_point.UploadCapabilityV1) {
 	if config == nil {
 		return
 	}
@@ -34,8 +34,8 @@ func (data *cloudDistributionPointResourceModel) applyResponse(config *jamfpro.R
 	data.Message = stringValueOrNull(config.Message)
 
 	if uploadCap != nil {
-		data.PrincipalDistributionTechnology = types.BoolValue(uploadCap.ID)
-		data.DirectUploadCapable = types.BoolValue(uploadCap.Name)
+		data.PrincipalDistributionTechnology = types.BoolValue(uploadCap.PrincipalDistributionTechnology)
+		data.DirectUploadCapable = types.BoolValue(uploadCap.DirectUploadCapable)
 	} else {
 		data.PrincipalDistributionTechnology = types.BoolNull()
 		data.DirectUploadCapable = types.BoolNull()
