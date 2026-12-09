@@ -6,19 +6,20 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/shared/models"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProSmartComputerGroup constructs a ResourceComputerGroup object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceComputerGroup, error) {
-	resource := &jamfpro.ResourceComputerGroup{
+func construct(d *schema.ResourceData) (*computer_groups.RequestComputerGroup, error) {
+	resource := &computer_groups.RequestComputerGroup{
 		Name:    d.Get("name").(string),
 		IsSmart: true,
 	}
 
-	resource.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
+	resource.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
 
 	if v, ok := d.GetOk("criteria"); ok {
 		resource.Criteria = constructComputerGroupSubsetContainerCriteria(v.([]any))
@@ -35,15 +36,15 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceComputerGroup, error) {
 }
 
 // constructComputerGroupSubsetContainerCriteria constructs a ComputerGroupSubsetContainerCriteria object from the provided schema data.
-func constructComputerGroupSubsetContainerCriteria(criteriaList []any) *jamfpro.ComputerGroupSubsetContainerCriteria {
-	criteria := &jamfpro.ComputerGroupSubsetContainerCriteria{
+func constructComputerGroupSubsetContainerCriteria(criteriaList []any) *computer_groups.CriteriaContainer {
+	criteria := &computer_groups.CriteriaContainer{
 		Size:      len(criteriaList),
-		Criterion: &[]jamfpro.SharedSubsetCriteria{},
+		Criterion: []models.SharedSubsetCriteria{},
 	}
 
 	for _, item := range criteriaList {
 		criterionData := item.(map[string]any)
-		criterion := jamfpro.SharedSubsetCriteria{
+		criterion := models.SharedSubsetCriteria{
 			Name:         criterionData["name"].(string),
 			Priority:     criterionData["priority"].(int),
 			AndOr:        criterionData["and_or"].(string),
@@ -52,7 +53,7 @@ func constructComputerGroupSubsetContainerCriteria(criteriaList []any) *jamfpro.
 			OpeningParen: criterionData["opening_paren"].(bool),
 			ClosingParen: criterionData["closing_paren"].(bool),
 		}
-		*criteria.Criterion = append(*criteria.Criterion, criterion)
+		criteria.Criterion = append(criteria.Criterion, criterion)
 	}
 
 	return criteria
