@@ -1,29 +1,49 @@
 name: PR internal checks
-run-name: "Internal checks for #${{ github.event.issue.number }}"
+run-name: "Internal checks for #${{ github.event.issue.number || inputs.pr }}"
 
-# Checks that use the sandbox secrets. They run only when someone with write
-# access comments `/test <commit>` on a pull request, naming the commit they
-# read. This file and the workflows it calls are read from the default branch,
-# so a pull request cannot change them.
+# Checks that use the sandbox secrets. Two ways in:
+#
+# - A pull request from a branch in this repository: started automatically
+#   by pr-internal-checks-message.yml once PR checks finish. Its author
+#   already has write access.
+# - A pull request from a fork or from Dependabot: only when someone with
+#   write access comments `/test <commit>` on it, naming the commit they read.
+#
+# This file and the workflows it calls are read from the default branch, so a
+# pull request cannot change them.
 #
 # To add a check: write a workflow with `on: workflow_call`, add a job below
 # that calls it with `needs: gate`, and add that job to `needs` in report.
 on:
   issue_comment:
     types: [created]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        type: string
+        required: true
+      sha:
+        description: Full commit to test. It must be the pull request's latest.
+        type: string
+        required: true
 
 permissions: {}
 
 jobs:
   gate:
     name: Check the request
-    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/test ')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.pull_request && startsWith(github.event.comment.body, '/test '))
     runs-on: ubuntu-latest
     permissions:
       contents: read
       # write: to reply when the request is rejected.
       pull-requests: write
+      statuses: write
     outputs:
+      pr: ${{ steps.check.outputs.pr }}
       sha: ${{ steps.check.outputs.sha }}
       fork: ${{ steps.check.outputs.fork }}
     steps:
@@ -34,35 +54,48 @@ jobs:
           sparse-checkout: testing/action_scripts
           persist-credentials: false
 
-      - name: Check the commenter and the commit
+      - name: Check the request and the commit
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.issue.number }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.issue.number || inputs.pr }}
+          INPUT_SHA: ${{ inputs.sha }}
           COMMENTER: ${{ github.event.comment.user.login }}
           BODY: ${{ github.event.comment.body }}
         run: |
-          # No reply to someone without write access: anyone can comment.
-          permission="$(gh api "repos/$REPO/collaborators/$COMMENTER/permission" --jq .permission)"
-          if [[ "$permission" != "admin" && "$permission" != "write" ]]; then
-            echo "::error::$COMMENTER has $permission access. /test needs write access."
-            exit 1
-          fi
-
+          # Only a comment gets a reply. An automatic run just fails.
           reject() {
-            gh api "repos/$REPO/issues/$PR/comments" \
-              -f body="Internal checks did not start. $1" >/dev/null
+            if [[ "$EVENT" == "issue_comment" ]]; then
+              gh api "repos/$REPO/issues/$PR/comments" \
+                -f body="Internal checks did not start. $1" >/dev/null
+            fi
             echo "::error::$1"
             exit 1
           }
 
-          # The full commit: a short one can be matched by a second commit
-          # made to start with the same characters.
-          if [[ ! "$BODY" =~ ^/test[[:space:]]+([0-9a-f]{40})[[:space:]]*$ ]]; then
-            reject "Comment only \`/test\` and the full 40-character commit you read."
+          if [[ "$EVENT" == "issue_comment" ]]; then
+            # No reply to someone without write access: anyone can comment.
+            permission="$(gh api "repos/$REPO/collaborators/$COMMENTER/permission" --jq .permission)"
+            if [[ "$permission" != "admin" && "$permission" != "write" ]]; then
+              echo "::error::$COMMENTER has $permission access. /test needs write access."
+              exit 1
+            fi
+
+            # The full commit: a short one can be matched by a second commit
+            # made to start with the same characters.
+            if [[ ! "$BODY" =~ ^/test[[:space:]]+([0-9a-f]{40})[[:space:]]*$ ]]; then
+              reject "Comment only \`/test\` and the full 40-character commit you read."
+            fi
+            wanted="${BASH_REMATCH[1]}"
+          else
+            # GitHub only lets someone with write access start this by hand.
+            if [[ ! "$PR" =~ ^[1-9][0-9]*$ || ! "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              reject "Give a pull request number and a full 40-character commit."
+            fi
+            wanted="$INPUT_SHA"
           fi
-          wanted="${BASH_REMATCH[1]}"
 
           read -r head fork < <(gh api "repos/$REPO/pulls/$PR" \
             --jq '[.head.sha, .head.repo.full_name != .base.repo.full_name] | @tsv')
@@ -87,9 +120,25 @@ jobs:
             fi
           fi
           {
+            echo "pr=$PR"
             echo "sha=$head"
             echo "fork=$fork"
           } >>"$GITHUB_OUTPUT"
+
+      # This run belongs to the default branch, so the pull request does not
+      # list it. The status is the only place the pull request shows it.
+      - name: Link the run from the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ steps.check.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state=pending \
+            -f context="Internal checks" \
+            -f description="Running" \
+            -f target_url="$RUN_URL" >/dev/null
 
   integration:
     needs: gate
@@ -99,7 +148,7 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/provider-integration-test.yml
     with:
-      pr: ${{ github.event.issue.number }}
+      pr: ${{ needs.gate.outputs.pr }}
       sha: ${{ needs.gate.outputs.sha }}
       fork: ${{ needs.gate.outputs.fork == 'true' }}
     # Passed by name so the job that runs pull request code gets no other
@@ -123,7 +172,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.issue.number }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ needs.gate.outputs.pr }}
           SHA: ${{ needs.gate.outputs.sha }}
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') }}
           CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
@@ -140,7 +190,7 @@ jobs:
           elif [[ "$CANCELLED" == "true" ]]; then
             # A run that was cancelled did not fail a test.
             state=error
-            description="Cancelled before finishing. Comment /test again."
+            description="Cancelled before finishing. Run it again."
             body="Internal checks were cancelled for \`$SHA\` before they finished. Comment \`/test $SHA\` again to re-run them: $RUN_URL"
           else
             state=success
@@ -166,4 +216,10 @@ jobs:
             -f context="Internal checks" \
             -f description="$description" \
             -f target_url="$RUN_URL"
-          gh api "repos/$REPO/issues/$PR/comments" -f body="$body"
+          # A /test gets a reply. An automatic run only sets the status, so a
+          # branch pull request does not collect a comment for every push.
+          if [[ "$EVENT" == "issue_comment" ]]; then
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$body"
+          else
+            printf '%s\n' "$body"
+          fi

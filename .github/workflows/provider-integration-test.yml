@@ -14,7 +14,7 @@ on:
     inputs:
       pr:
         description: 'Pull request number'
-        type: number
+        type: string
         required: true
       sha:
         description: 'Commit to test'
