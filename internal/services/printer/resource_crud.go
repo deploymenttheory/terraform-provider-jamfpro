@@ -12,24 +12,24 @@ import (
 // create is responsible for creating a new Jamf Pro Printer in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreatePrinter,
+		meta.(*clients.Clients).V2.ClassicAPI.Printers.Create,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro Printer Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetPrinterByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Printers.GetByID,
 		updateState,
 	)
 }
@@ -46,22 +46,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Printer on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdatePrinterByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Printers.UpdateByID,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a Jamf Pro Printer.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeletePrinterByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Printers.DeleteByID,
 	)
 }
