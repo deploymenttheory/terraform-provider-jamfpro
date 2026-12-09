@@ -1,13 +1,13 @@
 package computer_inventory_collection_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_inventory_collection_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Computer Inventory Collection information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerInventoryCollectionSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *computer_inventory_collection_settings.ResourceComputerInventoryCollectionSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	// Ensure the base resource is correctly set as the singleton
@@ -46,7 +46,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerInventory
 }
 
 // flattenPaths flattens path items for setting in Terraform state
-func flattenPaths(paths []jamfpro.ComputerInventoryCollectionSettingsSubsetPathResponse) *schema.Set {
+func flattenPaths(paths []computer_inventory_collection_settings.SubsetPathResponse) *schema.Set {
 	pathSet := schema.NewSet(schema.HashResource(&schema.Resource{
 		Schema: map[string]*schema.Schema{
 			"path": {
