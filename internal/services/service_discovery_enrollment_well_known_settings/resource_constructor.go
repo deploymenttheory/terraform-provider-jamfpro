@@ -3,11 +3,11 @@ package service_discovery_enrollment_well_known_settings
 import (
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/service_discovery_enrollment"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
-func constructPayload(data *serviceDiscoveryEnrollmentWellKnownSettingsResourceModel) (*jamfpro.ResponseServiceDiscoveryEnrollmentWellKnownSettingsV1, diag.Diagnostics) {
+func constructPayload(data *serviceDiscoveryEnrollmentWellKnownSettingsResourceModel) (*service_discovery_enrollment.WellKnownSettingsResponseV1, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	if len(data.WellKnownSettings) == 0 {
@@ -18,8 +18,8 @@ func constructPayload(data *serviceDiscoveryEnrollmentWellKnownSettingsResourceM
 		return nil, diags
 	}
 
-	payload := &jamfpro.ResponseServiceDiscoveryEnrollmentWellKnownSettingsV1{
-		WellKnownSettings: make([]jamfpro.ResourceServiceDiscoveryWellKnownSettingV1, 0, len(data.WellKnownSettings)),
+	payload := &service_discovery_enrollment.WellKnownSettingsResponseV1{
+		WellKnownSettings: make([]service_discovery_enrollment.ResourceWellKnownSettingV1, 0, len(data.WellKnownSettings)),
 	}
 
 	for index, setting := range data.WellKnownSettings {
@@ -38,7 +38,7 @@ func constructPayload(data *serviceDiscoveryEnrollmentWellKnownSettingsResourceM
 			continue
 		}
 
-		entry := jamfpro.ResourceServiceDiscoveryWellKnownSettingV1{
+		entry := service_discovery_enrollment.ResourceWellKnownSettingV1{
 			ServerUUID:     setting.ServerUUID.ValueString(),
 			EnrollmentType: setting.EnrollmentType.ValueString(),
 		}
