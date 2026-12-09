@@ -11,15 +11,15 @@ import (
 
 // dataSourceRead retrieves the Cloud Distribution Point configuration from Jamf Pro.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	config, err := client.GetCloudDistributionPointV1()
+	config, _, err := client.JamfProAPI.CloudDistributionPoint.GetV1(ctx)
 	if err != nil {
 		return diag.FromErr(err)
 	}
 
-	uploadCap, err := client.GetCloudDistributionPointUploadCapabilityV1()
+	uploadCap, _, err := client.JamfProAPI.CloudDistributionPoint.GetUploadCapabilityV1(ctx)
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -73,10 +73,10 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(err)
 	}
 
-	if err := d.Set("principal_distribution_technology", uploadCap.ID); err != nil {
+	if err := d.Set("principal_distribution_technology", uploadCap.PrincipalDistributionTechnology); err != nil {
 		return diag.FromErr(err)
 	}
-	if err := d.Set("direct_upload_capable", uploadCap.Name); err != nil {
+	if err := d.Set("direct_upload_capable", uploadCap.DirectUploadCapable); err != nil {
 		return diag.FromErr(err)
 	}
 
