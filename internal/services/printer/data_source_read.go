@@ -3,8 +3,9 @@ package printer
 import (
 	"context"
 	"fmt"
+	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/printers"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -13,15 +14,20 @@ import (
 
 // dataSourceRead fetches the details of a specific printer from Jamf Pro using either its unique Name or its Id.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Get("id").(string)
 
-	var resource *jamfpro.ResourcePrinter
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("invalid Jamf Pro Printer ID '%s': %w", resourceID, err))
+	}
 
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
+	var resource *printers.ResourcePrinter
+
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		resource, apiErr = client.GetPrinterByID(resourceID)
+		resource, _, apiErr = client.ClassicAPI.Printers.GetByID(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
