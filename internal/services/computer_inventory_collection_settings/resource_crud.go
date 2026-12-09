@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_inventory_collection_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	helper "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -26,7 +26,7 @@ var (
 
 // create is responsible for initializing the Jamf Pro Computer Inventory Collection Settings in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	settings, err := construct(d)
@@ -35,7 +35,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateComputerInventoryCollectionSettings(settings)
+		_, apiErr := client.JamfProAPI.ComputerInventoryCollectionSettings.UpdateV2(ctx, settings)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -54,7 +54,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	for _, customPath := range customPaths {
 		pathToCreate := customPath
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-			_, apiErr := client.CreateComputerInventoryCollectionSettingsCustomPath(&pathToCreate)
+			_, _, apiErr := client.JamfProAPI.ComputerInventoryCollectionSettings.CreateCustomPathV2(ctx, &pathToCreate)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -73,15 +73,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Computer Inventory Collection Settings.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	var err error
 
 	d.SetId("jamfpro_computer_inventory_collection_settings_singleton")
-	var response *jamfpro.ResourceComputerInventoryCollectionSettings
+	var response *computer_inventory_collection_settings.ResourceComputerInventoryCollectionSettings
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetComputerInventoryCollectionSettings()
+		response, _, apiErr = client.JamfProAPI.ComputerInventoryCollectionSettings.GetV2(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -107,7 +107,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro Computer Inventory Collection Settings.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	if d.HasChange("computer_inventory_collection_preferences") {
@@ -117,7 +117,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			_, apiErr := client.UpdateComputerInventoryCollectionSettings(settings)
+			_, apiErr := client.JamfProAPI.ComputerInventoryCollectionSettings.UpdateV2(ctx, settings)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -142,7 +142,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			apiErr := client.DeleteComputerInventoryCollectionSettingsCustomPathByID(id)
+			_, apiErr := client.JamfProAPI.ComputerInventoryCollectionSettings.DeleteCustomPathByIDV2(ctx, id)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -161,7 +161,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		log.Printf("[DEBUG] Creating custom path:\n%s", string(pathJSON))
 
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			_, apiErr := client.CreateComputerInventoryCollectionSettingsCustomPath(&addPath)
+			_, _, apiErr := client.JamfProAPI.ComputerInventoryCollectionSettings.CreateCustomPathV2(ctx, &addPath)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -180,7 +180,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // Since this resource represents a configuration and not an actual entity that can be deleted,
 // this function will simply remove it from the Terraform state after cleaning up custom paths.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	// Clean up all custom paths
 	for _, pt := range pathTypes {
@@ -200,7 +200,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 				}
 
 				err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-					apiErr := client.DeleteComputerInventoryCollectionSettingsCustomPathByID(id)
+					_, apiErr := client.JamfProAPI.ComputerInventoryCollectionSettings.DeleteCustomPathByIDV2(ctx, id)
 					if apiErr != nil {
 						return retry.RetryableError(apiErr)
 					}
