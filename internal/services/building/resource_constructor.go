@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/buildings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProBuilding constructs a Building object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceBuilding, error) {
-	resource := &jamfpro.ResourceBuilding{
+func construct(d *schema.ResourceData) (*buildings.RequestBuilding, error) {
+	resource := &buildings.RequestBuilding{
 		Name:           d.Get("name").(string),
 		StreetAddress1: d.Get("street_address1").(string),
 		StreetAddress2: d.Get("street_address2").(string),
