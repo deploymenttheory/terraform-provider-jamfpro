@@ -4,7 +4,7 @@ import (
 	"log"
 	"reflect"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/plist"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -13,7 +13,7 @@ import (
 
 // updateState updates the Terraform state with the latest ResourceMacOSConfigurationProfile
 // information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMacOSConfigurationProfile) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *macos_configuration_profiles.Resource) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	resourceData := map[string]any{
@@ -50,10 +50,10 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMacOSConfiguratio
 		diags = append(diags, diag.FromErr(err)...)
 	}
 
-	defaultSelfService := jamfpro.MacOSConfigurationProfileSubsetSelfService{}
-	removeSelfService := reflect.DeepEqual(resp.SelfService, defaultSelfService) || resp.General.DistributionMethod == "Install Automatically"
+	defaultSelfService := macos_configuration_profiles.SubsetSelfService{}
+	removeSelfService := resp.SelfService == nil || reflect.DeepEqual(*resp.SelfService, defaultSelfService) || resp.General.DistributionMethod == "Install Automatically"
 	if !removeSelfService {
-		if selfServiceData, err := setSelfService(resp.SelfService); err != nil {
+		if selfServiceData, err := setSelfService(*resp.SelfService); err != nil {
 			diags = append(diags, diag.FromErr(err)...)
 		} else if selfServiceData != nil {
 			if err := d.Set("self_service", []any{selfServiceData}); err != nil {
@@ -77,7 +77,10 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMacOSConfiguratio
 }
 
 // setScope converts the scope structure into a format suitable for setting in the Terraform state.
-func setScope(resp *jamfpro.ResourceMacOSConfigurationProfile) (map[string]any, error) {
+func setScope(resp *macos_configuration_profiles.Resource) (map[string]any, error) {
+	if resp.Scope == nil {
+		resp.Scope = &macos_configuration_profiles.SubsetScope{}
+	}
 	scopeData := map[string]any{
 		"all_computers": resp.Scope.AllComputers,
 		"all_jss_users": resp.Scope.AllJSSUsers,
@@ -85,27 +88,27 @@ func setScope(resp *jamfpro.ResourceMacOSConfigurationProfile) (map[string]any, 
 
 	scopeData["computer_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Computers,
-		func(computer jamfpro.MacOSConfigurationProfileSubsetComputer) int { return computer.ID },
+		func(computer macos_configuration_profiles.ScopeComputer) int { return computer.ID },
 	)
 	scopeData["computer_group_ids"] = utils.FlattenSortIDs(
 		resp.Scope.ComputerGroups,
-		func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+		func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["jss_user_ids"] = utils.FlattenSortIDs(
 		resp.Scope.JSSUsers,
-		func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+		func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["jss_user_group_ids"] = utils.FlattenSortIDs(
 		resp.Scope.JSSUserGroups,
-		func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+		func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["building_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Buildings,
-		func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+		func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["department_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Departments,
-		func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+		func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 	)
 
 	limitationsData, err := setLimitations(resp.Scope.Limitations)
@@ -128,13 +131,16 @@ func setScope(resp *jamfpro.ResourceMacOSConfigurationProfile) (map[string]any, 
 }
 
 // setLimitations collects and formats limitations data for the Terraform state.
-func setLimitations(limitations jamfpro.MacOSConfigurationProfileSubsetLimitations) ([]map[string]any, error) {
+func setLimitations(limitations *macos_configuration_profiles.SubsetLimitations) ([]map[string]any, error) {
+	if limitations == nil {
+		return nil, nil
+	}
 	result := map[string]any{}
 
 	if len(limitations.NetworkSegments) > 0 {
 		networkSegmentIDs := utils.FlattenSortIDs(
 			limitations.NetworkSegments,
-			func(segment jamfpro.MacOSConfigurationProfileSubsetNetworkSegment) int { return segment.ID },
+			func(segment macos_configuration_profiles.ScopeNetworkSegment) int { return segment.ID },
 		)
 		if len(networkSegmentIDs) > 0 {
 			result["network_segment_ids"] = networkSegmentIDs
@@ -144,7 +150,7 @@ func setLimitations(limitations jamfpro.MacOSConfigurationProfileSubsetLimitatio
 	if len(limitations.IBeacons) > 0 {
 		ibeaconIDs := utils.FlattenSortIDs(
 			limitations.IBeacons,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(ibeaconIDs) > 0 {
 			result["ibeacon_ids"] = ibeaconIDs
@@ -154,7 +160,7 @@ func setLimitations(limitations jamfpro.MacOSConfigurationProfileSubsetLimitatio
 	if len(limitations.Users) > 0 {
 		userNames := utils.FlattenSortStrings(
 			limitations.Users,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) string { return entity.Name },
+			func(entity macos_configuration_profiles.ScopeEntity) string { return entity.Name },
 		)
 		if len(userNames) > 0 {
 			result["directory_service_or_local_usernames"] = userNames
@@ -164,7 +170,7 @@ func setLimitations(limitations jamfpro.MacOSConfigurationProfileSubsetLimitatio
 	if len(limitations.UserGroups) > 0 {
 		userGroupNames := utils.FlattenSortStrings(
 			limitations.UserGroups,
-			func(userGroup jamfpro.MacOSConfigurationProfileSubsetScopeUserGroup) string { return userGroup.Name },
+			func(userGroup macos_configuration_profiles.ScopeUserGroup) string { return userGroup.Name },
 		)
 		if len(userGroupNames) > 0 {
 			result["directory_service_usergroup_names"] = userGroupNames
@@ -179,13 +185,16 @@ func setLimitations(limitations jamfpro.MacOSConfigurationProfileSubsetLimitatio
 }
 
 // setExclusions collects and formats exclusion data for the Terraform state.
-func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions) ([]map[string]any, error) {
+func setExclusions(exclusions *macos_configuration_profiles.SubsetExclusions) ([]map[string]any, error) {
+	if exclusions == nil {
+		return nil, nil
+	}
 	result := map[string]any{}
 
 	if len(exclusions.Computers) > 0 {
 		computerIDs := utils.FlattenSortIDs(
 			exclusions.Computers,
-			func(computer jamfpro.MacOSConfigurationProfileSubsetComputer) int { return computer.ID },
+			func(computer macos_configuration_profiles.ScopeComputer) int { return computer.ID },
 		)
 		if len(computerIDs) > 0 {
 			result["computer_ids"] = computerIDs
@@ -195,7 +204,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.ComputerGroups) > 0 {
 		computerGroupIDs := utils.FlattenSortIDs(
 			exclusions.ComputerGroups,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(computerGroupIDs) > 0 {
 			result["computer_group_ids"] = computerGroupIDs
@@ -205,7 +214,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.Buildings) > 0 {
 		buildingIDs := utils.FlattenSortIDs(
 			exclusions.Buildings,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(buildingIDs) > 0 {
 			result["building_ids"] = buildingIDs
@@ -215,7 +224,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.JSSUsers) > 0 {
 		jssUserIDs := utils.FlattenSortIDs(
 			exclusions.JSSUsers,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(jssUserIDs) > 0 {
 			result["jss_user_ids"] = jssUserIDs
@@ -225,7 +234,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.JSSUserGroups) > 0 {
 		jssUserGroupIDs := utils.FlattenSortIDs(
 			exclusions.JSSUserGroups,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(jssUserGroupIDs) > 0 {
 			result["jss_user_group_ids"] = jssUserGroupIDs
@@ -235,7 +244,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.Departments) > 0 {
 		departmentIDs := utils.FlattenSortIDs(
 			exclusions.Departments,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(departmentIDs) > 0 {
 			result["department_ids"] = departmentIDs
@@ -245,7 +254,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.NetworkSegments) > 0 {
 		networkSegmentIDs := utils.FlattenSortIDs(
 			exclusions.NetworkSegments,
-			func(segment jamfpro.MacOSConfigurationProfileSubsetNetworkSegment) int { return segment.ID },
+			func(segment macos_configuration_profiles.ScopeNetworkSegment) int { return segment.ID },
 		)
 		if len(networkSegmentIDs) > 0 {
 			result["network_segment_ids"] = networkSegmentIDs
@@ -255,7 +264,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.Users) > 0 {
 		userNames := utils.FlattenSortStrings(
 			exclusions.Users,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) string { return entity.Name },
+			func(entity macos_configuration_profiles.ScopeEntity) string { return entity.Name },
 		)
 		if len(userNames) > 0 {
 			result["directory_service_or_local_usernames"] = userNames
@@ -265,7 +274,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.UserGroups) > 0 {
 		userGroupNames := utils.FlattenSortStrings(
 			exclusions.UserGroups,
-			func(userGroup jamfpro.MacOSConfigurationProfileSubsetScopeUserGroup) string { return userGroup.Name },
+			func(userGroup macos_configuration_profiles.ScopeUserGroup) string { return userGroup.Name },
 		)
 		if len(userGroupNames) > 0 {
 			result["directory_service_usergroup_names"] = userGroupNames
@@ -275,7 +284,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 	if len(exclusions.IBeacons) > 0 {
 		ibeaconIDs := utils.FlattenSortIDs(
 			exclusions.IBeacons,
-			func(entity jamfpro.MacOSConfigurationProfileSubsetScopeEntity) int { return entity.ID },
+			func(entity macos_configuration_profiles.ScopeEntity) int { return entity.ID },
 		)
 		if len(ibeaconIDs) > 0 {
 			result["ibeacon_ids"] = ibeaconIDs
@@ -290,7 +299,7 @@ func setExclusions(exclusions jamfpro.MacOSConfigurationProfileSubsetExclusions)
 }
 
 // setSelfService converts the self-service structure into a format suitable for setting in the Terraform state.
-func setSelfService(selfService jamfpro.MacOSConfigurationProfileSubsetSelfService) (map[string]any, error) {
+func setSelfService(selfService macos_configuration_profiles.SubsetSelfService) (map[string]any, error) {
 	// Define default values
 	defaults := map[string]any{
 		"self_service_display_name":       "",
