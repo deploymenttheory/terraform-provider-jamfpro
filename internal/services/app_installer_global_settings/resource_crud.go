@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/app_installers"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -15,7 +16,7 @@ import (
 // create initializes the App Installer Global Settings in Jamf Pro.
 // This is a singleton configuration, so it always performs an update.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	settings, err := constructAppInstallerGlobalSettings(d)
 	if err != nil {
@@ -23,6 +24,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
+		// TODO(sdk-v2): no call for GET/PUT /api/v1/app-installers/global-settings in go-sdk-jamfpro-v2 v0.18.0
 		_, apiErr := client.UpdateJamfAppCatalogAppInstallerGlobalSettings(settings)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
@@ -39,13 +41,14 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read fetches and updates the state of the App Installer Global Settings from Jamf Pro.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	d.SetId("jamfpro_app_installers_global_settings_singleton")
 
-	var fetched *jamfpro.JamfAppCatalogDeploymentSubsetNotificationSettings
+	var fetched *app_installers.DeploymentSubsetNotificationSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
+		// TODO(sdk-v2): no call for GET/PUT /api/v1/app-installers/global-settings in go-sdk-jamfpro-v2 v0.18.0
 		fetched, apiErr = client.GetJamfAppCatalogAppInstallerGlobalSettings()
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
@@ -57,6 +60,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 	}
 
 	// Update Terraform state with fetched data
+	// TODO(sdk-v2): ResponseJamfAppCatalogGlobalSettings (wrapper with EndUserExperienceSettings) is missing in go-sdk-jamfpro-v2 v0.18.0
 	return updateState(d, &jamfpro.ResponseJamfAppCatalogGlobalSettings{
 		EndUserExperienceSettings: *fetched,
 	})
@@ -74,7 +78,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update modifies the App Installer Global Settings in Jamf Pro.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	settings, err := constructAppInstallerGlobalSettings(d)
 	if err != nil {
@@ -82,6 +86,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
+		// TODO(sdk-v2): no call for GET/PUT /api/v1/app-installers/global-settings in go-sdk-jamfpro-v2 v0.18.0
 		_, apiErr := client.UpdateJamfAppCatalogAppInstallerGlobalSettings(settings)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)

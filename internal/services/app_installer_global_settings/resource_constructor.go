@@ -5,13 +5,15 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/app_installers"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructAppInstallerGlobalSettings constructs a ResponseJamfAppCatalogGlobalSettings object from the provided schema data.
+// TODO(sdk-v2): ResponseJamfAppCatalogGlobalSettings (wrapper with EndUserExperienceSettings) is missing in go-sdk-jamfpro-v2 v0.18.0
 func constructAppInstallerGlobalSettings(d *schema.ResourceData) (*jamfpro.ResponseJamfAppCatalogGlobalSettings, error) {
-	settings := &jamfpro.JamfAppCatalogDeploymentSubsetNotificationSettings{}
+	settings := &app_installers.DeploymentSubsetNotificationSettings{}
 
 	if v, ok := d.GetOk("notification_message"); ok {
 		settings.NotificationMessage = v.(string)
@@ -40,6 +42,7 @@ func constructAppInstallerGlobalSettings(d *schema.ResourceData) (*jamfpro.Respo
 		settings.Suppress = &val
 	}
 
+	// TODO(sdk-v2): ResponseJamfAppCatalogGlobalSettings (wrapper with EndUserExperienceSettings) is missing in go-sdk-jamfpro-v2 v0.18.0
 	resource := &jamfpro.ResponseJamfAppCatalogGlobalSettings{
 		EndUserExperienceSettings: *settings,
 	}
