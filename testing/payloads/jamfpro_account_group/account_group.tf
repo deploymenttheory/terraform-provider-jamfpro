@@ -9,7 +9,7 @@
 resource "jamfpro_account_group" "test" {
   name          = "tf-testing-${var.testing_id}-account-group-${random_id.rng.hex}"
   access_level  = "Full Access"
-  privilege_set = "Administrator"
+  privilege_set = "Auditor"
 }
 
 # Read the account group back by its id.
