@@ -7,7 +7,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/packages"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/shared/crypto"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/files"
@@ -32,7 +33,7 @@ const PackagesMetaTimeout time.Duration = 10 * time.Minute
 // 8. Performs cleanup of downloaded package if it was from an HTTP(s) source.
 // 9. Reads the created package to ensure the Terraform state is up-to-date.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	var packageID string
 
@@ -42,7 +43,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	if localFilePath != "" {
-		initialHash, err := jamfpro.CalculateSHA3_512(localFilePath)
+		initialHash, err := crypto.CalculateSHA3_512(localFilePath)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to calculate SHA3-512: %w", err))
 		}
@@ -50,13 +51,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		resource.HashType = "SHA3_512"
 		resource.HashValue = initialHash
 
-		sha256Hash, err := jamfpro.CalculateSHA256(localFilePath)
+		sha256Hash, err := calculateSHA256(localFilePath)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to calculate SHA-256: %w", err))
 		}
 		resource.SHA256 = sha256Hash
 
-		md5Hash, err := jamfpro.CalculateMD5(localFilePath)
+		md5Hash, err := crypto.CalculateMD5(localFilePath)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to calculate MD5: %w", err))
 		}
@@ -65,7 +66,41 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Meta
 	err = retry.RetryContext(ctx, PackagesMetaTimeout, func() *retry.RetryError {
-		creationResponse, err := client.CreatePackage(*resource)
+		creationResponse, _, err := client.JamfProAPI.Packages.CreateV1(ctx, &packages.RequestPackage{
+			PackageName:          resource.PackageName,
+			FileName:             resource.FileName,
+			CategoryID:           resource.CategoryID,
+			Info:                 resource.Info,
+			Notes:                resource.Notes,
+			Priority:             resource.Priority,
+			MD5:                  resource.MD5,
+			SHA256:               resource.SHA256,
+			SHA3512:              resource.SHA3512,
+			OSRequirements:       resource.OSRequirements,
+			FillUserTemplate:     resource.FillUserTemplate,
+			FillExistingUsers:    resource.FillExistingUsers,
+			RebootRequired:       resource.RebootRequired,
+			OSInstall:            resource.OSInstall,
+			SuppressUpdates:      resource.SuppressUpdates,
+			SuppressFromDock:     resource.SuppressFromDock,
+			SuppressEula:         resource.SuppressEula,
+			SuppressRegistration: resource.SuppressRegistration,
+			// TODO(sdk-v2): packages.RequestPackage in go-sdk-jamfpro-v2 v0.18.0 has no Indexed, SWU, SelfHealNotify, SelfHealingAction, SerialNumber, ParentPackageID, BasePath, IgnoreConflicts, InstallLanguage, HashType, HashValue, OSInstallerVersion, Manifest or ManifestFileName; the old create sent them.
+			Indexed:            resource.Indexed,
+			SWU:                resource.SWU,
+			SelfHealNotify:     resource.SelfHealNotify,
+			SelfHealingAction:  resource.SelfHealingAction,
+			SerialNumber:       resource.SerialNumber,
+			ParentPackageID:    resource.ParentPackageID,
+			BasePath:           resource.BasePath,
+			IgnoreConflicts:    resource.IgnoreConflicts,
+			InstallLanguage:    resource.InstallLanguage,
+			HashType:           resource.HashType,
+			HashValue:          resource.HashValue,
+			OSInstallerVersion: resource.OSInstallerVersion,
+			Manifest:           resource.Manifest,
+			ManifestFileName:   resource.ManifestFileName,
+		})
 
 		if err != nil {
 			return retry.RetryableError(fmt.Errorf("failed to create package metadata in Jamf Pro: %w", err))
@@ -84,11 +119,14 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Package file upload (skipped for metadata-only packages)
 	if localFilePath != "" {
-		client.HTTP.ModifyHttpTimeout(d.Timeout(schema.TimeoutCreate))
-		defer client.HTTP.ResetTimeout()
+		// shortcut: timeout is client-wide while an upload runs, move to a per-request timeout when the SDK has one
+		httpClient := client.GetTransport().GetHTTPClient()
+		previousTimeout := httpClient.Timeout()
+		httpClient.SetTimeout(d.Timeout(schema.TimeoutCreate))
+		defer httpClient.SetTimeout(previousTimeout)
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-			_, err = client.UploadPackage(packageID, []string{localFilePath})
+			_, _, err = client.JamfProAPI.Packages.UploadV1(ctx, packageID, localFilePath)
 
 			if err != nil {
 				log.Printf("[ERROR] Failed to upload package file '%s': %v", resource.FileName, err)
@@ -102,7 +140,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 		if err != nil {
 			// Cleans up the metadata so the next run doesn't hit an error trying to remake it, duplicate names are not allowed
-			cleanupErr := client.DeletePackageByID(packageID)
+			_, cleanupErr := client.JamfProAPI.Packages.DeleteByIDV1(ctx, packageID)
 
 			if cleanupErr != nil {
 				return diag.FromErr(fmt.Errorf("failed to upload package: %w and failed to delete metadata: %w", err, cleanupErr))
@@ -125,15 +163,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of a Jamf Pro Site Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	resourceID := d.Id()
 	var diags diag.Diagnostics
 
-	var response *jamfpro.ResourcePackage
+	var response *packages.ResourcePackage
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetPackageByID(resourceID)
+		response, _, apiErr = client.JamfProAPI.Packages.GetByIDV1(ctx, resourceID)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -167,7 +205,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 //  7. Performs cleanup of downloaded package if it was from an HTTP(s) source.
 //  8. Reads the updated package to ensure the Terraform state is up-to-date.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
@@ -181,7 +219,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Compute new hashes if file changed
 	if fileChanged {
-		newSHA3512, err := jamfpro.CalculateSHA3_512(localFilePath)
+		newSHA3512, err := crypto.CalculateSHA3_512(localFilePath)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to calculate SHA3-512 hash for %s: %w", localFilePath, err))
 		}
@@ -189,13 +227,13 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		resource.HashType = "SHA3_512"
 		resource.HashValue = newSHA3512
 
-		newSHA256, err := jamfpro.CalculateSHA256(localFilePath)
+		newSHA256, err := calculateSHA256(localFilePath)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to calculate SHA-256: %w", err))
 		}
 		resource.SHA256 = newSHA256
 
-		newMD5, err := jamfpro.CalculateMD5(localFilePath)
+		newMD5, err := crypto.CalculateMD5(localFilePath)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to calculate MD5: %w", err))
 		}
@@ -204,7 +242,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Metadata PUT — sends new hashes and any other metadata changes
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, err := client.UpdatePackageByID(resourceID, *resource)
+		_, _, err := client.JamfProAPI.Packages.UpdateByIDV1(ctx, resourceID, resource)
 		if err != nil {
 			return retry.RetryableError(fmt.Errorf("failed to update package metadata: %w", err))
 		}
@@ -219,11 +257,14 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Upload package file
 	if fileChanged {
-		client.HTTP.ModifyHttpTimeout(d.Timeout(schema.TimeoutUpdate))
-		defer client.HTTP.ResetTimeout()
+		// shortcut: timeout is client-wide while an upload runs, move to a per-request timeout when the SDK has one
+		httpClient := client.GetTransport().GetHTTPClient()
+		previousTimeout := httpClient.Timeout()
+		httpClient.SetTimeout(d.Timeout(schema.TimeoutUpdate))
+		defer httpClient.SetTimeout(previousTimeout)
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			_, err := client.UploadPackage(resourceID, []string{localFilePath})
+			_, _, err := client.JamfProAPI.Packages.UploadV1(ctx, resourceID, localFilePath)
 			if err != nil {
 				return retry.RetryableError(fmt.Errorf("failed to upload package file: %w", err))
 			}
@@ -251,10 +292,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete is responsible for deleting a Jamf Pro Package.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeletePackageByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Packages.DeleteByIDV1,
 	)
 }

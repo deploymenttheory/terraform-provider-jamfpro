@@ -2,13 +2,13 @@
 package packages
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/packages"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // Helper function to update Terraform state
-func updateState(d *schema.ResourceData, resource *jamfpro.ResourcePackage) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resource *packages.ResourcePackage) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("package_name", resource.PackageName); err != nil {
