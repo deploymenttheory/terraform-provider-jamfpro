@@ -33,7 +33,7 @@ func (r *serviceDiscoveryEnrollmentWellKnownSettingsFrameworkResource) Create(ct
 		return
 	}
 
-	if err := r.client.UpdateServiceDiscoveryEnrollmentWellKnownSettingsV1(*payload); err != nil {
+	if _, _, err := r.client.JamfProAPI.ServiceDiscoveryEnrollment.UpdateV1(ctx, payload); err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Service Discovery Enrollment Well-Known Settings",
 			fmt.Sprintf("Could not update service discovery enrollment well-known settings: %s", err),
@@ -81,7 +81,7 @@ func (r *serviceDiscoveryEnrollmentWellKnownSettingsFrameworkResource) Read(ctx 
 	}
 	defer cancel()
 
-	response, err := r.client.GetServiceDiscoveryEnrollmentWellKnownSettingsV1()
+	response, _, err := r.client.JamfProAPI.ServiceDiscoveryEnrollment.GetV1(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading Service Discovery Enrollment Well-Known Settings",
@@ -122,7 +122,7 @@ func (r *serviceDiscoveryEnrollmentWellKnownSettingsFrameworkResource) Update(ct
 		return
 	}
 
-	if err := r.client.UpdateServiceDiscoveryEnrollmentWellKnownSettingsV1(*payload); err != nil {
+	if _, _, err := r.client.JamfProAPI.ServiceDiscoveryEnrollment.UpdateV1(ctx, payload); err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Service Discovery Enrollment Well-Known Settings",
 			fmt.Sprintf("Could not update service discovery enrollment well-known settings: %s", err),
