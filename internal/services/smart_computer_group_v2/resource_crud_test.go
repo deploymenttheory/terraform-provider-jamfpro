@@ -2,13 +2,13 @@ package smart_computer_group_v2
 
 import (
 	"context"
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
+	apiresponse "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 
 	"strconv"
 	"testing"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smart_computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -17,11 +17,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
+	"resty.dev/v3"
 )
 
 type fakeGroupSDK struct {
-	group     *jamfpro.ResourceSmartComputerGroupV2
-	stale     []*jamfpro.ResourceSmartComputerGroupV2
+	group     *smart_computer_groups.ResourceSmartGroup
+	stale     []*smart_computer_groups.ResourceSmartGroup
 	readErr   error
 	deleteErr error
 	reads     int
@@ -29,34 +30,39 @@ type fakeGroupSDK struct {
 	deadline  bool
 }
 
-func (f *fakeGroupSDK) GetSmartComputerGroupByIDV2WithContext(ctx context.Context, _ string) (*jamfpro.ResourceSmartComputerGroupV2, error) {
+// groupFromRequest returns what a read would give back after a write of request.
+func groupFromRequest(request *smart_computer_groups.RequestSmartGroup) *smart_computer_groups.ResourceSmartGroup {
+	return &smart_computer_groups.ResourceSmartGroup{Name: request.Name, Description: request.Description, SiteId: *request.SiteId, Criteria: request.Criteria}
+}
+
+func (f *fakeGroupSDK) GetByID(ctx context.Context, _ string) (*smart_computer_groups.ResourceSmartGroup, *resty.Response, error) {
 	f.reads++
 	_, f.deadline = ctx.Deadline()
 	if len(f.stale) > 0 {
 		group := f.stale[0]
 		f.stale = f.stale[1:]
-		return group, nil
+		return group, nil, nil
 	}
-	return f.group, f.readErr
+	return f.group, nil, f.readErr
 }
 
-func (f *fakeGroupSDK) CreateSmartComputerGroupV2WithContext(ctx context.Context, input jamfpro.ResourceSmartComputerGroupV2) (*jamfpro.ResponseSmartComputerGroupCreateV2, error) {
+func (f *fakeGroupSDK) Create(ctx context.Context, input *smart_computer_groups.RequestSmartGroup) (*smart_computer_groups.CreateResponse, *resty.Response, error) {
 	f.writes++
 	_, f.deadline = ctx.Deadline()
-	f.group = &input
-	return &jamfpro.ResponseSmartComputerGroupCreateV2{ID: "42"}, nil
+	f.group = groupFromRequest(input)
+	return &smart_computer_groups.CreateResponse{ID: "42"}, nil, nil
 }
 
-func (f *fakeGroupSDK) UpdateSmartComputerGroupByIDV2WithContext(ctx context.Context, _ string, input jamfpro.ResourceSmartComputerGroupV2) (*jamfpro.ResourceSmartComputerGroupV2, error) {
+func (f *fakeGroupSDK) UpdateByID(ctx context.Context, _ string, input *smart_computer_groups.RequestSmartGroup) (*smart_computer_groups.ResourceSmartGroup, *resty.Response, error) {
 	f.writes++
 	_, f.deadline = ctx.Deadline()
-	f.group = &input
-	return &input, nil
+	f.group = groupFromRequest(input)
+	return f.group, nil, nil
 }
 
-func (f *fakeGroupSDK) DeleteSmartComputerGroupByIDV2WithContext(ctx context.Context, _ string) error {
+func (f *fakeGroupSDK) DeleteByID(ctx context.Context, _ string) (*resty.Response, error) {
 	_, f.deadline = ctx.Deadline()
-	return f.deleteErr
+	return nil, f.deleteErr
 }
 
 func testResource(t *testing.T, sdk *fakeGroupSDK) (*smartComputerGroupV2FrameworkResource, schema.Schema) {
