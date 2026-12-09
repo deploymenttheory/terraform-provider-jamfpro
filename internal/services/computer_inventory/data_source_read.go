@@ -3,9 +3,11 @@ package computer_inventory
 import (
 	"context"
 	"fmt"
+	"slices"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_inventory"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -22,27 +24,52 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	if !ok {
 		return diag.Errorf("error asserting meta as *client.client")
 	}
-	client := providerClients.V1
+	client := providerClients.V2
 
-	var computer *jamfpro.ResourceComputerInventory
+	var computer *computer_inventory.ResourceComputerInventoryV4
 	var err error
 
 	warn_if_not_found := d.Get("warn_if_not_found").(bool)
 
+	var id string
+	var list *computer_inventory.ResponseComputerInventoryListV4
 	if val, ok := d.GetOk("name"); ok {
 		ident = val.(string)
-		computer, err = client.GetComputerInventoryByName(ident)
+		list, _, err = client.JamfProAPI.ComputerInventory.ListV4(ctx, nil)
+		if err == nil {
+			i := slices.IndexFunc(list.Results, func(c computer_inventory.ResourceComputerInventoryV4) bool {
+				return c.General.Name == ident
+			})
+			if i == -1 {
+				err = fmt.Errorf("%w: computer inventory with name %q", errors.ErrNotFound, ident)
+			} else {
+				id = list.Results[i].ID
+			}
+		}
 
 	} else if val, ok := d.GetOk("serial_number"); ok {
 		ident = val.(string)
-		computer, err = client.GetComputerInventoryBySerialNumber(ident)
+		list, _, err = client.JamfProAPI.ComputerInventory.ListV4(ctx, map[string]string{
+			"filter": fmt.Sprintf("hardware.serialNumber==\"%s\"", ident),
+		})
+		if err == nil {
+			if len(list.Results) == 0 {
+				err = fmt.Errorf("%w: computer inventory with serial number %q", errors.ErrNotFound, ident)
+			} else {
+				id = list.Results[0].ID
+			}
+		}
 
 	} else if val, ok := d.GetOk("id"); ok {
 		ident = val.(string)
-		computer, err = client.GetComputerInventoryByID(ident)
+		id = ident
 
 	} else {
 		return diag.Errorf("Either 'name', 'serial_number', or 'id' must be provided")
+	}
+
+	if err == nil {
+		computer, _, err = client.JamfProAPI.ComputerInventory.GetDetailByIDV4(ctx, id)
 	}
 
 	if err != nil {
@@ -109,15 +136,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(err)
 	}
 
-	if err := setPluginsSection(d, computer.Plugins); err != nil {
-		return diag.FromErr(err)
-	}
-
 	if err := setPackageReceiptsSection(d, computer.PackageReceipts); err != nil {
-		return diag.FromErr(err)
-	}
-
-	if err := setFontsSection(d, computer.Fonts); err != nil {
 		return diag.FromErr(err)
 	}
 
@@ -165,14 +184,14 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 }
 
 // setGeneralSection maps the 'general' section of the computer inventory response to the Terraform resource data and updates the state.
-func setGeneralSection(d *schema.ResourceData, general jamfpro.ComputerInventorySubsetGeneral) error {
+func setGeneralSection(d *schema.ResourceData, general computer_inventory.ComputerInventorySubsetGeneralV4) error {
 	// Initialize a map to hold the 'general' section attributes.
 	gen := make(map[string]any)
 
 	// Map each attribute of the 'general' section from the API response to the corresponding Terraform schema attribute.
 	gen["name"] = general.Name
 	gen["last_ip_address"] = general.LastIpAddress
-	gen["last_reported_ip"] = general.LastReportedIp
+	gen["last_reported_ip"] = general.LastReportedIpV4
 	gen["jamf_binary_version"] = general.JamfBinaryVersion
 	gen["platform"] = general.Platform
 	gen["barcode1"] = general.Barcode1
@@ -186,7 +205,7 @@ func setGeneralSection(d *schema.ResourceData, general jamfpro.ComputerInventory
 		},
 	}
 	gen["report_date"] = general.ReportDate
-	gen["last_contact_time"] = general.LastContactTime
+	gen["last_contact_time"] = general.LastContact
 	gen["last_cloud_backup_date"] = general.LastCloudBackupDate
 	gen["last_enrolled_date"] = general.LastEnrolledDate
 	gen["mdm_profile_expiration"] = general.MdmProfileExpiration
@@ -222,7 +241,7 @@ func setGeneralSection(d *schema.ResourceData, general jamfpro.ComputerInventory
 }
 
 // setDiskEncryptionSection maps the 'diskEncryption' section of the computer inventory response to the Terraform resource data and updates the state.
-func setDiskEncryptionSection(d *schema.ResourceData, diskEncryption jamfpro.ComputerInventorySubsetDiskEncryption) error {
+func setDiskEncryptionSection(d *schema.ResourceData, diskEncryption computer_inventory.ComputerInventorySubsetDiskEncryption) error {
 	diskEnc := make(map[string]any)
 
 	diskEnc["individual_recovery_key_validity_status"] = diskEncryption.IndividualRecoveryKeyValidityStatus
@@ -245,7 +264,7 @@ func setDiskEncryptionSection(d *schema.ResourceData, diskEncryption jamfpro.Com
 }
 
 // setPurchasingSection maps the 'purchasing' section of the computer inventory response to the Terraform resource data and updates the state.
-func setPurchasingSection(d *schema.ResourceData, purchasing jamfpro.ComputerInventorySubsetPurchasing) error {
+func setPurchasingSection(d *schema.ResourceData, purchasing computer_inventory.ComputerInventorySubsetPurchasing) error {
 	purchasingMap := make(map[string]any)
 
 	purchasingMap["leased"] = purchasing.Leased
@@ -282,7 +301,7 @@ func setPurchasingSection(d *schema.ResourceData, purchasing jamfpro.ComputerInv
 }
 
 // setApplicationsSection maps the 'applications' section of the computer inventory response to the Terraform resource data and updates the state.
-func setApplicationsSection(d *schema.ResourceData, applications []jamfpro.ComputerInventorySubsetApplication) error {
+func setApplicationsSection(d *schema.ResourceData, applications []computer_inventory.ComputerInventorySubsetApplication) error {
 	apps := make([]any, len(applications))
 
 	for i, app := range applications {
@@ -303,7 +322,7 @@ func setApplicationsSection(d *schema.ResourceData, applications []jamfpro.Compu
 }
 
 // setStorageSection maps the 'storage' section of the computer inventory response to the Terraform resource data and updates the state.
-func setStorageSection(d *schema.ResourceData, storage jamfpro.ComputerInventorySubsetStorage) error {
+func setStorageSection(d *schema.ResourceData, storage computer_inventory.ComputerInventorySubsetStorage) error {
 	storageMap := make(map[string]any)
 
 	storageMap["boot_drive_available_space_megabytes"] = storage.BootDriveAvailableSpaceMegabytes
@@ -343,7 +362,7 @@ func setStorageSection(d *schema.ResourceData, storage jamfpro.ComputerInventory
 }
 
 // setUserAndLocationSection maps the 'userAndLocation' section of the computer inventory response to the Terraform resource data and updates the state.
-func setUserAndLocationSection(d *schema.ResourceData, userAndLocation jamfpro.ComputerInventorySubsetUserAndLocation) error {
+func setUserAndLocationSection(d *schema.ResourceData, userAndLocation computer_inventory.ComputerInventorySubsetUserAndLocation) error {
 	userLocationMap := make(map[string]any)
 
 	userLocationMap["username"] = userAndLocation.Username
@@ -378,7 +397,7 @@ func setUserAndLocationSection(d *schema.ResourceData, userAndLocation jamfpro.C
 }
 
 // setHardwareSection maps the 'hardware' section of the computer inventory response to the Terraform resource data and updates the state.
-func setHardwareSection(d *schema.ResourceData, hardware jamfpro.ComputerInventorySubsetHardware) error {
+func setHardwareSection(d *schema.ResourceData, hardware computer_inventory.ComputerInventorySubsetHardware) error {
 	hardwareMap := make(map[string]any)
 
 	hardwareMap["make"] = hardware.Make
@@ -430,7 +449,7 @@ func setHardwareSection(d *schema.ResourceData, hardware jamfpro.ComputerInvento
 }
 
 // setLocalUserAccountsSection maps the 'localUserAccounts' section of the computer inventory response to the Terraform resource data and updates the state.
-func setLocalUserAccountsSection(d *schema.ResourceData, localUserAccounts []jamfpro.ComputerInventorySubsetLocalUserAccount) error {
+func setLocalUserAccountsSection(d *schema.ResourceData, localUserAccounts []computer_inventory.ComputerInventorySubsetLocalUserAccount) error {
 	accounts := make([]any, len(localUserAccounts))
 	for i, account := range localUserAccounts {
 		acc := make(map[string]any)
@@ -457,7 +476,7 @@ func setLocalUserAccountsSection(d *schema.ResourceData, localUserAccounts []jam
 }
 
 // setCertificatesSection maps the 'certificate' section of the computer inventory response to the Terraform resource data and updates the state.
-func setCertificatesSection(d *schema.ResourceData, certificates []jamfpro.ComputerInventorySubsetCertificate) error {
+func setCertificatesSection(d *schema.ResourceData, certificates []computer_inventory.ComputerInventorySubsetCertificate) error {
 	certs := make([]any, len(certificates))
 	for i, cert := range certificates {
 		certMap := make(map[string]any)
@@ -477,7 +496,7 @@ func setCertificatesSection(d *schema.ResourceData, certificates []jamfpro.Compu
 }
 
 // setAttachmentsSection maps the 'attachments' section of the computer inventory response to the Terraform resource data and updates the state.
-func setAttachmentsSection(d *schema.ResourceData, attachments []jamfpro.ComputerInventorySubsetAttachment) error {
+func setAttachmentsSection(d *schema.ResourceData, attachments []computer_inventory.ComputerInventorySubsetAttachment) error {
 	atts := make([]any, len(attachments))
 	for i, att := range attachments {
 		attMap := make(map[string]any)
@@ -490,21 +509,8 @@ func setAttachmentsSection(d *schema.ResourceData, attachments []jamfpro.Compute
 	return d.Set("attachments", atts)
 }
 
-// setPluginsSection maps the 'plugins' section of the computer inventory response to the Terraform resource data and updates the state.
-func setPluginsSection(d *schema.ResourceData, plugins []jamfpro.ComputerInventorySubsetPlugin) error {
-	pluginList := make([]any, len(plugins))
-	for i, plugin := range plugins {
-		pluginMap := make(map[string]any)
-		pluginMap["name"] = plugin.Name
-		pluginMap["version"] = plugin.Version
-		pluginMap["path"] = plugin.Path
-		pluginList[i] = pluginMap
-	}
-	return d.Set("plugins", pluginList)
-}
-
 // setPackageReceiptsSection maps the 'package receipts' section of the computer inventory response to the Terraform resource data and updates the state.
-func setPackageReceiptsSection(d *schema.ResourceData, packageReceipts jamfpro.ComputerInventorySubsetPackageReceipts) error {
+func setPackageReceiptsSection(d *schema.ResourceData, packageReceipts computer_inventory.ComputerInventorySubsetPackageReceipts) error {
 	packageReceiptMap := make(map[string]any)
 	packageReceiptMap["installed_by_jamf_pro"] = packageReceipts.InstalledByJamfPro
 	packageReceiptMap["installed_by_installer_swu"] = packageReceipts.InstalledByInstallerSwu
@@ -512,21 +518,8 @@ func setPackageReceiptsSection(d *schema.ResourceData, packageReceipts jamfpro.C
 	return d.Set("package_receipts", []any{packageReceiptMap})
 }
 
-// setFontsSection maps the 'fonts' section of the computer inventory response to the Terraform resource data and updates the state.
-func setFontsSection(d *schema.ResourceData, fonts []jamfpro.ComputerInventorySubsetFont) error {
-	fontsList := make([]any, len(fonts))
-	for i, font := range fonts {
-		fontMap := make(map[string]any)
-		fontMap["name"] = font.Name
-		fontMap["version"] = font.Version
-		fontMap["path"] = font.Path
-		fontsList[i] = fontMap
-	}
-	return d.Set("fonts", fontsList)
-}
-
 // setSecuritySection maps the 'security' section of the computer inventory response to the Terraform resource data and updates the state.
-func setSecuritySection(d *schema.ResourceData, security jamfpro.ComputerInventorySubsetSecurity) error {
+func setSecuritySection(d *schema.ResourceData, security computer_inventory.ComputerInventorySubsetSecurity) error {
 	securityMap := make(map[string]any)
 	securityMap["sip_status"] = security.SipStatus
 	securityMap["gatekeeper_status"] = security.GatekeeperStatus
@@ -543,7 +536,7 @@ func setSecuritySection(d *schema.ResourceData, security jamfpro.ComputerInvento
 }
 
 // setOperatingSystemSection maps the 'Operating System' section of the computer inventory response to the Terraform resource data and updates the state.
-func setOperatingSystemSection(d *schema.ResourceData, operatingSystem jamfpro.ComputerInventorySubsetOperatingSystem) error {
+func setOperatingSystemSection(d *schema.ResourceData, operatingSystem computer_inventory.ComputerInventorySubsetOperatingSystem) error {
 	osMap := make(map[string]any)
 	osMap["name"] = operatingSystem.Name
 	osMap["version"] = operatingSystem.Version
@@ -574,7 +567,7 @@ func setOperatingSystemSection(d *schema.ResourceData, operatingSystem jamfpro.C
 }
 
 // setLicensedSoftwareSection maps the 'Licensed Software' section of the computer inventory response to the Terraform resource data and updates the state.
-func setLicensedSoftwareSection(d *schema.ResourceData, licensedSoftware []jamfpro.ComputerInventorySubsetLicensedSoftware) error {
+func setLicensedSoftwareSection(d *schema.ResourceData, licensedSoftware []computer_inventory.ComputerInventorySubsetLicensedSoftware) error {
 	softwareList := make([]any, len(licensedSoftware))
 	for i, software := range licensedSoftware {
 		softwareMap := make(map[string]any)
@@ -586,7 +579,7 @@ func setLicensedSoftwareSection(d *schema.ResourceData, licensedSoftware []jamfp
 }
 
 // setIBeaconsSection maps the 'IBeacons' section of the computer inventory response to the Terraform resource data and updates the state.
-func setIBeaconsSection(d *schema.ResourceData, ibeacons []jamfpro.ComputerInventorySubsetIBeacon) error {
+func setIBeaconsSection(d *schema.ResourceData, ibeacons []computer_inventory.ComputerInventorySubsetIBeacon) error {
 	ibeaconList := make([]any, len(ibeacons))
 	for i, ibeacon := range ibeacons {
 		ibeaconMap := make(map[string]any)
@@ -597,7 +590,7 @@ func setIBeaconsSection(d *schema.ResourceData, ibeacons []jamfpro.ComputerInven
 }
 
 // setSoftwareUpdatesSection maps the 'Software Updates' section of the computer inventory response to the Terraform resource data and updates the state.
-func setSoftwareUpdatesSection(d *schema.ResourceData, softwareUpdates []jamfpro.ComputerInventorySubsetSoftwareUpdate) error {
+func setSoftwareUpdatesSection(d *schema.ResourceData, softwareUpdates []computer_inventory.ComputerInventorySubsetSoftwareUpdate) error {
 	updateList := make([]any, len(softwareUpdates))
 	for i, update := range softwareUpdates {
 		updateMap := make(map[string]any)
@@ -610,7 +603,7 @@ func setSoftwareUpdatesSection(d *schema.ResourceData, softwareUpdates []jamfpro
 }
 
 // setExtensionAttributesSection maps the 'Extension Attributes' section of the computer inventory response to the Terraform resource data and updates the state.
-func setExtensionAttributesSection(d *schema.ResourceData, extensionAttributes []jamfpro.ComputerInventorySubsetExtensionAttribute) error {
+func setExtensionAttributesSection(d *schema.ResourceData, extensionAttributes []computer_inventory.ComputerInventorySubsetExtensionAttribute) error {
 	attrList := make([]any, len(extensionAttributes))
 	for i, attr := range extensionAttributes {
 		attrMap := make(map[string]any)
@@ -629,7 +622,7 @@ func setExtensionAttributesSection(d *schema.ResourceData, extensionAttributes [
 }
 
 // setGroupMembershipsSection maps the 'groupMemberships' section of the computer inventory response to the Terraform resource data and updates the state.
-func setGroupMembershipsSection(d *schema.ResourceData, groupMemberships []jamfpro.ComputerInventorySubsetGroupMembership) error {
+func setGroupMembershipsSection(d *schema.ResourceData, groupMemberships []computer_inventory.ComputerInventorySubsetGroupMembership) error {
 	memberships := make([]any, len(groupMemberships))
 	for i, group := range groupMemberships {
 		groupMap := make(map[string]any)
@@ -643,7 +636,7 @@ func setGroupMembershipsSection(d *schema.ResourceData, groupMemberships []jamfp
 }
 
 // setConfigurationProfilesSection maps the 'configurationProfiles' section of the computer inventory response to the Terraform resource data and updates the state.
-func setConfigurationProfilesSection(d *schema.ResourceData, configurationProfiles []jamfpro.ComputerInventorySubsetConfigurationProfile) error {
+func setConfigurationProfilesSection(d *schema.ResourceData, configurationProfiles []computer_inventory.ComputerInventorySubsetConfigurationProfile) error {
 	profiles := make([]any, len(configurationProfiles))
 	for i, computer := range configurationProfiles {
 		profileMap := map[string]interface{}{
@@ -660,7 +653,7 @@ func setConfigurationProfilesSection(d *schema.ResourceData, configurationProfil
 }
 
 // setPrintersSection maps the 'printers' section of the computer inventory response to the Terraform resource data and updates the state.
-func setPrintersSection(d *schema.ResourceData, printers []jamfpro.ComputerInventorySubsetPrinter) error {
+func setPrintersSection(d *schema.ResourceData, printers []computer_inventory.ComputerInventorySubsetPrinter) error {
 	printerList := make([]any, len(printers))
 	for i, printer := range printers {
 		printerMap := map[string]interface{}{
@@ -675,7 +668,7 @@ func setPrintersSection(d *schema.ResourceData, printers []jamfpro.ComputerInven
 }
 
 // setServicesSection maps the 'services' section of the computer inventory response to the Terraform resource data and updates the state.
-func setServicesSection(d *schema.ResourceData, services []jamfpro.ComputerInventorySubsetService) error {
+func setServicesSection(d *schema.ResourceData, services []computer_inventory.ComputerInventorySubsetService) error {
 	serviceList := make([]any, len(services))
 	for i, service := range services {
 		serviceMap := map[string]interface{}{
