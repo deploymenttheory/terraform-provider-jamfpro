@@ -12,24 +12,24 @@ import (
 // create is responsible for creating a new volume purchasing location in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateVolumePurchasingLocation,
+		meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.CreateV1,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Volume Purchasing Location from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetVolumePurchasingLocationByID,
+		meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.GetByIDV1,
 		updateState,
 	)
 }
@@ -46,22 +46,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing volume purchasing location on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateVolumePurchasingLocationByID,
+		meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.UpdateByIDV1,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a volume purchasing location.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteVolumePurchasingLocationByID,
+		meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.DeleteByIDV1,
 	)
 }

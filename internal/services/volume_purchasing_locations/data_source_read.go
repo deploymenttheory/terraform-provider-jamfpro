@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/volume_purchasing_locations"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -13,7 +13,7 @@ import (
 
 // dataSourceRead fetches the details of a volume purchasing location from Jamf Pro using either its Name or Id.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	id := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -22,13 +22,14 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("please provide either 'id' or 'name', not both")
 	}
 
-	var getFunc func() (*jamfpro.ResourceVolumePurchasingLocation, error)
+	var getFunc func() (*volume_purchasing_locations.ResourceVolumePurchasingLocation, error)
 	var identifier string
 
 	switch {
 	case id != "":
-		getFunc = func() (*jamfpro.ResourceVolumePurchasingLocation, error) {
-			return client.GetVolumePurchasingLocationByID(id)
+		getFunc = func() (*volume_purchasing_locations.ResourceVolumePurchasingLocation, error) {
+			resource, _, err := client.JamfProAPI.VolumePurchasingLocations.GetByIDV1(ctx, id)
+			return resource, err
 		}
 		identifier = id
 	case name != "":
@@ -38,7 +39,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceVolumePurchasingLocation
+	var resource *volume_purchasing_locations.ResourceVolumePurchasingLocation
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 		resource, apiErr = getFunc()

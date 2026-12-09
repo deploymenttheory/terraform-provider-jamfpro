@@ -2,13 +2,13 @@
 package volume_purchasing_locations
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/volume_purchasing_locations"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Volume Purchasing Location information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceVolumePurchasingLocation) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *volume_purchasing_locations.ResourceVolumePurchasingLocation) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	resourceData := map[string]any{
@@ -48,7 +48,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceVolumePurchasingL
 }
 
 // flattenContent converts the Content slice to a format suitable for the Terraform state
-func flattenContent(content []jamfpro.VolumePurchasingSubsetContent) []any {
+func flattenContent(content []volume_purchasing_locations.VolumePurchasingSubsetContent) []any {
 	var out []any
 	for _, c := range content {
 		m := map[string]any{
