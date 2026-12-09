@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/disk_encryption_configurations"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -15,7 +15,7 @@ import (
 // dataSourceRead fetches the details of a specific Jamf Pro disk encryption configuration
 // from Jamf Pro and returns the details of the disk encryption configuration in the Terraform state.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	id := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -24,25 +24,31 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("please provide either 'id' or 'name', not both")
 	}
 
-	var getFunc func() (*jamfpro.ResourceDiskEncryptionConfiguration, error)
+	var getFunc func() (*disk_encryption_configurations.ResourceDiskEncryptionConfiguration, error)
 	var identifier string
 
 	switch {
 	case id != "":
-		getFunc = func() (*jamfpro.ResourceDiskEncryptionConfiguration, error) {
-			return client.GetDiskEncryptionConfigurationByID(id)
+		intID, err := strconv.Atoi(id)
+		if err != nil {
+			return diag.FromErr(fmt.Errorf("'id' must be a number: %w", err))
+		}
+		getFunc = func() (*disk_encryption_configurations.ResourceDiskEncryptionConfiguration, error) {
+			resource, _, err := client.ClassicAPI.DiskEncryptionConfigurations.GetByID(ctx, intID)
+			return resource, err
 		}
 		identifier = id
 	case name != "":
-		getFunc = func() (*jamfpro.ResourceDiskEncryptionConfiguration, error) {
-			return client.GetDiskEncryptionConfigurationByName(name)
+		getFunc = func() (*disk_encryption_configurations.ResourceDiskEncryptionConfiguration, error) {
+			resource, _, err := client.ClassicAPI.DiskEncryptionConfigurations.GetByName(ctx, name)
+			return resource, err
 		}
 		identifier = name
 	default:
 		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceDiskEncryptionConfiguration
+	var resource *disk_encryption_configurations.ResourceDiskEncryptionConfiguration
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 		resource, apiErr = getFunc()
