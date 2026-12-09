@@ -142,6 +142,13 @@ jobs:
 
   integration:
     needs: gate
+    # One run on the sandbox at a time. The group is on this job, not on the
+    # test jobs, so the groups of one run go together and a second run waits
+    # for all of them. Without queue a third run cancels the second.
+    concurrency:
+      group: sandbox_interfacing_testing_environment
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       packages: read
