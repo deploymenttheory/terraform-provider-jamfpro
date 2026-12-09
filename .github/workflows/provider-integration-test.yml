@@ -51,7 +51,7 @@ env:
   TARGETS: ${{ inputs.targets }}
 
 jobs:
-  # Picks the targets and splits them into groups. It gets no sandbox secret.
+  # Picks the targets. It gets no sandbox secret.
   plan:
     name: Pick the test targets
     runs-on: ubuntu-latest
@@ -63,7 +63,7 @@ jobs:
     outputs:
       tested: ${{ steps.set-targets.outputs.tested }}
       skipped: ${{ steps.set-targets.outputs.skipped }}
-      groups: ${{ steps.set-targets.outputs.groups }}
+      targets: ${{ steps.set-targets.outputs.targets }}
 
     env:
       REF_TO_CHECKOUT: ${{ inputs.sha || github.ref }}
@@ -115,9 +115,9 @@ jobs:
         id: set-targets
         working-directory: .
         run: |
-          # One group with no targets still builds the provider.
+          # One job with no target still builds the provider.
           if [ "$TARGETS" = "compileonly" ]; then
-            echo 'groups=[{"id":1,"targets":""}]' >> "$GITHUB_OUTPUT"
+            echo 'targets=[""]' >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -156,20 +156,13 @@ jobs:
             names="$(echo "$tested" | tr ',' '\n')"
           fi
 
-          # The groups run at the same time. Each makes one API call at a
-          # time (start_test.sh), and Jamf asks for no more than 5
-          # connections at once:
-          # https://developer.jamf.com/jamf-pro/docs/jamf-pro-api-scalability-best-practices
-          # With nothing to test, one group with no targets builds the provider.
-          groups="$(echo "$names" | jq -Rnc '
-            [inputs | select(. != "")] as $t
-            | [range(0; [5, ($t | length)] | min) as $i
-              | {id: ($i + 1), targets: ([$t[range($i; $t | length; 5)]] | join(","))}]
-            | if length == 0 then [{id: 1, targets: ""}] else . end')"
+          # One job per target, so each job is named for what it tests. With
+          # nothing to test, one job with no target builds the provider.
+          matrix="$(echo "$names" | jq -Rnc '[inputs | select(. != "")] | if length == 0 then [""] else . end')"
           {
             echo "tested=$tested"
             echo "skipped=$skipped"
-            echo "groups=$groups"
+            echo "targets=$matrix"
           } >> "$GITHUB_OUTPUT"
           echo "Tested: ${tested:-none}. No test project: ${skipped:-none}."
           if [ -z "$tested" ]; then
@@ -178,13 +171,17 @@ jobs:
 
 
   Run-Integration-Test:
-    name: Run-Integration-Test (${{ matrix.group.id }})
+    name: ${{ matrix.target && format('Test {0}', matrix.target) || 'Build the provider' }}
     needs: plan
     strategy:
-      # One group failing says nothing about the others.
+      # One target failing says nothing about the others.
       fail-fast: false
+      # Each job makes one API call at a time (start_test.sh), and Jamf asks
+      # for no more than 5 connections at once:
+      # https://developer.jamf.com/jamf-pro/docs/jamf-pro-api-scalability-best-practices
+      max-parallel: 5
       matrix:
-        group: ${{ fromJSON(needs.plan.outputs.groups) }}
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/${{ github.repository }}/provider_testing:latest
@@ -228,10 +225,10 @@ jobs:
           chmod +x ~/.terraform.d/plugins/terraform.local/local/jamfpro/0.1.0/linux_amd64/terraform-provider-jamfpro
 
 
-      # Each group has its own id, so its cleanup removes only its own objects.
+      # Each job has its own id, so its cleanup removes only its own objects.
       - name: Generate UUID
         id: generate-uuid
-        if: matrix.group.targets != ''
+        if: matrix.target != ''
         run: |
           generated_uuid=$(uuidgen)
           echo "uuid=$generated_uuid" >> "$GITHUB_OUTPUT"
@@ -240,16 +237,16 @@ jobs:
 
       - name: Populate Testing Directory
         id: generate-test-dir
-        if: matrix.group.targets != ''
+        if: matrix.target != ''
         working-directory: .
         env:
-          TEST_TARGETS: ${{ matrix.group.targets }}
+          TEST_TARGETS: ${{ matrix.target }}
         run: |
           python3 testing/action_scripts/generate_test_directory.py "$TEST_TARGETS"
 
 
       - name: Build TFVARS File
-        if: matrix.group.targets != ''
+        if: matrix.target != ''
         id: build-tfvars
         working-directory: ./testing
         run: |
@@ -265,11 +262,11 @@ jobs:
 
 
       - name: Run Tests
-        if: matrix.group.targets != ''
+        if: matrix.target != ''
         working-directory: ./testing
         id: run-tests
         env:
-          TEST_TARGETS: ${{ matrix.group.targets }}
+          TEST_TARGETS: ${{ matrix.target }}
           RUN_ID: ${{ steps.generate-uuid.outputs.uuid }}
         run: |
           chmod +x action_scripts/start_test.sh
