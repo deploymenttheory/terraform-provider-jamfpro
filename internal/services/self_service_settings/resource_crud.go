@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/self_service_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -13,7 +13,7 @@ import (
 
 // create is responsible for initializing the Jamf Pro Self Service settings configuration in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := constructSelfServiceSettings(d)
@@ -22,7 +22,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateSelfServiceSettings(resource)
+		_, _, apiErr := client.JamfProAPI.SelfServiceSettings.Update(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -40,15 +40,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Self Service settings configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_self_service_settings_singleton")
 
-	var response *jamfpro.ResourceSelfServiceSettings
+	var response *self_service_settings.ResourceSelfServiceSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetSelfServiceSettings()
+		response, _, apiErr = client.JamfProAPI.SelfServiceSettings.Get(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -64,7 +64,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostic
 
 // update is responsible for updating the Jamf Pro Self Service settings configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	SelfServiceSettingsConfig, err := constructSelfServiceSettings(d)
@@ -73,7 +73,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateSelfServiceSettings(SelfServiceSettingsConfig)
+		_, _, apiErr := client.JamfProAPI.SelfServiceSettings.Update(ctx, SelfServiceSettingsConfig)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
