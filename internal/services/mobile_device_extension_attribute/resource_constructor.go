@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_extension_attributes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct builds a ResourceMobileDeviceExtensionAttribute object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceExtensionAttribute, error) {
-	resource := &jamfpro.ResourceMobileDeviceExtensionAttribute{
+func construct(d *schema.ResourceData) (*mobile_device_extension_attributes.RequestMobileDeviceExtensionAttribute, error) {
+	resource := &mobile_device_extension_attributes.RequestMobileDeviceExtensionAttribute{
 		Name:                 d.Get("name").(string),
 		Description:          d.Get("description").(string),
 		DataType:             d.Get("data_type").(string),
@@ -31,7 +31,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceExtensionAt
 	}
 
 	if v, ok := d.GetOk("ldap_extension_attribute_allowed"); ok {
-		resource.LDAPExtensionAttributeAllowed = jamfpro.BoolPtr(v.(bool))
+		resource.LDAPExtensionAttributeAllowed = new(v.(bool))
 	}
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
