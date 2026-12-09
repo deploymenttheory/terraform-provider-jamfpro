@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"testing"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	apiresponse "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -14,24 +14,25 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
+	"resty.dev/v3"
 )
 
 type fakeGroupSDK struct{ err error }
 
-func (f *fakeGroupSDK) CreateSmartMobileDeviceGroupV1(jamfpro.ResourceSmartMobileDeviceGroupV1) (*jamfpro.ResponseSmartMobileDeviceGroupCreateV1, error) {
+func (f *fakeGroupSDK) CreateSmartV1(context.Context, *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.CreateSmartResponse, *resty.Response, error) {
 	panic("unexpected create")
 }
 
-func (f *fakeGroupSDK) GetSmartMobileDeviceGroupByIDV1WithContext(context.Context, string) (*jamfpro.ResourceSmartMobileDeviceGroupV1, error) {
-	return nil, f.err
+func (f *fakeGroupSDK) GetSmartByIDV1(context.Context, string) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error) {
+	return nil, nil, f.err
 }
 
-func (f *fakeGroupSDK) UpdateSmartMobileDeviceGroupByIDV1(string, jamfpro.ResourceSmartMobileDeviceGroupV1) (*jamfpro.ResourceSmartMobileDeviceGroupV1, error) {
+func (f *fakeGroupSDK) UpdateSmartByIDV1(context.Context, string, *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error) {
 	panic("unexpected update")
 }
 
-func (f *fakeGroupSDK) DeleteSmartMobileDeviceGroupByIDV1WithContext(context.Context, string) error {
-	return f.err
+func (f *fakeGroupSDK) DeleteSmartByIDV1(context.Context, string) (*resty.Response, error) {
+	return nil, f.err
 }
 
 func testResource(t *testing.T, code int) (*smartMobileDeviceGroupV1FrameworkResource, tfsdk.State) {
