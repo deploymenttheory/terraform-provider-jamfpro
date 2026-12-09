@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.44.0](https://github.com/deploymenttheory/terraform-provider-jamfpro/compare/v0.43.0...v0.44.0) (2026-12-09)
+
+
+### Features
+
+* add named error categories and wrap underlying errors across the provider ([#1250](https://github.com/deploymenttheory/terraform-provider-jamfpro/issues/1250)) ([3bb59e4](https://github.com/deploymenttheory/terraform-provider-jamfpro/commit/3bb59e45a5add2e651a9e2643abd29a6505ea6ec))
+* add smart and static user group resources and deprecate jamfpro_user_group ([#1258](https://github.com/deploymenttheory/terraform-provider-jamfpro/issues/1258)) ([e1d069d](https://github.com/deploymenttheory/terraform-provider-jamfpro/commit/e1d069d848a8768203fb8a0846a20960e0baceb2))
+
 ## [0.43.0](https://github.com/deploymenttheory/terraform-provider-jamfpro/compare/v0.42.0...v0.43.0) (2026-11-06)
 
 
