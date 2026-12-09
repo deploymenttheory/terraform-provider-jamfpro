@@ -6,26 +6,27 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct constructs the SSO settings resource from the Terraform schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceSsoSettings, error) {
-	var oidcSettings jamfpro.OidcSettings
+func construct(d *schema.ResourceData) (*sso_settings.ResourceSsoSettings, error) {
+	var oidcSettings sso_settings.OidcSettings
 	if v, ok := d.GetOk("oidc_settings"); ok && len(v.([]any)) > 0 {
 		oidcMap := v.([]any)[0].(map[string]any)
-		oidcSettings = jamfpro.OidcSettings{
+		jamfIDAuthenticationEnabled := oidcMap["jamf_id_authentication_enabled"].(bool)
+		oidcSettings = sso_settings.OidcSettings{
 			UserMapping:                   oidcMap["user_mapping"].(string),
-			JamfIdAuthenticationEnabled:   jamfpro.BoolPtr(oidcMap["jamf_id_authentication_enabled"].(bool)),
+			JamfIdAuthenticationEnabled:   &jamfIDAuthenticationEnabled,
 			UsernameAttributeClaimMapping: oidcMap["username_attribute_claim_mapping"].(string),
 		}
 	}
 
-	var samlSettings jamfpro.SamlSettings
+	var samlSettings sso_settings.SamlSettings
 	if v, ok := d.GetOk("saml_settings"); ok && len(v.([]any)) > 0 {
 		samlMap := v.([]any)[0].(map[string]any)
-		samlSettings = jamfpro.SamlSettings{
+		samlSettings = sso_settings.SamlSettings{
 			IdpUrl:                  samlMap["idp_url"].(string),
 			EntityId:                samlMap["entity_id"].(string),
 			MetadataSource:          samlMap["metadata_source"].(string),
@@ -43,7 +44,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceSsoSettings, error) {
 		}
 	}
 
-	var enrollmentSsoConfig jamfpro.EnrollmentSsoConfig
+	var enrollmentSsoConfig sso_settings.EnrollmentSsoConfig
 	if v, ok := d.GetOk("enrollment_sso_config"); ok && len(v.([]any)) > 0 {
 		if enrollmentMap, ok := v.([]any)[0].(map[string]any); ok && enrollmentMap != nil {
 			hosts := make([]string, 0)
@@ -53,14 +54,14 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceSsoSettings, error) {
 				}
 			}
 
-			enrollmentSsoConfig = jamfpro.EnrollmentSsoConfig{
+			enrollmentSsoConfig = sso_settings.EnrollmentSsoConfig{
 				Hosts:          hosts,
 				ManagementHint: enrollmentMap["management_hint"].(string),
 			}
 		}
 	}
 
-	resource := &jamfpro.ResourceSsoSettings{
+	resource := &sso_settings.ResourceSsoSettings{
 		SsoEnabled:                    d.Get("sso_enabled").(bool),
 		ConfigurationType:             d.Get("configuration_type").(string),
 		OidcSettings:                  &oidcSettings,
