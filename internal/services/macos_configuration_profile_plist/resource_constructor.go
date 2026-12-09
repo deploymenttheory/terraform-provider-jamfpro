@@ -103,7 +103,7 @@ func constructJamfProMacOSConfigurationProfilePlist(ctx context.Context, d *sche
 		client := meta.(*clients.Clients).V2
 		resourceID, err := strconv.Atoi(d.Id())
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("invalid configuration profile ID '%s': %w", d.Id(), err)
 		}
 		existingProfile, _, err = client.ClassicAPI.MacOSConfigurationProfiles.GetByID(ctx, resourceID)
 		if err != nil {
