@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 )
 
 var errUnstructuredTestError = errors.New("400 INVALID_FIELD The criterion Test is not valid")
@@ -27,6 +28,7 @@ func TestModernWriteRefused(t *testing.T) {
 		{"invalid site", "INVALID_FIELD", "The site is not valid", 400, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			// TODO(sdk-v2): client.APIError in go-sdk-jamfpro-v2 v0.18.0 has no Errors list.
 			apiErr := &apiresponse.APIError{StatusCode: tc.status, Errors: []apiresponse.Errors{{
 				Code: tc.code, Description: tc.description,
 			}}}
@@ -44,7 +46,7 @@ func TestModernWriteRefused(t *testing.T) {
 func TestIsNotFoundUsesStatus(t *testing.T) {
 	for _, status := range []int{http.StatusNotFound, http.StatusGone, http.StatusForbidden} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
-			err := fmt.Errorf("group ID 404: %w", &apiresponse.APIError{StatusCode: status})
+			err := fmt.Errorf("group ID 404: %w", &client.APIError{StatusCode: status})
 			if isNotFound(err) != (status == 404 || status == 410) {
 				t.Fatal("resource IDs must not be mistaken for HTTP status codes")
 			}

@@ -4,19 +4,20 @@ import (
 	"context"
 	"testing"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
+	"resty.dev/v3"
 )
 
-func (f *fakeGroupSDK) GetSmartComputerGroupByNameV3WithContext(
-	_ context.Context, _ string,
-) (*jamfpro.ResponseSmartComputerGroupListItemV3, error) {
+func (f *fakeGroupSDK) ListSmartV3(
+	_ context.Context, _ map[string]string,
+) (*computer_groups.ListSmartV3Response, *resty.Response, error) {
 	f.events = append(f.events, "lookup name")
-	return &jamfpro.ResponseSmartComputerGroupListItemV3{ID: "42", Name: f.group.Name}, nil
+	return &computer_groups.ListSmartV3Response{Results: []computer_groups.ResourceSmartGroupV3{{ID: "42", Name: f.group.Name}}}, nil, nil
 }
 
 func TestDataSourceReadsEmptyCriteriaByIDAndName(t *testing.T) {
@@ -26,7 +27,7 @@ func TestDataSourceReadsEmptyCriteriaByIDAndName(t *testing.T) {
 			name = "by name"
 		}
 		t.Run(name, func(t *testing.T) {
-			sdk := &fakeGroupSDK{group: &jamfpro.ResourceSmartComputerGroupV3{Name: "empty"}}
+			sdk := &fakeGroupSDK{group: &computer_groups.ResourceSmartGroupV3{Name: "empty"}}
 			d := &smartComputerGroupV3DataSource{client: sdk}
 			var definition datasource.SchemaResponse
 			d.Schema(context.Background(), datasource.SchemaRequest{}, &definition)

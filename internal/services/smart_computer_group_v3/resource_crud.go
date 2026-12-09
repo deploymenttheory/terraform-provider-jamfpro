@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	frameworkcrud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/framework_crud"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -52,7 +52,7 @@ func (r *smartComputerGroupV3FrameworkResource) Read(
 		return
 	}
 	defer cancel()
-	group, err := r.client.GetSmartComputerGroupByIDV3WithContext(opCtx, data.ID.ValueString())
+	group, _, err := r.client.GetSmartByIDV3(opCtx, data.ID.ValueString())
 	if isNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -113,7 +113,7 @@ func (r *smartComputerGroupV3FrameworkResource) Delete(
 		return
 	}
 	defer cancel()
-	err := r.client.DeleteSmartComputerGroupByIDV3WithContext(opCtx, data.ID.ValueString())
+	_, err := r.client.DeleteSmartByIDV3(opCtx, data.ID.ValueString())
 	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Error Deleting Smart Computer Group V3", err.Error())
 		return
@@ -135,7 +135,7 @@ func (r *smartComputerGroupV3FrameworkResource) configured(diags *diag.Diagnosti
 func (r *smartComputerGroupV3FrameworkResource) recordWrite(
 	ctx, operationCtx context.Context,
 	data *smartComputerGroupV3ResourceModel,
-	input *jamfpro.ResourceSmartComputerGroupV3,
+	input *computer_groups.RequestSmartGroupV3,
 	fallback, patchDescription bool,
 	result *tfsdk.State,
 	diags *diag.Diagnostics,

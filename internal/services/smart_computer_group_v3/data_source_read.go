@@ -2,7 +2,10 @@ package smart_computer_group_v3
 
 import (
 	"context"
+	"fmt"
+	"slices"
 
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -23,18 +26,25 @@ func (d *smartComputerGroupV3DataSource) Read(
 	defer cancel()
 	id := data.ID.ValueString()
 	if id == "" {
-		item, err := d.client.GetSmartComputerGroupByNameV3WithContext(ctx, data.Name.ValueString())
+		list, _, err := d.client.ListSmartV3(ctx, nil)
 		if err != nil {
 			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3", err.Error())
 			return
 		}
-		if item == nil {
+		if list == nil {
 			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3", errMissingResponse.Error())
 			return
 		}
-		id = item.ID
+		name := data.Name.ValueString()
+		i := slices.IndexFunc(list.Results, func(g computer_groups.ResourceSmartGroupV3) bool { return g.Name == name })
+		if i < 0 {
+			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3",
+				fmt.Sprintf("smart computer group with name %q not found", name))
+			return
+		}
+		id = list.Results[i].ID
 	}
-	group, err := d.client.GetSmartComputerGroupByIDV3WithContext(ctx, id)
+	group, _, err := d.client.GetSmartByIDV3(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError("Error Reading Smart Computer Group V3", err.Error())
 		return
