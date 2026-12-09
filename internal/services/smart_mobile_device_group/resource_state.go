@@ -1,13 +1,13 @@
 package smart_mobile_device_group
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/mobile_device_groups"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the provided ResourceMobileDeviceGroup object.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceGroup) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *mobile_device_groups.ResourceMobileDeviceGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("name", resp.Name); err != nil {
@@ -33,14 +33,14 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceGroup
 }
 
 // setMobileSmartGroupSubsetContainerCriteria flattens a MobileGroupSubsetContainerCriteria object into a format suitable for Terraform state.
-func setMobileSmartGroupSubsetContainerCriteria(criteria jamfpro.SharedContainerCriteria) []any {
+func setMobileSmartGroupSubsetContainerCriteria(criteria mobile_device_groups.CriteriaContainer) []any {
 	// TODO Review this!
 	if criteria.Size == 0 || criteria.Criterion == nil {
 		return []any{}
 	}
 
 	var criteriaList []any
-	for _, criterion := range *criteria.Criterion {
+	for _, criterion := range criteria.Criterion {
 		criterionMap := map[string]any{
 			"name":          criterion.Name,
 			"priority":      criterion.Priority,
