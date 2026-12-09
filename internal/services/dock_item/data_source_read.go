@@ -34,13 +34,19 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		}
 		getFunc = func() (*dock_items.Resource, error) {
 			resource, _, err := client.ClassicAPI.DockItems.GetByID(ctx, idInt)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get dock item by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = id
 	case name != "":
 		getFunc = func() (*dock_items.Resource, error) {
 			resource, _, err := client.ClassicAPI.DockItems.GetByName(ctx, name)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get dock item by name: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = name
 	default:
