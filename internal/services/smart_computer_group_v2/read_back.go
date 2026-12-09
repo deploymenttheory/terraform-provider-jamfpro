@@ -19,7 +19,10 @@ func (r *smartComputerGroupV2FrameworkResource) waitForWrite(ctx context.Context
 	got, err := frameworkcrud.WaitForWrite(ctx,
 		func(ctx context.Context) (*smart_computer_groups.ResourceSmartGroup, error) {
 			got, _, err := r.client.GetByID(ctx, id)
-			return got, err
+			if err != nil {
+				return got, fmt.Errorf("failed to read smart computer group %s: %w", id, err)
+			}
+			return got, nil
 		},
 		func(got *smart_computer_groups.ResourceSmartGroup) bool {
 			return groupReflectsWrite(got, desired)

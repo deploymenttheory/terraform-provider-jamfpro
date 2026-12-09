@@ -31,14 +31,17 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	case id != "":
 		getFunc = func() (*departments.ResourceDepartment, error) {
 			resource, _, err := client.JamfProAPI.Departments.GetByIDV1(ctx, id)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get department by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = id
 	case name != "":
 		getFunc = func() (*departments.ResourceDepartment, error) {
 			list, _, err := client.JamfProAPI.Departments.ListV1(ctx, nil)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("failed to list departments: %w", err)
 			}
 			i := slices.IndexFunc(list.Results, func(r departments.ResourceDepartment) bool { return r.Name == name })
 			if i < 0 {

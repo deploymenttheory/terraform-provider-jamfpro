@@ -30,7 +30,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 	switch {
 	case resourceID != "":
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
-		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Mobile Device Group",
@@ -48,7 +48,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 		resource = fetchedResource
 	case name != "":
 		tflog.Debug(ctx, fmt.Sprintf("Looking up Smart Mobile Device Group by name: %s", name))
-		list, _, err := d.client.JamfProAPI.MobileDeviceGroups.ListSmartV1(ctx, nil)
+		list, _, err := d.client.JamfProAPI.MobileDeviceGroups.ListSmartV1(ctx, nil) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Finding Smart Mobile Device Group",
@@ -68,7 +68,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 		}
 		resourceID = list.Results[idx].ID
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
-		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Mobile Device Group",

@@ -22,7 +22,9 @@ func updateState(d *schema.ResourceData, resp *smart_user_groups.ResourceSmartUs
 		diags = append(diags, diag.FromErr(err)...)
 	}
 
-	d.Set("site_id", resp.Site.ID)
+	if err := d.Set("site_id", resp.Site.ID); err != nil {
+		diags = append(diags, diag.FromErr(err)...)
+	}
 
 	criteria := []any{}
 	if resp.Criteria != nil {
@@ -39,7 +41,9 @@ func updateState(d *schema.ResourceData, resp *smart_user_groups.ResourceSmartUs
 		}
 	}
 
-	d.Set("criteria", criteria)
+	if err := d.Set("criteria", criteria); err != nil {
+		diags = append(diags, diag.FromErr(err)...)
+	}
 
 	return diags
 }

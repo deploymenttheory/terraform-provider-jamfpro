@@ -24,10 +24,14 @@ func newSDKv2Client(auth *jamfprov2.AuthConfig, headers httpclient.RequestHeader
 	if headers.BearerTokenHeader != "" && !strings.EqualFold(headers.BearerTokenHeader, "Authorization") {
 		return nil, fmt.Errorf("bearer_token_header: %w", errUnsupportedBySDK)
 	}
-	return jamfprov2.NewClient(auth,
+	client, err := jamfprov2.NewClient(auth,
 		jamfprov2.WithLogger(logger),
 		jamfprov2.WithGlobalHeaders(headers.CustomHeaders),
 		jamfprov2.WithCustomCookies(cookies...),
 		jamfprov2.WithMandatoryRequestDelay(requestDelay),
 	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create the client: %w", err)
+	}
+	return client, nil
 }

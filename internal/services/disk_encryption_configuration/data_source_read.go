@@ -35,13 +35,19 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		}
 		getFunc = func() (*disk_encryption_configurations.ResourceDiskEncryptionConfiguration, error) {
 			resource, _, err := client.ClassicAPI.DiskEncryptionConfigurations.GetByID(ctx, intID)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get disk encryption configuration by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = id
 	case name != "":
 		getFunc = func() (*disk_encryption_configurations.ResourceDiskEncryptionConfiguration, error) {
 			resource, _, err := client.ClassicAPI.DiskEncryptionConfigurations.GetByName(ctx, name)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get disk encryption configuration by name: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = name
 	default:
