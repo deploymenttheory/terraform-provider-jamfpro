@@ -22,9 +22,11 @@ func updateState(d *schema.ResourceData, resp *static_user_groups.ResourceStatic
 		diags = append(diags, diag.FromErr(err)...)
 	}
 
-	d.Set("site_id", resp.Site.ID)
+	if err := d.Set("site_id", resp.Site.ID); err != nil {
+		diags = append(diags, diag.FromErr(err)...)
+	}
 
-	var userIDStrList []int
+	userIDStrList := make([]int, 0, len(resp.Users))
 	for _, v := range resp.Users {
 		userIDStrList = append(userIDStrList, v.ID)
 	}

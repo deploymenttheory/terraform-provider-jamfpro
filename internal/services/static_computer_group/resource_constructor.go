@@ -23,7 +23,7 @@ func construct(d *schema.ResourceData) (*computer_groups.RequestComputerGroup, e
 	if rawConfig := d.GetRawConfig(); !rawConfig.IsNull() {
 		if raw := rawConfig.GetAttr("assigned_computer_ids"); !raw.IsNull() {
 			assignedComputers := d.Get("assigned_computer_ids").(*schema.Set).List()
-			computers := []computer_groups.Computer{}
+			computers := make([]computer_groups.Computer, 0, len(assignedComputers))
 			for _, id := range assignedComputers {
 				computers = append(computers, computer_groups.Computer{
 					ID: id.(int),

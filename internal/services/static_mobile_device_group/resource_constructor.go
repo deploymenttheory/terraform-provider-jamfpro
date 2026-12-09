@@ -23,7 +23,7 @@ func construct(d *schema.ResourceData) (*mobile_device_groups.RequestMobileDevic
 	if resourceConfig := d.GetRawConfig(); !resourceConfig.IsNull() {
 		if raw := resourceConfig.GetAttr("assigned_mobile_device_ids"); !raw.IsNull() {
 			assignedMobileDevices := d.Get("assigned_mobile_device_ids").(*schema.Set).List()
-			mobile_devices := []mobile_device_groups.MobileDeviceSubsetItem{}
+			mobile_devices := make([]mobile_device_groups.MobileDeviceSubsetItem, 0, len(assignedMobileDevices))
 			for _, id := range assignedMobileDevices {
 				mobile_devices = append(mobile_devices, mobile_device_groups.MobileDeviceSubsetItem{
 					ID: id.(int),

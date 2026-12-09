@@ -52,7 +52,7 @@ func construct(d *schema.ResourceData) (*mac_applications.Resource, error) {
 		}
 
 		if categories, ok := selfServiceMap["self_service_category"].(*schema.Set); ok {
-			var selfServiceCategories []mac_applications.SelfServiceCategory
+			selfServiceCategories := make([]mac_applications.SelfServiceCategory, 0, categories.Len())
 			for _, cat := range categories.List() {
 				category := cat.(map[string]any)
 				selfServiceCategories = append(selfServiceCategories, mac_applications.SelfServiceCategory{

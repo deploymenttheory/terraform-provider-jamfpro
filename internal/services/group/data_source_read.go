@@ -3,9 +3,11 @@ package group
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/groups"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -36,25 +38,22 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	var apiErr error
 
 	switch {
-	case name != "" && groupType == "COMPUTER":
-		resource, _, apiErr = client.JamfProAPI.Groups.GetComputerGroupByNameV1(ctx, name)
-		lookupMethod = "name (COMPUTER)"
-		lookupValue = name
-	case name != "" && groupType == "MOBILE":
-		resource, _, apiErr = client.JamfProAPI.Groups.GetMobileGroupByNameV1(ctx, name)
-		lookupMethod = "name (MOBILE)"
+	case name != "" && (groupType == "COMPUTER" || groupType == "MOBILE"):
+		resource, apiErr = findGroup(ctx, client.JamfProAPI.Groups,
+			map[string]string{"filter": fmt.Sprintf(`groupName=="%s"`, name)},
+			func(g groups.ResourceGroup) bool { return g.GroupName == name && g.GroupType == groupType })
+		lookupMethod = fmt.Sprintf("name (%s)", groupType)
 		lookupValue = name
 	case groupPlatformId != "":
-		resource, _, apiErr = client.JamfProAPI.Groups.GetByIDV1(ctx, groupPlatformId)
+		resource, _, apiErr = client.JamfProAPI.Groups.GetByIDV2(ctx, groupPlatformId)
 		lookupMethod = "group_platform_id"
 		lookupValue = groupPlatformId
-	case groupJamfProId != "" && groupType == "COMPUTER":
-		resource, _, apiErr = client.JamfProAPI.Groups.GetComputerGroupByIDV1(ctx, groupJamfProId)
-		lookupMethod = "group_jamfpro_id (COMPUTER)"
-		lookupValue = groupJamfProId
-	case groupJamfProId != "" && groupType == "MOBILE":
-		resource, _, apiErr = client.JamfProAPI.Groups.GetMobileGroupByIDV1(ctx, groupJamfProId)
-		lookupMethod = "group_jamfpro_id (MOBILE)"
+	case groupJamfProId != "" && (groupType == "COMPUTER" || groupType == "MOBILE"):
+		resource, apiErr = findGroup(ctx, client.JamfProAPI.Groups, nil,
+			func(g groups.ResourceGroup) bool {
+				return g.GroupJamfProId == groupJamfProId && g.GroupType == groupType
+			})
+		lookupMethod = fmt.Sprintf("group_jamfpro_id (%s)", groupType)
 		lookupValue = groupJamfProId
 	}
 
@@ -64,6 +63,21 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	d.SetId(resource.GroupPlatformId)
 	return updateState(d, resource)
+}
+
+// findGroup returns the first group in the v2 list that match accepts. The SDK's
+// own lookups by name and by Jamf Pro ID read the v1 list, which Jamf deprecated
+// in Jamf Pro 11.28.
+func findGroup(ctx context.Context, api *groups.Groups, rsqlQuery map[string]string, match func(groups.ResourceGroup) bool) (*groups.ResourceGroup, error) {
+	list, _, err := api.ListV2(ctx, rsqlQuery)
+	if err != nil {
+		return nil, fmt.Errorf("group lookup: %w", err)
+	}
+	i := slices.IndexFunc(list.Results, match)
+	if i < 0 {
+		return nil, fmt.Errorf("%w: no group matches", errors.ErrNotFound)
+	}
+	return &list.Results[i], nil
 }
 
 // updateState sets the Terraform state from the ResourceGroup object.

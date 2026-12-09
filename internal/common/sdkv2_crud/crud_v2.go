@@ -49,7 +49,7 @@ func CreateV2[sdkPayloadType any, sdkResponseType any](
 	payloadtypeName := reflect.TypeOf(payload).Name()
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct %s: %v", payloadtypeName, err))
+		return diag.FromErr(fmt.Errorf("failed to construct %s: %w", payloadtypeName, err))
 	}
 
 	var outcomeResponse *sdkResponseType
@@ -63,12 +63,12 @@ func CreateV2[sdkPayloadType any, sdkResponseType any](
 	})
 
 	if err != nil {
-		return append(diags, diag.FromErr(fmt.Errorf("failed to create %s after retries: %v", payloadtypeName, err))...)
+		return append(diags, diag.FromErr(fmt.Errorf("failed to create %s after retries: %w", payloadtypeName, err))...)
 	}
 
 	idField, err := getIDField(outcomeResponse)
 	if err != nil {
-		return append(diags, diag.FromErr(fmt.Errorf("error getting ID field from response: %v", err))...)
+		return append(diags, diag.FromErr(fmt.Errorf("error getting ID field from response: %w", err))...)
 	}
 
 	d.SetId(idField.(string))
@@ -88,14 +88,13 @@ func UpdateV2[idType sdkID, sdkPayloadType any, sdkResponseType any](
 
 ) diag.Diagnostics {
 
-	var diags diag.Diagnostics
 	resourceID := d.Id()
 
 	payload, err := constructor(d)
 	payloadtypeName := reflect.TypeOf(payload).Name()
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro %s for update: %v", payloadtypeName, err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro %s for update: %w", payloadtypeName, err))
 	}
 
 	id, err := parseID[idType](resourceID)
@@ -112,10 +111,10 @@ func UpdateV2[idType sdkID, sdkPayloadType any, sdkResponseType any](
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf pro %s (ID: %s) after retries: %v", payloadtypeName, resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf pro %s (ID: %s) after retries: %w", payloadtypeName, resourceID, err))
 	}
 
-	return append(diags, reader(ctx, d, meta)...)
+	return reader(ctx, d, meta)
 }
 
 // ReadV2 is Read for go-sdk-jamfpro-v2 calls: it passes ctx, drops the
@@ -179,9 +178,9 @@ func DeleteV2[idType sdkID](ctx context.Context, d *schema.ResourceData, meta an
 			resourceName = nameVal.(string)
 		}
 		if resourceName != "" {
-			return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource '%s' (ID: %s) after retries: %v", resourceName, resourceID, err))
+			return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource '%s' (ID: %s) after retries: %w", resourceName, resourceID, err))
 		}
-		return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource (ID: %s) after retries: %v", resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource (ID: %s) after retries: %w", resourceID, err))
 	}
 
 	d.SetId("")
