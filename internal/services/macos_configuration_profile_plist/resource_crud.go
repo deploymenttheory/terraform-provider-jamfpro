@@ -24,7 +24,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := constructJamfProMacOSConfigurationProfilePlist(d, "create", meta)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro macOS Configuration Profile: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro macOS Configuration Profile: %w", err))
 	}
 
 	var creationResponse *jamfpro.ResponseMacOSConfigurationProfileCreationUpdate
@@ -38,7 +38,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro macOS Configuration Profile '%s' after retries: %v", resource.General.Name, err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro macOS Configuration Profile '%s' after retries: %w", resource.General.Name, err))
 	}
 
 	d.SetId(strconv.Itoa(creationResponse.ID))
@@ -91,7 +91,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := constructJamfProMacOSConfigurationProfilePlist(d, "update", meta)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct profile for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct profile for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -103,7 +103,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update profile '%s' (ID: %s): %v", resource.General.Name, resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to update profile '%s' (ID: %s): %w", resource.General.Name, resourceID, err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)
@@ -129,7 +129,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro macOS Configuration Profile '%s' (ID: %s) after retries: %v", resourceName, resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro macOS Configuration Profile '%s' (ID: %s) after retries: %w", resourceName, resourceID, err))
 	}
 
 	d.SetId("")

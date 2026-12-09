@@ -15,13 +15,13 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	publicKey, err := client.GetDeviceEnrollmentsPublicKey()
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to fetch device enrollments public key: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to fetch device enrollments public key: %w", err))
 	}
 
 	d.SetId("jamfpro_device_enrollments_public_key_singleton")
 
 	if err := d.Set("public_key", publicKey); err != nil {
-		return diag.FromErr(fmt.Errorf("error setting public_key: %v", err))
+		return diag.FromErr(fmt.Errorf("error setting public_key: %w", err))
 	}
 
 	return diag.Diagnostics{}

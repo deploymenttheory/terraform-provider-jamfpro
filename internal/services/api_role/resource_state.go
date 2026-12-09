@@ -21,7 +21,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceAPIRole) diag.Dia
 
 	for key, val := range apiRoleData {
 		if err := d.Set(key, val); err != nil {
-			diags = append(diags, diag.FromErr(fmt.Errorf("failed to set '%s': %v", key, err))...)
+			diags = append(diags, diag.FromErr(fmt.Errorf("failed to set '%s': %w", key, err))...)
 		}
 	}
 

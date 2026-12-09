@@ -7,6 +7,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // checkAndEnableManagedSoftwareUpdateFeatureToggle checks the status of the Managed Software Update
@@ -14,7 +16,7 @@ import (
 func checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx context.Context, client *jamfpro.Client) error {
 	status, err := client.GetManagedSoftwareUpdateFeatureToggle()
 	if err != nil {
-		return fmt.Errorf("failed to fetch Managed Software Update Feature Toggle status: %v", err)
+		return fmt.Errorf("failed to fetch Managed Software Update Feature Toggle status: %w", err)
 	}
 	fmt.Printf("Fetched Feature Toggle Status: %+v\n", status)
 
@@ -26,7 +28,7 @@ func checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx context.Context, clien
 	// Enable the feature toggle
 	_, err = client.UpdateManagedSoftwareUpdateFeatureToggle(&jamfpro.ResourceManagedSoftwareUpdateFeatureToggle{Toggle: true})
 	if err != nil {
-		return fmt.Errorf("failed to enable Managed Software Update Feature Toggle: %v", err)
+		return fmt.Errorf("failed to enable Managed Software Update Feature Toggle: %w", err)
 	}
 
 	const maxRetries = 5
@@ -35,14 +37,14 @@ func checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx context.Context, clien
 	return retry.RetryContext(ctx, time.Duration(maxRetries)*retryInterval, func() *retry.RetryError {
 		status, err := client.GetManagedSoftwareUpdateFeatureToggle()
 		if err != nil {
-			return retry.RetryableError(fmt.Errorf("failed to fetch Managed Software Update Feature Toggle status: %v", err))
+			return retry.RetryableError(fmt.Errorf("failed to fetch Managed Software Update Feature Toggle status: %w", err))
 		}
 		fmt.Printf("Retry Fetched Feature Toggle Status: %+v\n", status)
 
 		if !status.Toggle {
 			time.Sleep(retryInterval)
 			retryInterval *= 2
-			return retry.RetryableError(fmt.Errorf("managed Software Update Feature Toggle is not yet enabled"))
+			return retry.RetryableError(fmt.Errorf("%w: managed Software Update Feature Toggle is not yet enabled", errors.ErrNotReady))
 		}
 
 		return nil

@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // mainCustomDiffFunc orchestrates all custom diff validations.
@@ -27,16 +29,16 @@ func validateCriteriaPriority(_ context.Context, diff *schema.ResourceDiff, _ an
 
 	resourceName, ok := diff.Get("name").(string)
 	if !ok {
-		return fmt.Errorf("unable to retrieve resource name for validation")
+		return fmt.Errorf("%w: unable to retrieve resource name for validation", errors.ErrInternal)
 	}
 
 	expectedPriority := 0
 	for index, criterion := range criteria {
 		priority := criterion.(map[string]any)["priority"].(int)
 		if index == 0 && priority != 0 {
-			return fmt.Errorf("in 'jamfpro_smart_computer_group.%s': the first criterion must have a priority of 0, got %d", resourceName, priority)
+			return fmt.Errorf("%w: in 'jamfpro_smart_computer_group.%s': the first criterion must have a priority of 0, got %d", errors.ErrInvalidConfig, resourceName, priority)
 		} else if index > 0 && priority != expectedPriority {
-			return fmt.Errorf("in 'jamfpro_smart_computer_group.%s': criterion %d has an invalid priority %d, expected %d", resourceName, index, priority, expectedPriority)
+			return fmt.Errorf("%w: in 'jamfpro_smart_computer_group.%s': criterion %d has an invalid priority %d, expected %d", errors.ErrInvalidConfig, resourceName, index, priority, expectedPriority)
 		}
 		expectedPriority++
 	}

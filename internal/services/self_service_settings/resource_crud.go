@@ -17,7 +17,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := constructSelfServiceSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Self Service Settings for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Self Service Settings for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -29,7 +29,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Self Service Settings configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Self Service Settings configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_self_service_settings_singleton")
@@ -68,7 +68,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	SelfServiceSettingsConfig, err := constructSelfServiceSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Self Service Settings for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Self Service Settings for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -80,7 +80,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Self Service Settings configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Self Service Settings configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_self_service_settings_singleton")

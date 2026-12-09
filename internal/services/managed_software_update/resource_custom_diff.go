@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // mainCustomDiffFunc orchestrates all custom diff validations.
@@ -26,11 +28,11 @@ func validateGroupOrDevice(_ context.Context, diff *schema.ResourceDiff, _ any) 
 	_, hasDevice := diff.GetOk("device")
 
 	if hasGroup && hasDevice {
-		return fmt.Errorf("in 'jamfpro_managed_software_update': only one of 'group' or 'device' can be specified, not both")
+		return fmt.Errorf("%w: in 'jamfpro_managed_software_update': only one of 'group' or 'device' can be specified, not both", errors.ErrInvalidConfig)
 	}
 
 	if !hasGroup && !hasDevice {
-		return fmt.Errorf("in 'jamfpro_managed_software_update': either 'group' or 'device' must be specified")
+		return fmt.Errorf("%w: in 'jamfpro_managed_software_update': either 'group' or 'device' must be specified", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -44,11 +46,11 @@ func validateUpdateActionFields(_ context.Context, diff *schema.ResourceDiff, _ 
 	maxDeferrals := diff.Get("max_deferrals").(int)
 
 	if updateAction == "DOWNLOAD_INSTALL_ALLOW_DEFERRAL" && maxDeferrals == 0 {
-		return fmt.Errorf("in 'jamfpro_managed_software_update': 'max_deferrals' must be set when 'update_action' is 'DOWNLOAD_INSTALL_ALLOW_DEFERRAL'")
+		return fmt.Errorf("%w: in 'jamfpro_managed_software_update': 'max_deferrals' must be set when 'update_action' is 'DOWNLOAD_INSTALL_ALLOW_DEFERRAL'", errors.ErrInvalidConfig)
 	}
 
 	if (versionType == "SPECIFIC_VERSION" || versionType == "CUSTOM_VERSION") && specificVersion == "" {
-		return fmt.Errorf("in 'jamfpro_managed_software_update': 'specific_version' must be set when 'version_type' is 'SPECIFIC_VERSION' or 'CUSTOM_VERSION'")
+		return fmt.Errorf("%w: in 'jamfpro_managed_software_update': 'specific_version' must be set when 'version_type' is 'SPECIFIC_VERSION' or 'CUSTOM_VERSION'", errors.ErrInvalidConfig)
 	}
 
 	return nil

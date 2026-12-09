@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // resourceJamfProWebhooks defines the schema and CRUD operations for managing Jamf Pro Webhooks in Terraform.
@@ -48,7 +50,7 @@ func ResourceJamfProWebhooks() *schema.Resource {
 				ValidateFunc: func(val any, key string) (warns []string, errs []error) {
 					v := val.(string)
 					if !strings.HasPrefix(v, "http://") && !strings.HasPrefix(v, "https://") {
-						errs = append(errs, fmt.Errorf("%q must start with 'http://' or 'https://', got: %s", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must start with 'http://' or 'https://', got: %s", errors.ErrInvalidConfig, key, v))
 					}
 					return warns, errs
 				},
@@ -66,7 +68,7 @@ func ResourceJamfProWebhooks() *schema.Resource {
 							return // Valid value found, return without error
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validContentTypes, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validContentTypes, v))
 					return warns, errs
 				},
 			},
@@ -91,7 +93,7 @@ func ResourceJamfProWebhooks() *schema.Resource {
 							return // Valid value found, return without error
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validEvents, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validEvents, v))
 					return warns, errs
 				},
 			},
@@ -104,7 +106,7 @@ func ResourceJamfProWebhooks() *schema.Resource {
 					v := val.(int)
 					if v < 0 || v > 16 {
 						errs := make([]error, 0)
-						errs = append(errs, fmt.Errorf("%q must be between 1 and 15, inclusive, got: %d", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must be between 1 and 15, inclusive, got: %d", errors.ErrInvalidConfig, key, v))
 						return nil, errs
 					}
 					return nil, nil
@@ -119,7 +121,7 @@ func ResourceJamfProWebhooks() *schema.Resource {
 					v := val.(int)
 					if v < 0 || v > 16 {
 						errs := make([]error, 0)
-						errs = append(errs, fmt.Errorf("%q must be between 1 and 15, inclusive, got: %d", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must be between 1 and 15, inclusive, got: %d", errors.ErrInvalidConfig, key, v))
 						return nil, errs
 					}
 					return nil, nil
@@ -139,7 +141,7 @@ func ResourceJamfProWebhooks() *schema.Resource {
 							return // Valid value found, return without error
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validAuthTypes, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validAuthTypes, v))
 					return warns, errs
 				},
 			},

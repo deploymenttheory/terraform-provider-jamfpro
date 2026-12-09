@@ -18,7 +18,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Advanced Mobile Search: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Advanced Mobile Search: %w", err))
 	}
 
 	var creationResponse *jamfpro.ResponseAdvancedMobileDeviceSearchCreate
@@ -32,7 +32,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Advanced Mobile Search '%s' after retries: %v", resource.Name, err))
+		return diag.FromErr(fmt.Errorf("failed to create Advanced Mobile Search '%s' after retries: %w", resource.Name, err))
 	}
 
 	d.SetId(creationResponse.ID)
@@ -70,7 +70,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Advanced Mobile Device Search for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Advanced Mobile Device Search for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -82,7 +82,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Advanced Mobile Device Search '%s' (ID: %s) after retries: %v", resource.Name, resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to update Advanced Mobile Device Search '%s' (ID: %s) after retries: %w", resource.Name, resourceID, err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)

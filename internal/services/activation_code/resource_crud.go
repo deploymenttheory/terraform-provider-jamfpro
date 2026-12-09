@@ -30,7 +30,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		diags = append(diags, diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Activation Code configuration after retries: %v", err))...)
+		diags = append(diags, diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Activation Code configuration after retries: %w", err))...)
 	}
 
 	d.SetId("jamfpro_activation_code_singleton")
@@ -69,7 +69,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	activationCodeConfig, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Activation Code for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Activation Code for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -81,7 +81,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Activation Code configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Activation Code configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_activation_code_singleton")

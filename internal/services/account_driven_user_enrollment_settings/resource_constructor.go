@@ -26,7 +26,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceADUETokenSettings, erro
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Account Driven User Enrollment Settings to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Account Driven User Enrollment Settings to JSON: %w", err)
 	}
 	log.Printf("[DEBUG] Constructed Account Driven User Enrollment Settings resource:\n%s", string(resourceJSON))
 

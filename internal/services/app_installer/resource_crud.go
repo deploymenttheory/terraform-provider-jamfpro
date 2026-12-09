@@ -35,7 +35,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d, client)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro App Installer: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro App Installer: %w", err))
 	}
 
 	var creationResponse *jamfpro.ResponseJamfAppCatalogDeploymentCreateAndUpdate
@@ -49,7 +49,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro App Installer '%s' after retries: %v", resource.Name, err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro App Installer '%s' after retries: %w", resource.Name, err))
 	}
 
 	d.SetId(creationResponse.ID)

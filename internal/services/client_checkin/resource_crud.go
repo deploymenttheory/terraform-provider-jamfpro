@@ -19,7 +19,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := constructClientCheckInSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Client Check-In for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Client Check-In for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -31,12 +31,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Client Check-In configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Client Check-In configuration after retries: %w", err))
 	}
 
 	policyProperties, err := constructPolicyProperties(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Policy Properties for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Policy Properties for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -48,7 +48,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Policy Properties configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Policy Properties configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_client_checkin_singleton")
@@ -118,7 +118,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	checkinConfig, err := constructClientCheckInSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Client Check-In for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Client Check-In for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -130,13 +130,13 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Client Check-In configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Client Check-In configuration after retries: %w", err))
 	}
 
 	if d.HasChange("allow_network_state_change_triggers") {
 		policyProperties, err := constructPolicyProperties(d)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Policy Properties for update: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Policy Properties for update: %w", err))
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -148,7 +148,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Policy Properties configuration after retries: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Policy Properties configuration after retries: %w", err))
 		}
 	}
 

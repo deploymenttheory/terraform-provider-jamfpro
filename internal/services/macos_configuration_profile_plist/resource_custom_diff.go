@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/plist"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -60,16 +61,16 @@ func validatePayloadIdentifers(_ context.Context, diff *schema.ResourceDiff, _ a
 
 	profile, err := plist.UnmarshalPayload(payload)
 	if err != nil {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': error unmarshalling payload: %v", resourceName, err)
+		return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': error unmarshalling payload: %w", resourceName, err)
 	}
 
 	if profile.PayloadIdentifier != profile.PayloadUUID {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': root-level PayloadIdentifier and PayloadUUID within the plist do not match. Expected PayloadIdentifier to be '%s', but got '%s'", resourceName, profile.PayloadUUID, profile.PayloadIdentifier)
+		return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile_plist.%s': root-level PayloadIdentifier and PayloadUUID within the plist do not match. Expected PayloadIdentifier to be '%s', but got '%s'", errors.ErrInvalidConfig, resourceName, profile.PayloadUUID, profile.PayloadIdentifier)
 	}
 
 	errs := plist.ValidatePayloadFields(profile)
 	if len(errs) > 0 {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': %v", resourceName, errs)
+		return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile_plist.%s': %v", errors.ErrInvalidConfig, resourceName, errs)
 	}
 
 	return nil
@@ -87,11 +88,11 @@ func validateDistributionMethod(_ context.Context, diff *schema.ResourceDiff, _ 
 	selfServiceBlockExists := len(diff.Get("self_service").([]any)) > 0
 
 	if distributionMethod == "Make Available in Self Service" && !selfServiceBlockExists {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': 'self_service' block is required when 'distribution_method' is set to 'Make Available in Self Service'", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile.%s': 'self_service' block is required when 'distribution_method' is set to 'Make Available in Self Service'", errors.ErrInvalidConfig, resourceName)
 	}
 
 	if distributionMethod != "Make Available in Self Service" && selfServiceBlockExists {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': 'self_service' block is not allowed when 'distribution_method' is set to '%s'", resourceName, distributionMethod)
+		return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile.%s': 'self_service' block is not allowed when 'distribution_method' is set to '%s'", errors.ErrInvalidConfig, resourceName, distributionMethod)
 	}
 
 	return nil
@@ -105,16 +106,16 @@ func validatePlistPayloadScope(_ context.Context, diff *schema.ResourceDiff, _ a
 
 	plistData, err := plist.DecodePlist([]byte(payloads))
 	if err != nil {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': error decoding plist data: %v", resourceName, err)
+		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': error decoding plist data: %w", resourceName, err)
 	}
 
 	payloadScope, err := plist.GetPayloadScope(plistData)
 	if err != nil {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': error getting 'PayloadScope' from plist: %v", resourceName, err)
+		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': error getting 'PayloadScope' from plist: %w", resourceName, err)
 	}
 
 	if payloadScope != level {
-		return fmt.Errorf("in 'jamfpro_macos_configuration_profile.%s': the hcl 'level' attribute (%s) does not match the 'PayloadScope' in the root dict of the plist (%s); the values must be identical", resourceName, level, payloadScope)
+		return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile.%s': the hcl 'level' attribute (%s) does not match the 'PayloadScope' in the root dict of the plist (%s); the values must be identical", errors.ErrInvalidConfig, resourceName, level, payloadScope)
 	}
 
 	return nil
@@ -140,7 +141,7 @@ func validateSelfServiceCategories(_ context.Context, diff *schema.ResourceDiff,
 		featureIn, featureOk := cat["feature_in"].(bool)
 
 		if displayOk && featureOk && featureIn && !displayIn {
-			return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': self_service_category[%d]: feature_in can only be true if display_in is also true", resourceName, i)
+			return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile_plist.%s': self_service_category[%d]: feature_in can only be true if display_in is also true", errors.ErrInvalidConfig, resourceName, i)
 		}
 	}
 
@@ -162,7 +163,7 @@ func validateAllComputersScope(_ context.Context, diff *schema.ResourceDiff, _ a
 		for _, field := range fieldsToCheck {
 			if value, exists := scope[field]; exists {
 				if setVal, ok := value.(*schema.Set); ok && setVal.Len() > 0 {
-					return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': when 'all_computers' scope is set to true, '%s' should not be set", resourceName, field)
+					return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile_plist.%s': when 'all_computers' scope is set to true, '%s' should not be set", errors.ErrInvalidConfig, resourceName, field)
 				}
 			}
 		}
@@ -186,7 +187,7 @@ func validateAllUsersScope(_ context.Context, diff *schema.ResourceDiff, _ any) 
 		for _, field := range fieldsToCheck {
 			if value, exists := scope[field]; exists {
 				if setVal, ok := value.(*schema.Set); ok && setVal.Len() > 0 {
-					return fmt.Errorf("in 'jamfpro_macos_configuration_profile_plist.%s': when 'all_jss_users' scope is set to true, '%s' should not be set", resourceName, field)
+					return fmt.Errorf("%w: in 'jamfpro_macos_configuration_profile_plist.%s': when 'all_jss_users' scope is set to true, '%s' should not be set", errors.ErrInvalidConfig, resourceName, field)
 				}
 			}
 		}

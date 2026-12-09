@@ -74,7 +74,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceRestrictedSoftware, err
 	// Serialize and pretty-print the restrictedSoftware object as XML for logging
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Restricted Software '%s' to XML: %v", resource.General.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Restricted Software '%s' to XML: %w", resource.General.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Restricted Software XML:\n%s\n", string(resourceXML))

@@ -8,6 +8,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // mainCustomDiffFunc orchestrates all custom diff validations for packages.
@@ -32,7 +34,7 @@ func validateFilenameRequired(_ context.Context, d *schema.ResourceDiff, _ any) 
 
 	filename := d.Get("filename").(string)
 	if filename == "" {
-		return fmt.Errorf("filename is required when package_file_source is not set")
+		return fmt.Errorf("%w: filename is required when package_file_source is not set", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -54,11 +56,11 @@ func customValidateFilePath(_ context.Context, d *schema.ResourceDiff, _ any) er
 	fillExistingUsers, fillExistingUsersOk := d.GetOk("fill_existing_users")
 
 	if fillUserTemplateOk && fillUserTemplate.(bool) {
-		return fmt.Errorf("fill_user_template can only be set to true if the package defined in package_file_source ends with .dmg")
+		return fmt.Errorf("%w: fill_user_template can only be set to true if the package defined in package_file_source ends with .dmg", errors.ErrInvalidConfig)
 	}
 
 	if fillExistingUsersOk && fillExistingUsers.(bool) {
-		return fmt.Errorf("fill_existing_users can only be set to true if the package defined in package_file_source ends with .dmg")
+		return fmt.Errorf("%w: fill_existing_users can only be set to true if the package defined in package_file_source ends with .dmg", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -94,12 +96,12 @@ func computeFileHash(_ context.Context, d *schema.ResourceDiff, _ any) error {
 
 	localHash, err := jamfpro.CalculateSHA3_512(filePath)
 	if err != nil {
-		return fmt.Errorf("failed to calculate SHA3-512 hash of package file: %v", err)
+		return fmt.Errorf("failed to calculate SHA3-512 hash of package file: %w", err)
 	}
 
 	if localHash != currentHash {
 		if err := d.SetNew("hash_value", localHash); err != nil {
-			return fmt.Errorf("failed to set hash_value: %v", err)
+			return fmt.Errorf("failed to set hash_value: %w", err)
 		}
 	}
 

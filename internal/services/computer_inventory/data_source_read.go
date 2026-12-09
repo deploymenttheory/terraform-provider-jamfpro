@@ -52,7 +52,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 			})
 		}
 
-		return diag.FromErr(fmt.Errorf("failed to fetch computer inventory: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to fetch computer inventory: %w", err))
 	}
 
 	d.SetId(computer.ID)

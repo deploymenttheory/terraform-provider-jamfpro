@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+
+	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 var errEmptyPrivilegeCatalog = errors.New("cannot validate privileges: the Jamf Pro privilege catalog is empty")
@@ -82,7 +84,7 @@ func ValidateAccountPrivileges(client privilegeCatalog, privileges jamfpro.Accou
 				}
 			}
 		}
-		return fmt.Errorf("%s", msg.String())
+		return fmt.Errorf("%w: %s", commonerrors.ErrInvalidConfig, msg.String())
 	}
 
 	return nil

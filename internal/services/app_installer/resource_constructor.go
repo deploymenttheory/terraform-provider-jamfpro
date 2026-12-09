@@ -8,6 +8,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // construct constructs an AppCatalogDeployment object from the provided schema data.
@@ -17,7 +19,7 @@ func construct(d *schema.ResourceData, client *jamfpro.Client) (*jamfpro.Resourc
 	// Fetch app titles dynamically from the API and resolve the app_title_id
 	titlesResp, err := client.GetJamfAppCatalogAppInstallerTitles(nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch app titles from Jamf Pro: %v", err)
+		return nil, fmt.Errorf("failed to fetch app titles from Jamf Pro: %w", err)
 	}
 
 	var appTitleID string
@@ -29,7 +31,7 @@ func construct(d *schema.ResourceData, client *jamfpro.Client) (*jamfpro.Resourc
 		}
 	}
 	if appTitleID == "" {
-		return nil, fmt.Errorf("in 'jamfpro_app_installer.%s': 'app_title_name' must be one of the following values: %s", appTitleName, strings.Join(validTitles, ", "))
+		return nil, fmt.Errorf("%w: in 'jamfpro_app_installer.%s': 'app_title_name' must be one of the following values: %s", errors.ErrInvalidConfig, appTitleName, strings.Join(validTitles, ", "))
 	}
 
 	resource := &jamfpro.ResourceJamfAppCatalogDeployment{
@@ -86,7 +88,7 @@ func construct(d *schema.ResourceData, client *jamfpro.Client) (*jamfpro.Resourc
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro App Installer Deployment '%s' to JSON: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro App Installer Deployment '%s' to JSON: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro App Installer Deployment JSON:\n%s\n", string(resourceJSON))

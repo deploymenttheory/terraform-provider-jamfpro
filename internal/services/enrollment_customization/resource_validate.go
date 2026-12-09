@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // validatePaneCombinations ensures that only valid combinations of pane types are configured
@@ -12,7 +14,7 @@ func validatePaneCombinations(d *schema.ResourceData) error {
 	hasLDAP := len(d.Get("ldap_pane").([]any)) > 0
 
 	if hasSSO && hasLDAP {
-		return fmt.Errorf("invalid combination: SSO and LDAP panes cannot be used together")
+		return fmt.Errorf("%w: invalid combination: SSO and LDAP panes cannot be used together", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -24,14 +26,14 @@ func validateHexColor(val any, key string) (warns []string, errs []error) {
 
 	// Check length (6 characters for hex without #)
 	if len(v) != 6 {
-		errs = append(errs, fmt.Errorf("%q must be exactly 6 characters (without #), got: %d characters", key, len(v)))
+		errs = append(errs, fmt.Errorf("%w: %q must be exactly 6 characters (without #), got: %d characters", errors.ErrInvalidConfig, key, len(v)))
 		return
 	}
 
 	// Check if all characters are valid hex
 	for _, c := range v {
 		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-			errs = append(errs, fmt.Errorf("%q contains invalid hex character: %c", key, c))
+			errs = append(errs, fmt.Errorf("%w: %q contains invalid hex character: %c", errors.ErrInvalidConfig, key, c))
 			return
 		}
 	}

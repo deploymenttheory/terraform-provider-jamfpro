@@ -14,7 +14,7 @@ import (
 func getLanguageCodesMap(client *jamfpro.Client) (map[string]string, error) {
 	languageCodes, err := client.GetEnrollmentLanguageCodes()
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch language codes from Jamf Pro API: %v", err)
+		return nil, fmt.Errorf("failed to fetch language codes from Jamf Pro API: %w", err)
 	}
 
 	codeMap := make(map[string]string)

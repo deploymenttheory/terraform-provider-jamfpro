@@ -62,7 +62,7 @@ func Create[sdkPayloadType any, sdkResponseType any](
 	payloadtypeName := reflect.TypeOf(payload).Name()
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct %s: %v", payloadtypeName, err))
+		return diag.FromErr(fmt.Errorf("failed to construct %s: %w", payloadtypeName, err))
 	}
 
 	var outcomeResponse *sdkResponseType
@@ -76,12 +76,12 @@ func Create[sdkPayloadType any, sdkResponseType any](
 	})
 
 	if err != nil {
-		return append(diags, diag.FromErr(fmt.Errorf("failed to create %s after retries: %v", payloadtypeName, err))...)
+		return append(diags, diag.FromErr(fmt.Errorf("failed to create %s after retries: %w", payloadtypeName, err))...)
 	}
 
 	idField, err := getIDField(outcomeResponse)
 	if err != nil {
-		return append(diags, diag.FromErr(fmt.Errorf("error getting ID field from response: %v", err))...)
+		return append(diags, diag.FromErr(fmt.Errorf("error getting ID field from response: %w", err))...)
 	}
 
 	d.SetId(idField.(string))
@@ -119,7 +119,7 @@ func Update[sdkPayloadType any, sdkResponseType any](
 	payloadtypeName := reflect.TypeOf(payload).Name()
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro %s for update: %v", payloadtypeName, err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro %s for update: %w", payloadtypeName, err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -131,7 +131,7 @@ func Update[sdkPayloadType any, sdkResponseType any](
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf pro %s (ID: %s) after retries: %v", payloadtypeName, resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf pro %s (ID: %s) after retries: %w", payloadtypeName, resourceID, err))
 	}
 
 	return append(diags, reader(ctx, d, meta)...)
@@ -208,9 +208,9 @@ func Delete(ctx context.Context, d *schema.ResourceData, meta any, serverOutcome
 			resourceName = nameVal.(string)
 		}
 		if resourceName != "" {
-			return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource '%s' (ID: %s) after retries: %v", resourceName, resourceID, err))
+			return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource '%s' (ID: %s) after retries: %w", resourceName, resourceID, err))
 		}
-		return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource (ID: %s) after retries: %v", resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to delete Jamf Pro resource (ID: %s) after retries: %w", resourceID, err))
 	}
 
 	d.SetId("")

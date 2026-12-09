@@ -18,7 +18,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceLDAPServers, error) {
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro LDAP Server '%s' to XML: %v", resource.Connection.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro LDAP Server '%s' to XML: %w", resource.Connection.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro LDAP Server XML:\n%s\n", string(resourceXML))

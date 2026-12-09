@@ -119,7 +119,7 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputer
 	// Serialize and pretty-print the inventory collection object as JSON for logging
 	resourceJSON, err := redact.SerializeAndRedactJSON(resource, []string{"AccountSettings.AdminPassword", "AccountSettings.AdminUsername"})
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Computer Prestage to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Computer Prestage to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Computer Prestage JSON:\n%s\n", string(resourceJSON))

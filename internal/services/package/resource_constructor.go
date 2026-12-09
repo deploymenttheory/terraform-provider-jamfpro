@@ -28,7 +28,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourcePackage, string, error)
 			log.Printf("[INFO] URL detected: %s. Attempting to download.", fullPath)
 			localFilePath, err = files.DownloadFile(fullPath)
 			if err != nil {
-				return nil, "", fmt.Errorf("failed to download file: %v", err)
+				return nil, "", fmt.Errorf("failed to download file: %w", err)
 			}
 			fileName = filepath.Base(localFilePath)
 			log.Printf("[INFO] Successfully downloaded file from URL: %s", fullPath)
@@ -83,7 +83,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourcePackage, string, error)
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to marshal Jamf Pro Package '%s' to JSON: %v", resource.FileName, err)
+		return nil, "", fmt.Errorf("failed to marshal Jamf Pro Package '%s' to JSON: %w", resource.FileName, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Package JSON:\n%s\n", string(resourceJSON))

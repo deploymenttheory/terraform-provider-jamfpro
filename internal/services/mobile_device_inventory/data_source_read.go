@@ -48,7 +48,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 			})
 		}
 
-		return diag.FromErr(fmt.Errorf("failed to fetch mobile device inventory: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to fetch mobile device inventory: %w", err))
 	}
 
 	d.SetId(mobileDevice.MobileDeviceId)
@@ -162,7 +162,7 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *jamfpro.Resour
 
 	for key, val := range attributes {
 		if err := d.Set(key, val); err != nil {
-			return append(diags, diag.FromErr(fmt.Errorf("failed to set %s: %v", key, err))...)
+			return append(diags, diag.FromErr(fmt.Errorf("failed to set %s: %w", key, err))...)
 		}
 	}
 
@@ -175,7 +175,7 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *jamfpro.Resour
 			}
 		}
 		if err := d.Set("extension_attributes", extAttrs); err != nil {
-			return append(diags, diag.FromErr(fmt.Errorf("failed to set extension_attributes: %v", err))...)
+			return append(diags, diag.FromErr(fmt.Errorf("failed to set extension_attributes: %w", err))...)
 		}
 	}
 

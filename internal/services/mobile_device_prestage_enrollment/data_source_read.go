@@ -28,13 +28,13 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro mobile device prestage enrollment with ID '%s' after retries: %v", resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro mobile device prestage enrollment with ID '%s' after retries: %w", resourceID, err))
 	}
 
 	if resource != nil {
 		d.SetId(resourceID)
 		if err := d.Set("display_name", resource.DisplayName); err != nil {
-			diags = append(diags, diag.FromErr(fmt.Errorf("error setting 'display_name' for Jamf Pro mobile device prestage enrollment with ID '%s': %v", resourceID, err))...)
+			diags = append(diags, diag.FromErr(fmt.Errorf("error setting 'display_name' for Jamf Pro mobile device prestage enrollment with ID '%s': %w", resourceID, err))...)
 		}
 	} else {
 		d.SetId("")

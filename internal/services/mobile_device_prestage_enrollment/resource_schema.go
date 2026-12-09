@@ -7,6 +7,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 func ResourceJamfProMobileDevicePrestageEnrollment() *schema.Resource {
@@ -699,7 +701,7 @@ func ResourceJamfProMobileDevicePrestageEnrollment() *schema.Resource {
 						"MINIMUM_OS_SPECIFIC_VERSION":     true,
 					}
 					if _, valid := validTypes[v]; !valid {
-						errs = append(errs, fmt.Errorf("%q must be one of 'NO_ENFORCEMENT', 'MINIMUM_OS_LATEST_VERSION', 'MINIMUM_OS_LATEST_MAJOR_VERSION', 'MINIMUM_OS_LATEST_MINOR_VERSION', 'MINIMUM_OS_SPECIFIC_VERSION', got: %s", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must be one of 'NO_ENFORCEMENT', 'MINIMUM_OS_LATEST_VERSION', 'MINIMUM_OS_LATEST_MAJOR_VERSION', 'MINIMUM_OS_LATEST_MINOR_VERSION', 'MINIMUM_OS_SPECIFIC_VERSION', got: %s", errors.ErrInvalidConfig, key, v))
 					}
 					return warns, errs
 				},
@@ -723,7 +725,7 @@ func ResourceJamfProMobileDevicePrestageEnrollment() *schema.Resource {
 						"MINIMUM_OS_SPECIFIC_VERSION":     true,
 					}
 					if _, valid := validTypes[v]; !valid {
-						errs = append(errs, fmt.Errorf("%q must be one of 'NO_ENFORCEMENT', 'MINIMUM_OS_LATEST_VERSION', 'MINIMUM_OS_LATEST_MAJOR_VERSION', 'MINIMUM_OS_LATEST_MINOR_VERSION', 'MINIMUM_OS_SPECIFIC_VERSION', got: %s", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must be one of 'NO_ENFORCEMENT', 'MINIMUM_OS_LATEST_VERSION', 'MINIMUM_OS_LATEST_MAJOR_VERSION', 'MINIMUM_OS_LATEST_MINOR_VERSION', 'MINIMUM_OS_SPECIFIC_VERSION', got: %s", errors.ErrInvalidConfig, key, v))
 					}
 					return warns, errs
 				},

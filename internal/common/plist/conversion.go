@@ -40,7 +40,7 @@ func ConvertHCLToPlist(d *schema.ResourceData) (string, error) {
 
 	prettyPlistXML, err := plist.MarshalIndent(plistData, plist.XMLFormat, "  ")
 	if err != nil {
-		return "", fmt.Errorf("failed to marshal profile to pretty plist: %v", err)
+		return "", fmt.Errorf("failed to marshal profile to pretty plist: %w", err)
 	}
 	unescapedPrettyPlistXML := html.UnescapeString(string(prettyPlistXML))
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -68,7 +69,7 @@ func ResourceJamfProAccounts() *schema.Resource {
 					if v == "Enabled" || v == "Disabled" {
 						return
 					}
-					return warns, append(errs, fmt.Errorf("%q must be either 'Enabled' or 'Disabled', got: %s", key, v))
+					return warns, append(errs, fmt.Errorf("%w: %q must be either 'Enabled' or 'Disabled', got: %s", errors.ErrInvalidConfig, key, v))
 				},
 			},
 			"identity_server_id": {
@@ -90,7 +91,7 @@ func ResourceJamfProAccounts() *schema.Resource {
 					if v == "Full Access" || v == "Site Access" || v == "Group Access" {
 						return
 					}
-					return warns, append(errs, fmt.Errorf("%q must be either 'Full Access' or 'Site Access' or 'Group Access', got: %s", key, v))
+					return warns, append(errs, fmt.Errorf("%w: %q must be either 'Full Access' or 'Site Access' or 'Group Access', got: %s", errors.ErrInvalidConfig, key, v))
 				},
 			},
 			"password": {
@@ -111,7 +112,7 @@ func ResourceJamfProAccounts() *schema.Resource {
 							return
 						}
 					}
-					return warns, append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validPrivileges, v))
+					return warns, append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validPrivileges, v))
 				},
 			},
 			"site_id": sharedschemas.GetSharedSchemaSite(),

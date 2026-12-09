@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // DownloadFile downloads a file from a URL and saves it to a temporary directory with security validation.
@@ -38,14 +40,14 @@ import (
 func DownloadFile(url string) (string, error) {
 	tmpFile, err := os.CreateTemp("", "downloaded-*")
 	if err != nil {
-		return "", fmt.Errorf("failed to create temporary file: %v", err)
+		return "", fmt.Errorf("failed to create temporary file: %w", err)
 	}
 	defer tmpFile.Close()
 
 	client := &http.Client{
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
-				return fmt.Errorf("too many redirects when attempting to download file from %s", url)
+				return fmt.Errorf("%w: too many redirects when attempting to download file from %s", errors.ErrUnexpectedResponse, url)
 			}
 			return nil
 		},
@@ -53,13 +55,13 @@ func DownloadFile(url string) (string, error) {
 
 	resp, err := client.Get(url)
 	if err != nil {
-		return "", fmt.Errorf("failed to download file from %s: %v", url, err)
+		return "", fmt.Errorf("failed to download file from %s: %w", url, err)
 	}
 	defer resp.Body.Close()
 
 	_, err = io.Copy(tmpFile, resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("failed to write to temporary file: %v", err)
+		return "", fmt.Errorf("failed to write to temporary file: %w", err)
 	}
 
 	var finalFileName string
@@ -88,12 +90,12 @@ func DownloadFile(url string) (string, error) {
 	finalPath := filepath.Join(os.TempDir(), finalFileName)
 
 	if !strings.HasPrefix(filepath.Clean(finalPath), os.TempDir()) {
-		return "", fmt.Errorf("security error: final path '%s' would be outside temporary directory", finalPath)
+		return "", fmt.Errorf("%w: security error: final path '%s' would be outside temporary directory", errors.ErrUnexpectedResponse, finalPath)
 	}
 
 	err = os.Rename(tmpFile.Name(), finalPath)
 	if err != nil {
-		return "", fmt.Errorf("failed to rename temporary file to final destination: %v", err)
+		return "", fmt.Errorf("failed to rename temporary file to final destination: %w", err)
 	}
 
 	log.Printf("[INFO] File downloaded to: %s", finalPath)
@@ -105,7 +107,7 @@ func sanitizeFileName(name string) (string, error) {
 	name = filepath.Base(name)
 
 	if strings.Contains(name, "..") {
-		return "", fmt.Errorf("invalid filename: contains parent directory reference")
+		return "", fmt.Errorf("%w: invalid filename: contains parent directory reference", errors.ErrUnexpectedResponse)
 	}
 
 	unescaped, unescapeErr := url.PathUnescape(name)
@@ -115,7 +117,7 @@ func sanitizeFileName(name string) (string, error) {
 
 	cleaned := strings.TrimSpace(unescaped)
 	if cleaned == "" || cleaned == "." {
-		return "", fmt.Errorf("invalid filename: empty or invalid after cleaning")
+		return "", fmt.Errorf("%w: invalid filename: empty or invalid after cleaning", errors.ErrUnexpectedResponse)
 	}
 
 	return cleaned, nil

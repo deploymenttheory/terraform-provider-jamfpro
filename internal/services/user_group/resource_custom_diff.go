@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 var errConflictingMembershipManagement = errors.New(
@@ -48,15 +50,15 @@ func validateIsSmartAttribute(_ context.Context, diff *schema.ResourceDiff, _ an
 	criteriaBlockExists := len(diff.Get("criteria").([]any)) > 0
 
 	if isSmart.(bool) && usersBlockExists {
-		return fmt.Errorf("in 'jamfpro_user_group.%s': 'users' block is not allowed when 'is_smart' is set to true", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_user_group.%s': 'users' block is not allowed when 'is_smart' is set to true", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	if !isSmart.(bool) && criteriaBlockExists {
-		return fmt.Errorf("in 'jamfpro_user_group.%s': 'criteria' block is not allowed when 'is_smart' is set to false", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_user_group.%s': 'criteria' block is not allowed when 'is_smart' is set to false", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	if isSmart.(bool) && !criteriaBlockExists {
-		return fmt.Errorf("in 'jamfpro_user_group.%s': 'criteria' block is required when 'is_smart' is set to true", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_user_group.%s': 'criteria' block is required when 'is_smart' is set to true", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	if !assignedUserIDsConfigured && (diff.HasChange("user_additions") || diff.HasChange("user_deletions")) {
@@ -78,7 +80,7 @@ func validateCriteriaPrioritySequence(_ context.Context, diff *schema.ResourceDi
 			criteriaMap := criteria.(map[string]any)
 
 			if actualPriority, ok := criteriaMap["priority"].(int); !ok || actualPriority != expectedPriority {
-				return fmt.Errorf("in 'jamfpro_user_group.%s': 'priority' value in 'criteria' block must be sequential starting from 0, found priority '%d' at position '%d'", resourceName, actualPriority, expectedPriority)
+				return fmt.Errorf("%w: in 'jamfpro_user_group.%s': 'priority' value in 'criteria' block must be sequential starting from 0, found priority '%d' at position '%d'", commonerrors.ErrInvalidConfig, resourceName, actualPriority, expectedPriority)
 			}
 		}
 	}

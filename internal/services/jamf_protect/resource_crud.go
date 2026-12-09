@@ -18,7 +18,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Protect integration: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Protect integration: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -30,7 +30,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Protect integration: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Protect integration: %w", err))
 	}
 
 	d.SetId("jamfpro_jamf_protect_singleton")
@@ -79,7 +79,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Protect settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Protect settings: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -91,7 +91,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Protect settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Protect settings: %w", err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)
@@ -111,7 +111,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to delete Jamf Protect integration: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to delete Jamf Protect integration: %w", err))
 	}
 
 	d.SetId("")

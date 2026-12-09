@@ -10,6 +10,7 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/constructors"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	helpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/plist"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -98,19 +99,19 @@ func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode
 		var err error
 		existingProfile, err = client.GetMacOSConfigurationProfileByID(resourceID)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get existing configuration profile by ID for update operation: %v", err)
+			return nil, fmt.Errorf("failed to get existing configuration profile by ID for update operation: %w", err)
 		}
 
 		// Decode existing payload from Jamf Pro which has the jamf pro post processed uuid's etc
 		existingPayload := existingProfile.General.Payloads
 		if err := plist.NewDecoder(strings.NewReader(existingPayload)).Decode(&existingPlist); err != nil {
-			return nil, fmt.Errorf("failed to decode existing plist payload stored in jamf pro for update operation: %v", err)
+			return nil, fmt.Errorf("failed to decode existing plist payload stored in jamf pro for update operation: %w", err)
 		}
 
 		// Decode payloads field from Terraform state ready for injection
 		newPayload := d.Get("payloads").(string)
 		if err := plist.NewDecoder(strings.NewReader(newPayload)).Decode(&newPlist); err != nil {
-			return nil, fmt.Errorf("failed to decode new plist payload from terraform state for update operation: %v", err)
+			return nil, fmt.Errorf("failed to decode new plist payload from terraform state for update operation: %w", err)
 		}
 
 		// Jamf Pro modifies only the top-level PayloadUUID and PayloadIdentifier upon profile creation.
@@ -130,14 +131,14 @@ func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode
 		helpers.ValidatePayloadUUIDsMatch(existingPlist, newPlist, "Payload", &mismatches)
 
 		if len(mismatches) > 0 {
-			return nil, fmt.Errorf("configuration profile UUID mismatch found:\n%s", strings.Join(mismatches, "\n"))
+			return nil, fmt.Errorf("%w: configuration profile UUID mismatch found:\n%s", errors.ErrInvalidConfig, strings.Join(mismatches, "\n"))
 		}
 
 		// Encode the plist with injections
 
 		encoder := plist.NewEncoder(&buf)
 		if err := encoder.Encode(newPlist); err != nil {
-			return nil, fmt.Errorf("failed to encode plist payload with injected PayloadUUID and PayloadIdentifier: %v", err)
+			return nil, fmt.Errorf("failed to encode plist payload with injected PayloadUUID and PayloadIdentifier: %w", err)
 		}
 
 		// Since we're embedding a Plist (which is XML) inside another XML document (the request),
@@ -155,7 +156,7 @@ func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro macOS Configuration Profile '%s' to XML: %v", resource.General.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro macOS Configuration Profile '%s' to XML: %w", resource.General.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro macOS Configuration Profile XML:\n%s\n", resourceXML)

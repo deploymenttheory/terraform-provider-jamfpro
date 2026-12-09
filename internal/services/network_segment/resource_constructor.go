@@ -29,7 +29,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceNetworkSegment, error) 
 	// Serialize and pretty-print the Network Segment object as XML for logging
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Network Segment '%s' to XML: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Network Segment '%s' to XML: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Network Segment XML:\n%s\n", string(resourceXML))

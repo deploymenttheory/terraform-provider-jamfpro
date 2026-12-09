@@ -10,6 +10,8 @@ import (
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // updateState updates the Terraform state with the latest enrollment settings from the Jamf Pro API
@@ -295,7 +297,7 @@ func updateState(d *schema.ResourceData, enrollment *jamfpro.ResourceEnrollment,
 // handleDirectoryServiceGroupEnrollmentSettings flattens a directory service group enrollment setting struct into a map for Terraform state.
 func handleDirectoryServiceGroupEnrollmentSettings(group *jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup) (map[string]any, error) {
 	if group == nil {
-		return nil, fmt.Errorf("cannot flatten nil access group")
+		return nil, fmt.Errorf("%w: cannot flatten nil access group", errors.ErrInternal)
 	}
 
 	flatGroup := map[string]any{
@@ -316,7 +318,7 @@ func handleDirectoryServiceGroupEnrollmentSettings(group *jamfpro.ResourceAccoun
 // handleEnrollmentMessage flattens an enrollment language message struct into a map for Terraform state.
 func handleEnrollmentMessage(message *jamfpro.ResourceEnrollmentLanguage) (map[string]any, error) {
 	if message == nil {
-		return nil, fmt.Errorf("cannot flatten nil enrollment message")
+		return nil, fmt.Errorf("%w: cannot flatten nil enrollment message", errors.ErrInternal)
 	}
 
 	flatMsg := map[string]any{

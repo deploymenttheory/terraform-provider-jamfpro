@@ -8,6 +8,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // constructJamfProApiIntegration constructs a ResourceApiIntegration object from the provided schema data and serializes it to JSON.
@@ -24,7 +26,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceApiIntegration, error) 
 		for i, scope := range scopesList {
 			scopeStr, ok := scope.(string)
 			if !ok {
-				return nil, fmt.Errorf("failed to assert authorization scope to string")
+				return nil, fmt.Errorf("%w: failed to assert authorization scope to string", errors.ErrInternal)
 			}
 			authorizationScopes[i] = scopeStr
 		}
@@ -33,7 +35,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceApiIntegration, error) 
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Api Integration '%s' to JSON: %v", resource.DisplayName, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Api Integration '%s' to JSON: %w", resource.DisplayName, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Api Integration JSON:\n%s\n", string(resourceJSON))

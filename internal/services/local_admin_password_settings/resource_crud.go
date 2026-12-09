@@ -17,7 +17,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := constructLocalAdminPasswordSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Local Admin Password Settings for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Local Admin Password Settings for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -29,7 +29,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Local Admin Password Settings configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Local Admin Password Settings configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_local_admin_password_settings_singleton")
@@ -68,7 +68,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	localAdminPasswordSettingsConfig, err := constructLocalAdminPasswordSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Local Admin Password Settings for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Local Admin Password Settings for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -80,7 +80,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Local Admin Password Settings configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Local Admin Password Settings configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_local_admin_password_settings_singleton")

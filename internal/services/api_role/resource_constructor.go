@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/jamf_privileges"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -24,7 +25,7 @@ func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, erro
 		privileges := make([]string, len(privilegesInterface))
 		for i, priv := range privilegesInterface {
 			if privileges[i], ok = priv.(string); !ok {
-				return nil, fmt.Errorf("failed to assert api role privilege to string")
+				return nil, fmt.Errorf("%w: failed to assert api role privilege to string", errors.ErrInternal)
 			}
 		}
 
@@ -37,7 +38,7 @@ func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, erro
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Api Role '%s' to JSON: %v", resource.DisplayName, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Api Role '%s' to JSON: %w", resource.DisplayName, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Api Role JSON:\n%s\n", string(resourceJSON))
@@ -49,12 +50,12 @@ func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, erro
 func validateApiRolePrivileges(client *jamfpro.Client, privileges []string) error {
 	versionInfo, err := client.GetJamfProVersion()
 	if err != nil {
-		return fmt.Errorf("failed to fetch Jamf Pro version: %v", err)
+		return fmt.Errorf("failed to fetch Jamf Pro version: %w", err)
 	}
 
 	privilegesList, err := client.GetJamfAPIPrivileges()
 	if err != nil {
-		return fmt.Errorf("failed to fetch API privileges for validation: %v", err)
+		return fmt.Errorf("failed to fetch API privileges for validation: %w", err)
 	}
 
 	// Create a map of valid privileges for O(1) lookup
@@ -89,7 +90,7 @@ func validateApiRolePrivileges(client *jamfpro.Client, privileges []string) erro
 				}
 			}
 		}
-		return fmt.Errorf("%s", msg.String())
+		return fmt.Errorf("%w: %s", errors.ErrInvalidConfig, msg.String())
 	}
 
 	return nil

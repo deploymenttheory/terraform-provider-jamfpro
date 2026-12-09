@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // resourceJamfProFileShareDistributionPoints defines the schema and CRUD operations for managing Jamf Pro Distribution Point in Terraform.
@@ -72,7 +74,7 @@ func ResourceJamfProFileShareDistributionPoints() *schema.Resource {
 						"AFP": true,
 					}
 					if _, valid := validTypes[v]; !valid {
-						errs = append(errs, fmt.Errorf("%q must be one of 'SMB', or 'AFP', got: %s", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must be one of 'SMB', or 'AFP', got: %s", errors.ErrInvalidConfig, key, v))
 					}
 					return warns, errs
 				},

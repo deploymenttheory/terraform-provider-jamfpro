@@ -25,7 +25,7 @@ func constructClientCheckInSettings(d *schema.ResourceData) (*jamfpro.ResourceCl
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Computer Checkin to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Computer Checkin to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Computer Checkin JSON:\n%s\n", string(resourceJSON))

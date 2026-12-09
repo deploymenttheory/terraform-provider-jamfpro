@@ -64,7 +64,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceUserGroup, error) {
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro User Group  '%s' to XML: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro User Group  '%s' to XML: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro User Group  XML:\n%s\n", string(resourceXML))

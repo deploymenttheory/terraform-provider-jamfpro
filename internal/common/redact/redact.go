@@ -7,6 +7,8 @@ import (
 	"log"
 	"reflect"
 	"strings"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // navigateToField recursively navigates through nested struct fields using dot notation
@@ -70,7 +72,7 @@ func redactField(field reflect.Value, fieldPath string) {
 func SerializeAndRedactXML(resource any, redactFields []string) (string, error) {
 	v := reflect.ValueOf(resource)
 	if v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.Struct {
-		return "", fmt.Errorf("resource must be a pointer to a struct")
+		return "", fmt.Errorf("%w: resource must be a pointer to a struct", errors.ErrInternal)
 	}
 
 	resourceCopy := reflect.New(v.Elem().Type()).Elem()
@@ -86,7 +88,7 @@ func SerializeAndRedactXML(resource any, redactFields []string) (string, error) 
 	}
 
 	if marshaledXML, err := xml.MarshalIndent(resourceCopy.Interface(), "", "  "); err != nil {
-		return "", fmt.Errorf("failed to marshal %s to XML: %v", v.Elem().Type(), err)
+		return "", fmt.Errorf("failed to marshal %s to XML: %w", v.Elem().Type(), err)
 	} else {
 		return string(marshaledXML), nil
 	}
@@ -97,7 +99,7 @@ func SerializeAndRedactXML(resource any, redactFields []string) (string, error) 
 func SerializeAndRedactJSON(resource any, redactFields []string) (string, error) {
 	v := reflect.ValueOf(resource)
 	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-		return "", fmt.Errorf("resource must be a pointer to a struct")
+		return "", fmt.Errorf("%w: resource must be a pointer to a struct", errors.ErrInternal)
 	}
 
 	resourceCopy := reflect.New(v.Elem().Type()).Elem()
@@ -114,7 +116,7 @@ func SerializeAndRedactJSON(resource any, redactFields []string) (string, error)
 
 	marshaledJSON, err := json.MarshalIndent(resourceCopy.Interface(), "", "  ")
 	if err != nil {
-		return "", fmt.Errorf("failed to marshal %s to JSON: %v", v.Elem().Type(), err)
+		return "", fmt.Errorf("failed to marshal %s to JSON: %w", v.Elem().Type(), err)
 	}
 
 	return string(marshaledJSON), nil

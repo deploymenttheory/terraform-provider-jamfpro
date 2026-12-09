@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -134,7 +135,7 @@ func resourcePolicy() *schema.Resource {
 					if vInt == -1 || (vInt > 0 && vInt <= 10) {
 						return
 					}
-					errs = append(errs, fmt.Errorf("%q must be -1 if not being set or between 1 and 10 if it is being set, got: %d", key, val))
+					errs = append(errs, fmt.Errorf("%w: %q must be -1 if not being set or between 1 and 10 if it is being set, got: %d", errors.ErrInvalidConfig, key, val))
 					return warns, errs
 				},
 			},

@@ -82,7 +82,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceCloudLdap, error) {
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Cloud LDAP '%s' to JSON: %v", resource.CloudIdPCommon.DisplayName, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Cloud LDAP '%s' to JSON: %w", resource.CloudIdPCommon.DisplayName, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Cloud LDAP JSON:\n%s\n", string(resourceJSON))

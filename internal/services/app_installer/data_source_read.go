@@ -18,7 +18,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	name := d.Get("name").(string)
 
 	if resourceID == "" && name == "" {
-		return diag.FromErr(fmt.Errorf("either id or name must be provided"))
+		return diag.Errorf("either id or name must be provided")
 	}
 
 	var appInstaller *jamfpro.ResourceJamfAppCatalogDeployment
@@ -28,13 +28,13 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		// Get deployment directly by ID
 		appInstaller, err = client.GetJamfAppCatalogAppInstallerByID(resourceID)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to fetch Jamf Pro App Installer Deployment by ID %s: %v", resourceID, err))
+			return diag.FromErr(fmt.Errorf("failed to fetch Jamf Pro App Installer Deployment by ID %s: %w", resourceID, err))
 		}
 	} else {
 		// Get deployment by name
 		appInstaller, err = client.GetJamfAppCatalogAppInstallerByName(name)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to fetch Jamf Pro App Installer Deployment by name %s: %v", name, err))
+			return diag.FromErr(fmt.Errorf("failed to fetch Jamf Pro App Installer Deployment by name %s: %w", name, err))
 		}
 	}
 

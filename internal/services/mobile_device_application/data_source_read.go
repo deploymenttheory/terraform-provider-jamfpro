@@ -27,7 +27,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	name := d.Get("name").(string)
 
 	if resourceID == "" && name == "" {
-		return diag.FromErr(fmt.Errorf("either 'id' or 'name' must be provided"))
+		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
 	var resource *jamfpro.ResourceMobileDeviceApplication
@@ -59,7 +59,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf("the Jamf Pro Mobile Device Application was not found"))
+		return diag.Errorf("the Jamf Pro Mobile Device Application was not found")
 	}
 
 	d.SetId(fmt.Sprintf("%d", resource.General.ID))

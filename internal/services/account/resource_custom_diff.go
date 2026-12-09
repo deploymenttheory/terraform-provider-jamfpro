@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // customDiffAccounts is the top-level custom diff function.
@@ -43,11 +45,11 @@ func validateAccessLevelSiteRequirement(_ context.Context, d *schema.ResourceDif
 	site := d.Get("site_id").(int)
 
 	if site > 0 && accessLevel != "Site Access" {
-		return fmt.Errorf("cannot have site set without site access")
+		return fmt.Errorf("%w: cannot have site set without site access", errors.ErrInvalidConfig)
 	}
 
 	if site == -1 && accessLevel == "Site Access" {
-		return fmt.Errorf("cannot have site access without site set")
+		return fmt.Errorf("%w: cannot have site access without site set", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -61,11 +63,11 @@ func validatePrivilegesForSiteAccess(_ context.Context, d *schema.ResourceDiff, 
 	}
 
 	if jssSettingsPrivileges, ok := d.GetOk("jss_settings_privileges"); ok && len(jssSettingsPrivileges.([]any)) > 0 {
-		return fmt.Errorf("when 'access_level' is 'Site Access', 'jss_settings_privileges' are not allowed")
+		return fmt.Errorf("%w: when 'access_level' is 'Site Access', 'jss_settings_privileges' are not allowed", errors.ErrInvalidConfig)
 	}
 
 	if casperAdminPrivileges, ok := d.GetOk("casper_admin_privileges"); ok && len(casperAdminPrivileges.([]any)) > 0 {
-		return fmt.Errorf("when 'access_level' is 'Site Access', 'casper_admin_privileges' are not allowed")
+		return fmt.Errorf("%w: when 'access_level' is 'Site Access', 'casper_admin_privileges' are not allowed", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -77,7 +79,7 @@ func validateGroupAccessPrivilegeSetRequirement(_ context.Context, d *schema.Res
 	privilegeSet := d.Get("privilege_set").(string)
 
 	if accessLevel == "Group Access" && privilegeSet != "Custom" {
-		return fmt.Errorf("when 'access_level' is 'Group Access', 'privilege_set' must be 'Custom'")
+		return fmt.Errorf("%w: when 'access_level' is 'Group Access', 'privilege_set' must be 'Custom'", errors.ErrInvalidConfig)
 	}
 
 	return nil
@@ -99,7 +101,7 @@ func validateCasperAdminUsePrivileges(_ context.Context, d *schema.ResourceDiff,
 
 			jssObjectsPrivilegesSet, ok := d.GetOk("jss_objects_privileges")
 			if !ok {
-				return fmt.Errorf("when 'Use Casper Admin' is selected, the following JSS Object Privileges are required: %v", requiredReadPrivileges)
+				return fmt.Errorf("%w: when 'Use Casper Admin' is selected, the following JSS Object Privileges are required: %v", errors.ErrInvalidConfig, requiredReadPrivileges)
 			}
 
 			jssPrivilegesSet := make(map[string]bool)
@@ -109,7 +111,7 @@ func validateCasperAdminUsePrivileges(_ context.Context, d *schema.ResourceDiff,
 
 			for _, requiredPriv := range requiredReadPrivileges {
 				if !jssPrivilegesSet[requiredPriv] {
-					return fmt.Errorf("missing required privilege '%s' in 'jss_objects_privileges' when 'Use Casper Admin' is selected in 'casper_admin_privileges'", requiredPriv)
+					return fmt.Errorf("%w: missing required privilege '%s' in 'jss_objects_privileges' when 'Use Casper Admin' is selected in 'casper_admin_privileges'", errors.ErrInvalidConfig, requiredPriv)
 				}
 			}
 		}
@@ -134,7 +136,7 @@ func validateCasperAdminSavePrivileges(_ context.Context, d *schema.ResourceDiff
 
 			jssObjectsPrivilegesSet, ok := d.GetOk("jss_objects_privileges")
 			if !ok {
-				return fmt.Errorf("when 'Save With Casper Admin' is selected, the following JSS Object Privileges are required: %v", requiredCrudPrivileges)
+				return fmt.Errorf("%w: when 'Save With Casper Admin' is selected, the following JSS Object Privileges are required: %v", errors.ErrInvalidConfig, requiredCrudPrivileges)
 			}
 
 			jssPrivilegesSet := make(map[string]bool)
@@ -144,7 +146,7 @@ func validateCasperAdminSavePrivileges(_ context.Context, d *schema.ResourceDiff
 
 			for _, requiredPriv := range requiredCrudPrivileges {
 				if !jssPrivilegesSet[requiredPriv] {
-					return fmt.Errorf("missing required privilege '%s' in 'jss_objects_privileges' when 'Save With Casper Admin' is selected in 'casper_admin_privileges'", requiredPriv)
+					return fmt.Errorf("%w: missing required privilege '%s' in 'jss_objects_privileges' when 'Save With Casper Admin' is selected in 'casper_admin_privileges'", errors.ErrInvalidConfig, requiredPriv)
 				}
 			}
 		}
@@ -177,10 +179,10 @@ func validateReverseDependencyChecks(_ context.Context, d *schema.ResourceDiff, 
 			if ok {
 				casperAdminPrivilegesSet := casperAdminPrivileges.(*schema.Set)
 				if !casperAdminPrivilegesSet.Contains("Use Casper Admin") {
-					return fmt.Errorf("when the following JSS Object Privileges are set %v, 'Use Casper Admin' must be included in 'casper_admin_privileges'", readPrivileges)
+					return fmt.Errorf("%w: when the following JSS Object Privileges are set %v, 'Use Casper Admin' must be included in 'casper_admin_privileges'", errors.ErrInvalidConfig, readPrivileges)
 				}
 			} else {
-				return fmt.Errorf("when the following JSS Object Privileges are set %v, 'Use Casper Admin' must be included in 'casper_admin_privileges'", readPrivileges)
+				return fmt.Errorf("%w: when the following JSS Object Privileges are set %v, 'Use Casper Admin' must be included in 'casper_admin_privileges'", errors.ErrInvalidConfig, readPrivileges)
 			}
 		}
 
@@ -205,10 +207,10 @@ func validateReverseDependencyChecks(_ context.Context, d *schema.ResourceDiff, 
 			if ok {
 				casperAdminPrivilegesSet := casperAdminPrivileges.(*schema.Set)
 				if !casperAdminPrivilegesSet.Contains("Save With Casper Admin") {
-					return fmt.Errorf("when the following JSS Object Privileges are set %v, 'Save With Casper Admin' must be included in 'casper_admin_privileges'", crudPrivileges)
+					return fmt.Errorf("%w: when the following JSS Object Privileges are set %v, 'Save With Casper Admin' must be included in 'casper_admin_privileges'", errors.ErrInvalidConfig, crudPrivileges)
 				}
 			} else {
-				return fmt.Errorf("when the following JSS Object Privileges are set %v, 'Save With Casper Admin' must be included in 'casper_admin_privileges'", crudPrivileges)
+				return fmt.Errorf("%w: when the following JSS Object Privileges are set %v, 'Save With Casper Admin' must be included in 'casper_admin_privileges'", errors.ErrInvalidConfig, crudPrivileges)
 			}
 		}
 	}

@@ -22,7 +22,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	// Validate that at least one identifier is provided
 	if resourceID == "" && displayName == "" {
-		return diag.FromErr(fmt.Errorf("either 'id' or 'display_name' must be provided"))
+		return diag.Errorf("either 'id' or 'display_name' must be provided")
 	}
 
 	var resource *jamfpro.ResourceAPIRole
@@ -50,12 +50,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 			lookupMethod = "display name"
 			lookupValue = displayName
 		}
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro API Role with %s '%s' after retries: %v", lookupMethod, lookupValue, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro API Role with %s '%s' after retries: %w", lookupMethod, lookupValue, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf("jamf Pro API Role not found"))
+		return diag.Errorf("jamf Pro API Role not found")
 	}
 
 	d.SetId(resource.ID)

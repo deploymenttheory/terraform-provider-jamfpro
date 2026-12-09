@@ -19,7 +19,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	name := d.Get("package_name").(string)
 
 	if resourceID == "" && name == "" {
-		return diag.FromErr(fmt.Errorf("either 'id' or 'package_name' must be provided"))
+		return diag.Errorf("either 'id' or 'package_name' must be provided")
 	}
 
 	var resource *jamfpro.ResourcePackage
@@ -56,12 +56,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 			})
 		}
 
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Package with %s '%s' after retries: %v", lookupMethod, lookupValue, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Package with %s '%s' after retries: %w", lookupMethod, lookupValue, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf(" the Jamf Pro Package cannot be found"))
+		return diag.Errorf(" the Jamf Pro Package cannot be found")
 	}
 
 	d.SetId(resource.ID)

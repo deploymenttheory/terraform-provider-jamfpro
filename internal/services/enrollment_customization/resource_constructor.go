@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/images"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -19,24 +20,24 @@ import (
 func constructImageUpload(d *schema.ResourceData) (string, error) {
 	imagePath := d.Get("enrollment_customization_image_source").(string)
 	if imagePath == "" {
-		return "", fmt.Errorf("enrollment_customization_image_source cannot be empty when specified")
+		return "", fmt.Errorf("%w: enrollment_customization_image_source cannot be empty when specified", errors.ErrInvalidConfig)
 	}
 
 	ext := strings.ToLower(filepath.Ext(imagePath))
 	if ext != ".png" && ext != ".gif" {
-		return "", fmt.Errorf("image file must be PNG or GIF format, got: %s", ext)
+		return "", fmt.Errorf("%w: image file must be PNG or GIF format, got: %s", errors.ErrInvalidConfig, ext)
 	}
 
 	file, err := os.Open(imagePath)
 	if err != nil {
-		return "", fmt.Errorf("failed to open image file: %v", err)
+		return "", fmt.Errorf("failed to open image file: %w", err)
 	}
 	defer file.Close()
 
 	// Decode the image to determine its format and size
 	img, format, err := image.Decode(file)
 	if err != nil {
-		return "", fmt.Errorf("failed to decode image: %v", err)
+		return "", fmt.Errorf("failed to decode image: %w", err)
 	}
 
 	// Get original dimensions
@@ -56,7 +57,7 @@ func constructImageUpload(d *schema.ResourceData) (string, error) {
 func constructBaseResource(d *schema.ResourceData) (*jamfpro.ResourceEnrollmentCustomization, error) {
 	brandingSettingsList := d.Get("branding_settings").([]any)
 	if len(brandingSettingsList) == 0 {
-		return nil, fmt.Errorf("branding_settings is required")
+		return nil, fmt.Errorf("%w: branding_settings is required", errors.ErrInvalidConfig)
 	}
 	brandingSettingsData := brandingSettingsList[0].(map[string]any)
 

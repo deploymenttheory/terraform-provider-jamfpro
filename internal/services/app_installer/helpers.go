@@ -7,6 +7,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // checkJamfAppCatalogAppInstallerTermsAndConditions checks and accepts the terms and conditions for
@@ -15,7 +17,7 @@ import (
 func checkJamfAppCatalogAppInstallerTermsAndConditions(ctx context.Context, client *jamfpro.Client) error {
 	status, err := client.GetJamfAppCatalogAppInstallerTermsAndConditionsStatus()
 	if err != nil {
-		return fmt.Errorf("failed to fetch Jamf Pro App Installer terms and conditions status: %v", err)
+		return fmt.Errorf("failed to fetch Jamf Pro App Installer terms and conditions status: %w", err)
 	}
 	fmt.Printf("Fetched Terms and Conditions Status: %+v\n", status)
 
@@ -26,7 +28,7 @@ func checkJamfAppCatalogAppInstallerTermsAndConditions(ctx context.Context, clie
 
 	_, err = client.AcceptJamfAppCatalogAppInstallerTermsAndConditions()
 	if err != nil {
-		return fmt.Errorf("failed to accept Jamf Pro App Installer terms and conditions: %v", err)
+		return fmt.Errorf("failed to accept Jamf Pro App Installer terms and conditions: %w", err)
 	}
 
 	const maxRetries = 5
@@ -35,14 +37,14 @@ func checkJamfAppCatalogAppInstallerTermsAndConditions(ctx context.Context, clie
 	return retry.RetryContext(ctx, time.Duration(maxRetries)*retryInterval, func() *retry.RetryError {
 		status, err := client.GetJamfAppCatalogAppInstallerTermsAndConditionsStatus()
 		if err != nil {
-			return retry.RetryableError(fmt.Errorf("failed to fetch Jamf Pro App Installer terms and conditions status: %v", err))
+			return retry.RetryableError(fmt.Errorf("failed to fetch Jamf Pro App Installer terms and conditions status: %w", err))
 		}
 		fmt.Printf("Retry Fetched Terms and Conditions Status: %+v\n", status)
 
 		if !status.Accepted {
 			time.Sleep(retryInterval)
 			retryInterval *= 2
-			return retry.RetryableError(fmt.Errorf("terms and conditions are not yet accepted"))
+			return retry.RetryableError(fmt.Errorf("%w: terms and conditions are not yet accepted", errors.ErrNotReady))
 		}
 
 		return nil

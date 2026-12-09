@@ -11,6 +11,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // Read fetches the Jamf Cloud IP address list and applies any configured filters to the results.
@@ -86,7 +88,7 @@ func getJamfCloudIPList(ctx context.Context) (*ResponseJamfCloudIPAddressList, e
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+		return nil, fmt.Errorf("%w: unexpected status code: %d", errors.ErrUnexpectedResponse, resp.StatusCode)
 	}
 
 	body, err := io.ReadAll(resp.Body)

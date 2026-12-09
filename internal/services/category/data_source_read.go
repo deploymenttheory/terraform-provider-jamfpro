@@ -17,7 +17,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	name := d.Get("name").(string)
 
 	if resourceID == "" && name == "" {
-		return diag.FromErr(fmt.Errorf("either 'id' or 'name' must be provided"))
+		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
 	var resource *jamfpro.ResourceCategory
@@ -43,12 +43,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 			lookupMethod = "name"
 			lookupValue = name
 		}
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Category with %s '%s' after retries: %v", lookupMethod, lookupValue, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Category with %s '%s' after retries: %w", lookupMethod, lookupValue, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf("the Jamf Pro Category was not found"))
+		return diag.Errorf("the Jamf Pro Category was not found")
 	}
 
 	d.SetId(resource.Id)

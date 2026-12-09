@@ -77,7 +77,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	name := d.Get("profile_name").(string)
 
 	if id != 0 && name != "" {
-		return diag.FromErr(fmt.Errorf("please provide either 'profile_id' or 'profile_name', not both"))
+		return diag.Errorf("please provide either 'profile_id' or 'profile_name', not both")
 	}
 
 	var getFunc func() (*jamfpro.ResourceJamfConnectConfigProfile, error)
@@ -95,7 +95,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		}
 		identifier = name
 	default:
-		return diag.FromErr(fmt.Errorf("either 'profile_id' or 'profile_name' must be provided"))
+		return diag.Errorf("either 'profile_id' or 'profile_name' must be provided")
 	}
 
 	var resource *jamfpro.ResourceJamfConnectConfigProfile
@@ -109,12 +109,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Connect profile with identifier '%s' after retries: %v", identifier, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Connect profile with identifier '%s' after retries: %w", identifier, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf("the Jamf Connect profile not found using identifier '%s'", identifier))
+		return diag.Errorf("the Jamf Connect profile not found using identifier '%s'", identifier)
 	}
 
 	d.SetId(strconv.Itoa(resource.ProfileID))

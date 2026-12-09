@@ -51,7 +51,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceAdvancedMobileDeviceSea
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Advanced Mobile Searches '%s' to JSON: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Advanced Mobile Searches '%s' to JSON: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Advanced Mobile Searches JSON:\n%s\n", string(resourceJSON))

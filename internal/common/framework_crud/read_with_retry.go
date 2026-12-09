@@ -7,6 +7,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // ReadWithRetry executes a read operation with retry logic within the context timeout
@@ -48,12 +50,12 @@ func ReadWithRetry(
 
 	deadline, hasDeadline := ctx.Deadline()
 	if !hasDeadline {
-		return fmt.Errorf("context must have a deadline for retry operations")
+		return fmt.Errorf("%w: context must have a deadline for retry operations", errors.ErrInternal)
 	}
 
 	timeRemaining := time.Until(deadline) - time.Second
 	if timeRemaining <= 0 {
-		return fmt.Errorf("insufficient time remaining in context for retry operation")
+		return fmt.Errorf("%w: insufficient time remaining in context for retry operation", errors.ErrNotReady)
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("Will attempt up to %d retries with exponential backoff", opts.MaxRetries), map[string]any{
@@ -103,7 +105,7 @@ func ReadWithRetry(
 		}
 
 		lastErr = fmt.Errorf(
-			"error reading resource state after %s method on attempt %d: %s",
+			"%w: error reading resource state after %s method on attempt %d: %s", errors.ErrNotReady,
 			opts.Operation,
 			attempt+1,
 			readResp.Diagnostics.Errors(),
@@ -153,5 +155,5 @@ func ReadWithRetry(
 		return fmt.Errorf("failed to read resource state for %s after %d attempts: %w", resourceType, opts.MaxRetries+1, lastErr)
 	}
 
-	return fmt.Errorf("failed to read resource state for %s after %d attempts", resourceType, opts.MaxRetries+1)
+	return fmt.Errorf("%w: failed to read resource state for %s after %d attempts", errors.ErrNotReady, resourceType, opts.MaxRetries+1)
 }

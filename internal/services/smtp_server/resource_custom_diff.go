@@ -8,6 +8,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 func customDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
@@ -84,7 +86,7 @@ func customDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
 	}
 
 	if len(errorMessages) > 0 {
-		return fmt.Errorf("validation failed: %s", strings.Join(errorMessages, "; "))
+		return fmt.Errorf("%w: validation failed: %s", errors.ErrInvalidConfig, strings.Join(errorMessages, "; "))
 	}
 
 	return nil
@@ -103,7 +105,7 @@ func validateClientID() schema.SchemaValidateDiagFunc {
 	return validation.ToDiagFunc(func(i interface{}, k string) ([]string, []error) {
 		v, ok := i.(string)
 		if !ok {
-			return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+			return nil, []error{fmt.Errorf("%w: expected type of %s to be string", errors.ErrInternal, k)}
 		}
 
 		// Check if it matches GUID/UUID format
@@ -118,6 +120,6 @@ func validateClientID() schema.SchemaValidateDiagFunc {
 			return nil, nil
 		}
 
-		return nil, []error{fmt.Errorf("%s must be either a valid GUID/UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx) or a Google OAuth client ID (012345678901-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com)", k)}
+		return nil, []error{fmt.Errorf("%w: %s must be either a valid GUID/UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx) or a Google OAuth client ID (012345678901-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com)", errors.ErrInvalidConfig, k)}
 	})
 }

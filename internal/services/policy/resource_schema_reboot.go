@@ -3,6 +3,7 @@ package policy
 import (
 	"fmt"
 
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -33,7 +34,7 @@ func getPolicySchemaReboot() *schema.Resource {
 							return
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validMethods, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validMethods, v))
 					return
 				},
 			},
@@ -50,7 +51,7 @@ func getPolicySchemaReboot() *schema.Resource {
 							return
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validDisks, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validDisks, v))
 					return
 				},
 			},
@@ -67,7 +68,7 @@ func getPolicySchemaReboot() *schema.Resource {
 							return
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validOptions, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validOptions, v))
 					return
 				},
 			},
@@ -84,7 +85,7 @@ func getPolicySchemaReboot() *schema.Resource {
 							return
 						}
 					}
-					errs = append(errs, fmt.Errorf("%q must be one of %v, got: %s", key, validOptions, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be one of %v, got: %s", errors.ErrInvalidConfig, key, validOptions, v))
 					return
 				},
 			},

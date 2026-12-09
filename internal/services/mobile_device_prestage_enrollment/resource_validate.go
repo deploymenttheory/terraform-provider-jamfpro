@@ -7,6 +7,8 @@ import (
 	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // validateAuthenticationPrompt checks that the 'authentication_prompt' is only set when 'require_authentication' is true.
@@ -21,11 +23,11 @@ func validateAuthenticationPrompt(_ context.Context, diff *schema.ResourceDiff, 
 	authPrompt, authPromptOk := diff.GetOk("authentication_prompt")
 
 	if requireAuth.(bool) && !authPromptOk {
-		return fmt.Errorf("in 'jamfpro_mobile_device_prestage_enrollment.%s': 'authentication_prompt' is required when 'require_authentication' is set to true", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_mobile_device_prestage_enrollment.%s': 'authentication_prompt' is required when 'require_authentication' is set to true", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	if !requireAuth.(bool) && authPromptOk && authPrompt.(string) != "" {
-		return fmt.Errorf("in 'jamfpro_mobile_device_prestage_enrollment.%s': 'authentication_prompt' is not allowed when 'require_authentication' is set to false", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_mobile_device_prestage_enrollment.%s': 'authentication_prompt' is not allowed when 'require_authentication' is set to false", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	return nil
@@ -46,7 +48,7 @@ func validateDateFormat(v any, k string) (ws []string, errors []error) {
 	match, _ := regexp.MatchString(datePattern, dateString)
 
 	if !match {
-		errors = append(errors, fmt.Errorf("%q must be in the format YYYY-MM-DD, got: %s", k, dateString))
+		errors = append(errors, fmt.Errorf("%w: %q must be in the format YYYY-MM-DD, got: %s", commonerrors.ErrInvalidConfig, k, dateString))
 	}
 
 	return

@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // Int64SequenceModel exposes a sequence of int64 values that can be validated.
@@ -49,10 +51,10 @@ func ValidateIncrementingInt64Sequence(values []int64) error {
 		expected := int64(idx)
 		if value != expected {
 			if idx == 0 {
-				return fmt.Errorf("the first value must be 0, got %d", value)
+				return fmt.Errorf("%w: the first value must be 0, got %d", errors.ErrInvalidConfig, value)
 			}
 
-			return fmt.Errorf("value at index %d has an invalid value %d, expected %d", idx, value, expected)
+			return fmt.Errorf("%w: value at index %d has an invalid value %d, expected %d", errors.ErrInvalidConfig, idx, value, expected)
 		}
 	}
 

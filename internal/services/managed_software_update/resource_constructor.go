@@ -72,7 +72,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceManagedSoftwareUpdatePl
 	// Debug logging for config specifically
 	configJSON, err := json.MarshalIndent(resource.Config, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro managed software update config to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro managed software update config to JSON: %w", err)
 	}
 	log.Printf("[DEBUG] Constructed Jamf Pro managed software update config JSON:\n%s\n", string(configJSON))
 

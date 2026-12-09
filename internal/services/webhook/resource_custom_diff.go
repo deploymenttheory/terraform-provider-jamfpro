@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // mainCustomDiffFunc orchestrates all custom diff validations.
@@ -32,10 +34,10 @@ func validateAuthenticationRequirements(_ context.Context, diff *schema.Resource
 	password, passwordOk := diff.GetOk("password")
 
 	if !usernameOk || username == "" {
-		return fmt.Errorf("in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'Basic Authentication', 'username' must be provided", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'Basic Authentication', 'username' must be provided", errors.ErrInvalidConfig, resourceName)
 	}
 	if !passwordOk || password == "" {
-		return fmt.Errorf("in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'Basic Authentication', 'password' must be provided", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'Basic Authentication', 'password' must be provided", errors.ErrInvalidConfig, resourceName)
 	}
 
 	return nil
@@ -68,7 +70,7 @@ func validateSmartGroupIDRequirement(_ context.Context, diff *schema.ResourceDif
 			}
 			smartGroupID, smartGroupIDOk := diff.GetOk("smart_group_id")
 			if !smartGroupIDOk || smartGroupID == 0 {
-				return fmt.Errorf("in 'jamfpro_webhook.%s': when 'event' is set to '%s', 'smart_group_id' must be provided and must be a valid non-zero integer", resourceName, event)
+				return fmt.Errorf("%w: in 'jamfpro_webhook.%s': when 'event' is set to '%s', 'smart_group_id' must be provided and must be a valid non-zero integer", errors.ErrInvalidConfig, resourceName, event)
 			}
 			break
 		}

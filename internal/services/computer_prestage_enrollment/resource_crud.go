@@ -20,7 +20,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d, isUpdate)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Computer Prestage Enrollment: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Computer Prestage Enrollment: %w", err))
 	}
 
 	var creationResponse *jamfpro.ResponseComputerPrestageCreate
@@ -34,7 +34,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Computer Prestage Enrollment '%s' after retries: %v", resource.DisplayName, err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Computer Prestage Enrollment '%s' after retries: %w", resource.DisplayName, err))
 	}
 
 	d.SetId(creationResponse.ID)
@@ -73,7 +73,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d, isUpdate)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro macOS Computer Prestage Enrollment for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro macOS Computer Prestage Enrollment for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -85,7 +85,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Computer Prestage Enrollment '%s' (ID: %s) after retries: %v", resource.DisplayName, resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Computer Prestage Enrollment '%s' (ID: %s) after retries: %w", resource.DisplayName, resourceID, err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)
