@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/reenrollment"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	enrollmentlock "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/enrollment_lock"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
@@ -15,7 +15,7 @@ import (
 
 // create is responsible for initializing the Jamf Pro re-enrollment settings configuration in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -25,7 +25,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	enrollmentlock.Mu.Lock()
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateReenrollmentSettings(*resource)
+		_, _, apiErr := client.JamfProAPI.Reenrollment.Update(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -44,15 +44,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro re-enrollment settings configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_reenrollment_settings_singleton")
 
-	var response *jamfpro.ResourceReenrollmentSettings
+	var response *reenrollment.ResourceReenrollmentSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetReenrollmentSettings()
+		response, _, apiErr = client.JamfProAPI.Reenrollment.Get(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -78,7 +78,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro re-enrollment settings configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	reenrollmentSettingsConfig, err := construct(d)
@@ -88,7 +88,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	enrollmentlock.Mu.Lock()
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateReenrollmentSettings(*reenrollmentSettingsConfig)
+		_, _, apiErr := client.JamfProAPI.Reenrollment.Update(ctx, reenrollmentSettingsConfig)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
