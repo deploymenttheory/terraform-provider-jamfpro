@@ -224,7 +224,7 @@ func TestConstructorSetMembershipAndOmittedConfig(t *testing.T) {
 		payload, err := construct(r.Data(state))
 		require.NoError(t, err)
 		require.NotNil(t, payload.MobileDevices)
-		require.Len(t, *payload.MobileDevices, len(input["assigned_mobile_device_ids"].([]any)))
+		require.Len(t, payload.MobileDevices, len(input["assigned_mobile_device_ids"].([]any)))
 		attributes := raw.AsValueMap()
 		attributes["assigned_mobile_device_ids"] = cty.NullVal(raw.GetAttr("assigned_mobile_device_ids").Type())
 		state.RawConfig = cty.ObjectVal(attributes)
