@@ -7,7 +7,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -15,7 +15,7 @@ import (
 )
 
 // updateState updates the Terraform state with the latest enrollment settings from the Jamf Pro API
-func updateState(d *schema.ResourceData, enrollment *jamfpro.ResourceEnrollment, messages []jamfpro.ResourceEnrollmentLanguage, accessGroups []jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup) diag.Diagnostics {
+func updateState(d *schema.ResourceData, enrollment *enrollment.ResourceEnrollment, messages []enrollment.ResourceEnrollmentLanguage, accessGroups []enrollment.ResourceAccountDrivenUserEnrollmentAccessGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 	log.Printf("[DEBUG] updateState: Starting state update from API data.")
 
@@ -295,7 +295,7 @@ func updateState(d *schema.ResourceData, enrollment *jamfpro.ResourceEnrollment,
 }
 
 // handleDirectoryServiceGroupEnrollmentSettings flattens a directory service group enrollment setting struct into a map for Terraform state.
-func handleDirectoryServiceGroupEnrollmentSettings(group *jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup) (map[string]any, error) {
+func handleDirectoryServiceGroupEnrollmentSettings(group *enrollment.ResourceAccountDrivenUserEnrollmentAccessGroup) (map[string]any, error) {
 	if group == nil {
 		return nil, fmt.Errorf("%w: cannot flatten nil access group", errors.ErrInternal)
 	}
@@ -316,7 +316,7 @@ func handleDirectoryServiceGroupEnrollmentSettings(group *jamfpro.ResourceAccoun
 }
 
 // handleEnrollmentMessage flattens an enrollment language message struct into a map for Terraform state.
-func handleEnrollmentMessage(message *jamfpro.ResourceEnrollmentLanguage) (map[string]any, error) {
+func handleEnrollmentMessage(message *enrollment.ResourceEnrollmentLanguage) (map[string]any, error) {
 	if message == nil {
 		return nil, fmt.Errorf("%w: cannot flatten nil enrollment message", errors.ErrInternal)
 	}

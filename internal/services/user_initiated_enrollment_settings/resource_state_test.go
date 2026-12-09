@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/require"
 )
@@ -26,7 +26,7 @@ func TestUpdateStatePreservesConfiguredDisabledAdministrator(t *testing.T) {
 				}},
 			})
 			prior := data.Get("user_initiated_enrollment_for_computers").(*schema.Set)
-			diags := updateState(data, &jamfpro.ResourceEnrollment{
+			diags := updateState(data, &enrollment.ResourceEnrollment{
 				MacOsEnterpriseEnrollmentEnabled: parentEnabled, LaunchSelfService: parentEnabled,
 				CreateManagementAccount: false,
 			}, nil, nil)
@@ -38,7 +38,7 @@ func TestUpdateStatePreservesConfiguredDisabledAdministrator(t *testing.T) {
 
 func TestUpdateStateDoesNotInventDisabledComputerSettings(t *testing.T) {
 	data := schema.TestResourceDataRaw(t, ResourceJamfProUserInitatedEnrollmentSettings().Schema, map[string]any{})
-	diags := updateState(data, &jamfpro.ResourceEnrollment{}, nil, nil)
+	diags := updateState(data, &enrollment.ResourceEnrollment{}, nil, nil)
 	require.False(t, diags.HasError(), "%v", diags)
 	require.Zero(t, data.Get("user_initiated_enrollment_for_computers").(*schema.Set).Len())
 }
@@ -55,7 +55,7 @@ func TestUpdateStateAdministratorEnablementRemainsAuthoritative(t *testing.T) {
 					}},
 				}},
 			})
-			diags := updateState(data, &jamfpro.ResourceEnrollment{
+			diags := updateState(data, &enrollment.ResourceEnrollment{
 				MacOsEnterpriseEnrollmentEnabled: true, CreateManagementAccount: enabled, ManagementUsername: "from-api", HideManagementAccount: true,
 			}, nil, nil)
 			require.False(t, diags.HasError(), "%v", diags)
