@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/allowed_file_extensions"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProAllowedFileExtension creates a new ResourceAllowedFileExtension instance from Terraform data and serializes it to XML.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceAllowedFileExtension, error) {
-	resource := &jamfpro.ResourceAllowedFileExtension{
+func construct(d *schema.ResourceData) (*allowed_file_extensions.RequestAllowedFileExtension, error) {
+	resource := &allowed_file_extensions.RequestAllowedFileExtension{
 		Extension: d.Get("extension").(string),
 	}
 
