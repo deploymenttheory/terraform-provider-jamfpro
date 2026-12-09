@@ -11,10 +11,10 @@ import (
 
 // dataSourceRead fetches the JCDS2 properties and files from Jamf Pro.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	files, err := client.GetJCDS2Packages()
+	files, _, err := client.JamfProAPI.Jcds.GetPackagesV1(ctx)
 	if err != nil {
 		return diag.FromErr(err)
 	}
