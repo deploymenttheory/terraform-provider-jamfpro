@@ -34,16 +34,157 @@ on:
     outputs:
       tested:
         description: 'Test projects that ran, comma-separated'
-        value: ${{ jobs.Run-Integration-Test.outputs.tested }}
+        value: ${{ jobs.plan.outputs.tested }}
       skipped:
         description: 'Targets that have no test project, comma-separated'
-        value: ${{ jobs.Run-Integration-Test.outputs.skipped }}
+        value: ${{ jobs.plan.outputs.skipped }}
+
+# One run on the sandbox at a time, for a run started by hand. When this
+# workflow is called, the calling job in pr-internal-checks.yml holds the
+# sandbox group for all of it, so the group here has to be a different one.
+concurrency:
+  group: ${{ inputs.pr && format('called-{0}', github.run_id) || 'sandbox_interfacing_testing_environment' }}
+  cancel-in-progress: false
+  queue: max
 
 env:
   TARGETS: ${{ inputs.targets }}
 
 jobs:
+  # Picks the targets and splits them into groups. It gets no sandbox secret.
+  plan:
+    name: Pick the test targets
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    outputs:
+      tested: ${{ steps.set-targets.outputs.tested }}
+      skipped: ${{ steps.set-targets.outputs.skipped }}
+      groups: ${{ steps.set-targets.outputs.groups }}
+
+    env:
+      REF_TO_CHECKOUT: ${{ inputs.sha || github.ref }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          repository: deploymenttheory/terraform-provider-jamfpro
+          ref: ${{ env.REF_TO_CHECKOUT }}
+          # actions/checkout@v7 asks for this before it checks out fork code under
+          # pull_request_target or workflow_run. Its README does not name
+          # issue_comment, which is what starts this job for a pull request; the
+          # input is kept in case the same guard applies.
+          # The fork's code runs with the sandbox secrets, so a maintainer has to
+          # read the commit first. pr-internal-checks.yml enforces that, and
+          # refuses a fork that changes testing/action_scripts.
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+
+      - name: Generate Test Targets
+        id: generate-test-targets
+        if: inputs.pr && env.TARGETS != 'compileonly'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ inputs.pr }}
+          TEST_SHA: ${{ inputs.sha }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          # The targets come from the pull request as it is now. A push since
+          # /test would pick them for a commit other than the one under test.
+          head="$(git ls-remote "$REPO_URL" "refs/pull/$PR_NUMBER/head" | cut -f1)"
+          if [ "$head" != "$TEST_SHA" ]; then
+            echo "::error::The pull request moved on from $TEST_SHA during this run. Comment /test on the new commit."
+            exit 1
+          fi
+          python3 testing/action_scripts/generate_test_targets.py \
+            --repo-owner "$REPO_OWNER" \
+            --repo-name "$REPO_NAME" \
+            --pr-number "$PR_NUMBER" \
+            --github-token "$GH_TOKEN"
+
+
+      - name: Set Test Targets Var
+        id: set-targets
+        working-directory: .
+        run: |
+          # One group with no targets still builds the provider.
+          if [ "$TARGETS" = "compileonly" ]; then
+            echo 'groups=[{"id":1,"targets":""}]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # targets.txt is authoritative when present, including when empty:
+          # an empty file means nothing in the PR maps to a test target.
+          if [ -f "targets.txt" ]; then
+            targets=$(cat targets.txt)
+          elif [ "$TARGETS" != "all" ] && [ ! -z "$TARGETS" ]; then
+            targets="$TARGETS"
+          else
+            targets="all"
+          fi
+          # The names come from file paths in the pull request and are used in
+          # paths and commands below.
+          case "$targets" in
+            *[!a-z0-9_,]*)
+              echo "::error::Test targets must be lowercase letters, digits and underscores, separated by commas with no spaces."
+              exit 1
+              ;;
+          esac
+
+          # A target is only tested if it has a project in testing/payloads.
+          tested=""
+          skipped=""
+          if [ "$targets" = "all" ]; then
+            tested="all"
+            names="$(for d in testing/payloads/*/; do basename "$d"; done)"
+          else
+            for t in $(echo "$targets" | tr ',' ' '); do
+              if [ -d "testing/payloads/$t" ]; then
+                tested="${tested:+$tested,}$t"
+              else
+                skipped="${skipped:+$skipped,}$t"
+              fi
+            done
+            names="$(echo "$tested" | tr ',' '\n')"
+          fi
+
+          # The groups run at the same time. Each makes one API call at a
+          # time (start_test.sh), and Jamf asks for no more than 5
+          # connections at once:
+          # https://developer.jamf.com/jamf-pro/docs/jamf-pro-api-scalability-best-practices
+          # With nothing to test, one group with no targets builds the provider.
+          groups="$(echo "$names" | jq -Rnc '
+            [inputs | select(. != "")] as $t
+            | [range(0; [5, ($t | length)] | min) as $i
+              | {id: ($i + 1), targets: ([$t[range($i; $t | length; 5)]] | join(","))}]
+            | if length == 0 then [{id: 1, targets: ""}] else . end')"
+          {
+            echo "tested=$tested"
+            echo "skipped=$skipped"
+            echo "groups=$groups"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tested: ${tested:-none}. No test project: ${skipped:-none}."
+          if [ -z "$tested" ]; then
+            echo "No test project maps to this change - skipping integration tests."
+          fi
+
+
   Run-Integration-Test:
+    name: Run-Integration-Test (${{ matrix.group.id }})
+    needs: plan
+    strategy:
+      # One group failing says nothing about the others.
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.groups) }}
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/${{ github.repository }}/provider_testing:latest
@@ -54,19 +195,8 @@ jobs:
       contents: read
       # The test image is private.
       packages: read
-      pull-requests: read
 
-    concurrency:
-      group: sandbox_interfacing_testing_environment
-      cancel-in-progress: false
-      # Runs wait their turn. Without this a third run cancels the second.
-      queue: max
-
-    outputs:
-      tested: ${{ steps.set-targets.outputs.tested }}
-      skipped: ${{ steps.set-targets.outputs.skipped }}
-
-    env: 
+    env:
       CLIENT_ID: ${{ secrets.TESTING_CLIENT_ID }}
       CLIENT_SEC: ${{ secrets.TESTING_CLIENT_SECRET }}
       CLIENT_FQDN: ${{ secrets.TESTING_JAMFPRO_INSTANCE_FQDN }}
@@ -98,104 +228,28 @@ jobs:
           chmod +x ~/.terraform.d/plugins/terraform.local/local/jamfpro/0.1.0/linux_amd64/terraform-provider-jamfpro
 
 
-      - name: Generate Test Targets
-        id: generate-test-targets
-        if: inputs.pr && env.TARGETS != 'compileonly'
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO_OWNER: ${{ github.repository_owner }}
-          REPO_NAME: ${{ github.event.repository.name }}
-          PR_NUMBER: ${{ inputs.pr }}
-          TEST_SHA: ${{ inputs.sha }}
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          # The targets come from the pull request as it is now. A push since
-          # /test would pick them for a commit other than the one under test.
-          head="$(git ls-remote "$REPO_URL" "refs/pull/$PR_NUMBER/head" | cut -f1)"
-          if [ "$head" != "$TEST_SHA" ]; then
-            echo "::error::The pull request moved on from $TEST_SHA during this run. Comment /test on the new commit."
-            exit 1
-          fi
-          python3 testing/action_scripts/generate_test_targets.py \
-            --repo-owner "$REPO_OWNER" \
-            --repo-name "$REPO_NAME" \
-            --pr-number "$PR_NUMBER" \
-            --github-token "$GH_TOKEN"
-
-
-      - name: Set Test Targets Var
-        id: set-targets
-        if: env.TARGETS != 'compileonly'
-        working-directory: .
-        run: |
-          # targets.txt is authoritative when present, including when empty:
-          # an empty file means nothing in the PR maps to a test target.
-          if [ -f "targets.txt" ]; then
-            targets=$(cat targets.txt)
-          elif [ "$TARGETS" != "all" ] && [ ! -z "$TARGETS" ]; then
-            targets="$TARGETS"
-          else
-            targets="all"
-          fi
-          # The names come from file paths in the pull request and are used in
-          # paths and commands below.
-          case "$targets" in
-            *[!a-z0-9_,]*)
-              echo "::error::Test targets must be lowercase letters, digits and underscores, separated by commas with no spaces."
-              exit 1
-              ;;
-          esac
-
-          # A target is only tested if it has a project in testing/payloads.
-          tested=""
-          skipped=""
-          if [ "$targets" = "all" ]; then
-            tested="all"
-          else
-            for t in $(echo "$targets" | tr ',' ' '); do
-              if [ -d "testing/payloads/$t" ]; then
-                tested="${tested:+$tested,}$t"
-              else
-                skipped="${skipped:+$skipped,}$t"
-              fi
-            done
-          fi
-          {
-            echo "targets=$targets"
-            echo "tested=$tested"
-            echo "skipped=$skipped"
-          } >> "$GITHUB_OUTPUT"
-          echo "Tested: ${tested:-none}. No test project: ${skipped:-none}."
-          if [ -z "$tested" ]; then
-            echo "No test project maps to this change - skipping integration tests."
-            echo "has_targets=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_targets=true" >> "$GITHUB_OUTPUT"
-          fi
-
-
+      # Each group has its own id, so its cleanup removes only its own objects.
       - name: Generate UUID
         id: generate-uuid
-        if: env.TARGETS != 'compileonly' && steps.set-targets.outputs.has_targets != 'false'
+        if: matrix.group.targets != ''
         run: |
           generated_uuid=$(uuidgen)
-          echo "uuid=$generated_uuid" >> $GITHUB_OUTPUT
+          echo "uuid=$generated_uuid" >> "$GITHUB_OUTPUT"
           echo "Run ID: $generated_uuid"
 
 
       - name: Populate Testing Directory
         id: generate-test-dir
-        if: env.TARGETS != 'compileonly' && steps.set-targets.outputs.has_targets != 'false'
+        if: matrix.group.targets != ''
         working-directory: .
         env:
-          TEST_TARGETS: ${{ steps.set-targets.outputs.targets }}
+          TEST_TARGETS: ${{ matrix.group.targets }}
         run: |
           python3 testing/action_scripts/generate_test_directory.py "$TEST_TARGETS"
 
 
       - name: Build TFVARS File
-        if: env.TARGETS != 'compileonly' && steps.set-targets.outputs.has_targets != 'false'
+        if: matrix.group.targets != ''
         id: build-tfvars
         working-directory: ./testing
         run: |
@@ -211,11 +265,11 @@ jobs:
 
 
       - name: Run Tests
-        if: env.TARGETS != 'compileonly' && steps.set-targets.outputs.has_targets != 'false'
+        if: matrix.group.targets != ''
         working-directory: ./testing
         id: run-tests
         env:
-          TEST_TARGETS: ${{ steps.set-targets.outputs.targets }}
+          TEST_TARGETS: ${{ matrix.group.targets }}
           RUN_ID: ${{ steps.generate-uuid.outputs.uuid }}
         run: |
           chmod +x action_scripts/start_test.sh
@@ -223,7 +277,7 @@ jobs:
 
 
       - name: 5s Delay to Allow Jamf API to Settle
-        if: always() && env.TARGETS != 'compileonly' && steps.generate-uuid.outputs.uuid != ''
+        if: always() && steps.generate-uuid.outputs.uuid != ''
         run: sleep 5
 
 
@@ -236,7 +290,7 @@ jobs:
       # before Generate UUID runs, there is nothing to clean and the run id
       # would expand to an empty string, which cleanup.py rejects.
       - name: Cleanup
-        if: always() && env.TARGETS != 'compileonly' && steps.generate-uuid.outputs.uuid != ''
+        if: always() && steps.generate-uuid.outputs.uuid != ''
         id: cleanup
         working-directory: ./testing
         run: |
