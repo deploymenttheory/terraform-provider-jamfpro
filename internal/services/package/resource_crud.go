@@ -25,7 +25,7 @@ const PackagesMetaTimeout time.Duration = 10 * time.Minute
 // 1. Constructs the attribute data using the provided Terraform configuration.
 // 2. Calculates initial SHA3-512 hash of the package file.
 // 3. Calculates the MD5 hash of the package file.
-// 4. Calls the API to create the package metadata in Jamf Pro.
+// 4. Creates the package metadata in Jamf Pro, then updates it with the fields the create request cannot carry.
 // 5. Uploads the package file to the Jamf Pro server.
 // 6. Verifies the uploaded package hash matches the initial hash.
 // 7. If verification fails, deletes the package from Jamf Pro.
@@ -85,21 +85,6 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			SuppressFromDock:     resource.SuppressFromDock,
 			SuppressEula:         resource.SuppressEula,
 			SuppressRegistration: resource.SuppressRegistration,
-			// TODO(sdk-v2): packages.RequestPackage in go-sdk-jamfpro-v2 v0.18.0 has no Indexed, SWU, SelfHealNotify, SelfHealingAction, SerialNumber, ParentPackageID, BasePath, IgnoreConflicts, InstallLanguage, HashType, HashValue, OSInstallerVersion, Manifest or ManifestFileName; the old create sent them.
-			Indexed:            resource.Indexed,
-			SWU:                resource.SWU,
-			SelfHealNotify:     resource.SelfHealNotify,
-			SelfHealingAction:  resource.SelfHealingAction,
-			SerialNumber:       resource.SerialNumber,
-			ParentPackageID:    resource.ParentPackageID,
-			BasePath:           resource.BasePath,
-			IgnoreConflicts:    resource.IgnoreConflicts,
-			InstallLanguage:    resource.InstallLanguage,
-			HashType:           resource.HashType,
-			HashValue:          resource.HashValue,
-			OSInstallerVersion: resource.OSInstallerVersion,
-			Manifest:           resource.Manifest,
-			ManifestFileName:   resource.ManifestFileName,
 		})
 
 		if err != nil {
@@ -115,6 +100,24 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to make the metadata, exiting: %w", err))
+	}
+
+	// packages.RequestPackage carries only some of the fields the API takes on
+	// create (no swu, serial_number, manifest, hash_type and others), so the
+	// rest are set with an update before the file goes up.
+	err = retry.RetryContext(ctx, PackagesMetaTimeout, func() *retry.RetryError {
+		if _, _, err := client.JamfProAPI.Packages.UpdateByIDV1(ctx, packageID, resource); err != nil {
+			return retry.RetryableError(fmt.Errorf("failed to set remaining package metadata in Jamf Pro: %w", err))
+		}
+		return nil
+	})
+
+	if err != nil {
+		// Cleans up the metadata so the next run doesn't hit an error trying to remake it, duplicate names are not allowed
+		if _, cleanupErr := client.JamfProAPI.Packages.DeleteByIDV1(ctx, packageID); cleanupErr != nil {
+			return diag.FromErr(fmt.Errorf("failed to set package metadata: %w and failed to delete metadata: %w", err, cleanupErr))
+		}
+		return diag.FromErr(fmt.Errorf("failed to set metadata for Jamf Pro Package '%s': %w", resource.PackageName, err))
 	}
 
 	// Package file upload (skipped for metadata-only packages)
