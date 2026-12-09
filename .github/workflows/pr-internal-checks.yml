@@ -41,6 +41,7 @@ jobs:
       contents: read
       # write: to reply when the request is rejected.
       pull-requests: write
+      statuses: write
     outputs:
       pr: ${{ steps.check.outputs.pr }}
       sha: ${{ steps.check.outputs.sha }}
@@ -123,6 +124,21 @@ jobs:
             echo "sha=$head"
             echo "fork=$fork"
           } >>"$GITHUB_OUTPUT"
+
+      # This run belongs to the default branch, so the pull request does not
+      # list it. The status is the only place the pull request shows it.
+      - name: Link the run from the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ steps.check.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state=pending \
+            -f context="Internal checks" \
+            -f description="Running" \
+            -f target_url="$RUN_URL" >/dev/null
 
   integration:
     needs: gate
