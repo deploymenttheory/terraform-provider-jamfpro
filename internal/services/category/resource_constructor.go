@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/categories"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProCategory constructs a Jamf Pro Category struct from Terraform resource data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceCategory, error) {
-	resource := &jamfpro.ResourceCategory{
+func construct(d *schema.ResourceData) (*categories.RequestCategory, error) {
+	resource := &categories.RequestCategory{
 		Name:     d.Get("name").(string),
 		Priority: d.Get("priority").(int),
 	}
