@@ -2,24 +2,32 @@ name: Manual | Build New Python Docker Image | Integration Tests
 run-name: "Build New Python Docker Image | Integration Tests"
 
 on:
+  # Weekly, so the image keeps up with go.mod and the Python packages.
+  schedule:
+    - cron: '17 5 * * 1'
   workflow_dispatch:
     inputs:
-      go_version:
-        description: 'Go version to use'
-        default: '1.24.0'
-        required: false
-        type: string
       terraform_version:
         description: 'Terraform version to use'
         default: '1.12.0'
         required: false
         type: string
 
+permissions: {}
+
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
+
+      # The image carries the Go version the provider is built with.
+      - name: Read the Go version from go.mod
+        id: go
+        run: echo "version=$(awk '$1 == "go" { print $2; exit }' go.mod)" >> "$GITHUB_OUTPUT"
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v4.8.0
@@ -34,6 +42,10 @@ jobs:
           context: .
           file: ./docker/integration_tests
           push: true
+          # A scheduled run has no inputs.
+          build-args: |
+            GO_VERSION=${{ steps.go.outputs.version }}
+            TERRAFORM_VERSION=${{ inputs.terraform_version || '1.12.0' }}
           tags: |
             ghcr.io/${{ github.repository }}/provider_testing:latest
             ghcr.io/${{ github.repository }}/provider_testing:${{ github.sha }}

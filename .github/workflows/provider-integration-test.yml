@@ -115,9 +115,9 @@ jobs:
         id: set-targets
         working-directory: .
         run: |
-          # One job with no target still builds the provider.
+          # Nothing to test: the build job still builds the provider.
           if [ "$TARGETS" = "compileonly" ]; then
-            echo 'targets=[""]' >> "$GITHUB_OUTPUT"
+            echo 'targets=[]' >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -156,9 +156,8 @@ jobs:
             names="$(echo "$tested" | tr ',' '\n')"
           fi
 
-          # One job per target, so each job is named for what it tests. With
-          # nothing to test, one job with no target builds the provider.
-          matrix="$(echo "$names" | jq -Rnc '[inputs | select(. != "")] | if length == 0 then [""] else . end')"
+          # One job per target, so each job is named for what it tests.
+          matrix="$(echo "$names" | jq -Rnc '[inputs | select(. != "")]')"
           {
             echo "tested=$tested"
             echo "skipped=$skipped"
@@ -170,9 +169,58 @@ jobs:
           fi
 
 
+  # Builds the provider once. Every test job downloads the binary, so the
+  # code is not compiled again for each target. It gets no sandbox secret.
+  build:
+    name: Build the provider
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/${{ github.repository }}/provider_testing:latest
+
+    permissions:
+      contents: read
+      # The test image is private.
+      packages: read
+
+    env:
+      REF_TO_CHECKOUT: ${{ inputs.sha || github.ref }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          repository: deploymenttheory/terraform-provider-jamfpro
+          ref: ${{ env.REF_TO_CHECKOUT }}
+          # actions/checkout@v7 asks for this before it checks out fork code under
+          # pull_request_target or workflow_run. Its README does not name
+          # issue_comment, which is what starts this job for a pull request; the
+          # input is kept in case the same guard applies.
+          # The fork's code runs with the sandbox secrets, so a maintainer has to
+          # read the commit first. pr-internal-checks.yml enforces that, and
+          # refuses a fork that changes testing/action_scripts.
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+
+
+      - name: Compile Provider Binary
+        working-directory: .
+        run: go build -buildvcs=false
+
+      - name: Upload Provider Binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: provider-binary
+          path: terraform-provider-jamfpro
+          if-no-files-found: error
+          retention-days: 1
+          # A re-run of this job replaces the binary of the first attempt.
+          overwrite: true
+
   Run-Integration-Test:
-    name: ${{ matrix.target && format('Test {0}', matrix.target) || 'Build the provider' }}
-    needs: plan
+    name: Test ${{ matrix.target }}
+    needs: [plan, build]
+    # An empty matrix is an error, so skip the job when there is no target.
+    if: needs.plan.outputs.targets != '[]'
     strategy:
       # One target failing says nothing about the others.
       fail-fast: false
@@ -216,19 +264,24 @@ jobs:
           persist-credentials: false
 
 
-      - name: Compile Provider Binary
+      - name: Download Provider Binary
+        uses: actions/download-artifact@v8
+        with:
+          name: provider-binary
+          path: provider-binary
+
+      # An artifact does not keep the executable bit.
+      - name: Install Provider Binary
         working-directory: .
         run: |
           mkdir -p ~/.terraform.d/plugins/terraform.local/local/jamfpro/0.1.0/linux_amd64/
-          go build -buildvcs=false
-          mv ./terraform-provider-jamfpro ~/.terraform.d/plugins/terraform.local/local/jamfpro/0.1.0/linux_amd64/
+          mv ./provider-binary/terraform-provider-jamfpro ~/.terraform.d/plugins/terraform.local/local/jamfpro/0.1.0/linux_amd64/
           chmod +x ~/.terraform.d/plugins/terraform.local/local/jamfpro/0.1.0/linux_amd64/terraform-provider-jamfpro
 
 
       # Each job has its own id, so its cleanup removes only its own objects.
       - name: Generate UUID
         id: generate-uuid
-        if: matrix.target != ''
         run: |
           generated_uuid=$(uuidgen)
           echo "uuid=$generated_uuid" >> "$GITHUB_OUTPUT"
@@ -237,7 +290,6 @@ jobs:
 
       - name: Populate Testing Directory
         id: generate-test-dir
-        if: matrix.target != ''
         working-directory: .
         env:
           TEST_TARGETS: ${{ matrix.target }}
@@ -246,7 +298,6 @@ jobs:
 
 
       - name: Build TFVARS File
-        if: matrix.target != ''
         id: build-tfvars
         working-directory: ./testing
         run: |
@@ -262,7 +313,6 @@ jobs:
 
 
       - name: Run Tests
-        if: matrix.target != ''
         working-directory: ./testing
         id: run-tests
         env:
