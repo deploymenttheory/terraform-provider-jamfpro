@@ -233,7 +233,7 @@ For comprehensive testing guidelines, including test structure, naming conventio
 **Key Requirements:**
 - Tests must be placed in `testing/payloads/[resource_name]/`
 - All test resources must have a `tf-testing-` name prefix
-- Tests are automatically triggered by GitHub workflows when PRs modify `internal/` files
+- Tests run on a pull request when a maintainer comments `/test` on it; `/bypass` skips them (see `docs/testing-implementation.md`)
 
 ### Example Files Requirements
 
