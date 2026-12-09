@@ -1,13 +1,13 @@
 package mobile_device_extension_attribute
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_extension_attributes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Mobile Device Extension Attribute information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceExtensionAttribute) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *mobile_device_extension_attributes.ResourceMobileDeviceExtensionAttribute) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", resp.ID); err != nil {
