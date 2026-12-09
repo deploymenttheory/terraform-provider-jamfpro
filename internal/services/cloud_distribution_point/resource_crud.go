@@ -15,12 +15,12 @@ import (
 // Create ensures the singleton Cloud Distribution Point converges to the desired
 // CDN type without requiring manual imports. The logic is:
 //  1. Read the current Jamf configuration.
-//  2. If the CDN type already matches, issue an UpdateCloudDistributionPointV1 to update mutable fields.
+//  2. If the CDN type already matches, issue an UpdateV1 to update mutable fields.
 //  3. If Jamf is effectively unconfigured (NONE) or the resource has not been
 //     touched before, POST the desired configuration.
 //  4. Otherwise delete the existing CDN (Jamf only allows one) and recreate it.
 //
-// After any CreateCloudDistributionPointV1 we immediately issue a follow-up UpdateCloudDistributionPointV1 when `master = false`,
+// After any CreateV1 we immediately issue a follow-up UpdateV1 when `master = false`,
 // because Jamf forces `master=true` during creation even if false was requested.
 func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan cloudDistributionPointResourceModel
@@ -44,7 +44,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 		return
 	}
 
-	existingConfig, err := r.client.GetCloudDistributionPointV1()
+	existingConfig, _, err := r.client.JamfProAPI.CloudDistributionPoint.GetV1(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Inspecting Cloud Distribution Point",
@@ -63,7 +63,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 
 	switch {
 	case existingConfig != nil && currentType == desiredType:
-		if _, err := r.client.UpdateCloudDistributionPointV1(payload); err != nil {
+		if _, _, err := r.client.JamfProAPI.CloudDistributionPoint.UpdateV1(ctx, payload); err != nil {
 			resp.Diagnostics.AddError(
 				"Error Updating Cloud Distribution Point",
 				fmt.Sprintf("Could not update existing cloud distribution point: %s", err),
@@ -73,7 +73,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 
 		plan.InventoryID = stringValueOrNull(existingConfig.InventoryId)
 	case existingConfig == nil || currentType == cdnTypeNone:
-		created, err := r.client.CreateCloudDistributionPointV1(payload)
+		created, _, err := r.client.JamfProAPI.CloudDistributionPoint.CreateV1(ctx, payload)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Creating Cloud Distribution Point",
@@ -85,7 +85,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 		plan.InventoryID = stringValueOrNull(created.InventoryId)
 
 		if !plan.Master.ValueBool() {
-			if _, err := r.client.UpdateCloudDistributionPointV1(payload); err != nil {
+			if _, _, err := r.client.JamfProAPI.CloudDistributionPoint.UpdateV1(ctx, payload); err != nil {
 				resp.Diagnostics.AddError(
 					"Error Setting Master Flag",
 					fmt.Sprintf("Could not update master flag after creation: %s", err),
@@ -94,7 +94,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 			}
 		}
 	default:
-		if err := r.client.DeleteCloudDistributionPointV1(); err != nil {
+		if _, err := r.client.JamfProAPI.CloudDistributionPoint.DeleteV1(ctx); err != nil {
 			resp.Diagnostics.AddError(
 				"Error Resetting Cloud Distribution Point",
 				fmt.Sprintf("Could not delete existing cloud distribution point configuration: %s", err),
@@ -102,7 +102,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 			return
 		}
 
-		created, err := r.client.CreateCloudDistributionPointV1(payload)
+		created, _, err := r.client.JamfProAPI.CloudDistributionPoint.CreateV1(ctx, payload)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Creating Cloud Distribution Point",
@@ -114,7 +114,7 @@ func (r *cloudDistributionPointFrameworkResource) Create(ctx context.Context, re
 		plan.InventoryID = stringValueOrNull(created.InventoryId)
 
 		if !plan.Master.ValueBool() {
-			if _, err := r.client.UpdateCloudDistributionPointV1(payload); err != nil {
+			if _, _, err := r.client.JamfProAPI.CloudDistributionPoint.UpdateV1(ctx, payload); err != nil {
 				resp.Diagnostics.AddError(
 					"Error Setting Master Flag",
 					fmt.Sprintf("Could not update master flag after creation: %s", err),
@@ -165,7 +165,7 @@ func (r *cloudDistributionPointFrameworkResource) Read(ctx context.Context, req 
 	}
 	defer cancel()
 
-	config, err := r.client.GetCloudDistributionPointV1()
+	config, _, err := r.client.JamfProAPI.CloudDistributionPoint.GetV1(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading Cloud Distribution Point",
@@ -174,7 +174,7 @@ func (r *cloudDistributionPointFrameworkResource) Read(ctx context.Context, req 
 		return
 	}
 
-	uploadCap, err := r.client.GetCloudDistributionPointUploadCapabilityV1()
+	uploadCap, _, err := r.client.JamfProAPI.CloudDistributionPoint.GetUploadCapabilityV1(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading Cloud Distribution Point Upload Capability",
@@ -219,7 +219,7 @@ func (r *cloudDistributionPointFrameworkResource) Update(ctx context.Context, re
 		return
 	}
 
-	if _, err := r.client.UpdateCloudDistributionPointV1(payload); err != nil {
+	if _, _, err := r.client.JamfProAPI.CloudDistributionPoint.UpdateV1(ctx, payload); err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Cloud Distribution Point",
 			fmt.Sprintf("Could not update cloud distribution point: %s", err),
@@ -262,7 +262,7 @@ func (r *cloudDistributionPointFrameworkResource) Delete(ctx context.Context, re
 	}
 	defer cancel()
 
-	config, err := r.client.GetCloudDistributionPointV1()
+	config, _, err := r.client.JamfProAPI.CloudDistributionPoint.GetV1(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Inspecting Cloud Distribution Point Before Delete",
@@ -277,7 +277,7 @@ func (r *cloudDistributionPointFrameworkResource) Delete(ctx context.Context, re
 		return
 	}
 
-	if err := r.client.DeleteCloudDistributionPointV1(); err != nil {
+	if _, err := r.client.JamfProAPI.CloudDistributionPoint.DeleteV1(ctx); err != nil {
 		resp.Diagnostics.AddError(
 			"Error Deleting Cloud Distribution Point",
 			fmt.Sprintf("Could not delete cloud distribution point: %s", err),

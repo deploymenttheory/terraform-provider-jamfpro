@@ -1,11 +1,11 @@
 package cloud_distribution_point
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/cloud_distribution_point"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
-func constructCloudDistributionPointPayload(data *cloudDistributionPointResourceModel) (*jamfpro.ResourceCloudDistributionPointV1, diag.Diagnostics) {
+func constructCloudDistributionPointPayload(data *cloudDistributionPointResourceModel) (*cloud_distribution_point.RequestCloudDistributionPointV1, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	if data.CdnType.IsNull() || data.CdnType.IsUnknown() {
@@ -16,7 +16,7 @@ func constructCloudDistributionPointPayload(data *cloudDistributionPointResource
 		return nil, diags
 	}
 
-	resource := &jamfpro.ResourceCloudDistributionPointV1{
+	resource := &cloud_distribution_point.RequestCloudDistributionPointV1{
 		CdnType: data.CdnType.ValueString(),
 		Master:  data.Master.ValueBool(),
 	}
