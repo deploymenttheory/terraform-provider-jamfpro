@@ -12,24 +12,24 @@ import (
 // create is responsible for creating a new Jamf Pro Computer Extension Attribute in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateComputerExtensionAttribute,
+		meta.(*clients.Clients).V2.JamfProAPI.ComputerExtensionAttributes.CreateV1,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro Computer Extension Attribute from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetComputerExtensionAttributeByID,
+		meta.(*clients.Clients).V2.JamfProAPI.ComputerExtensionAttributes.GetByIDV1,
 		updateState,
 	)
 }
@@ -46,22 +46,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Computer Extension Attribute on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateComputerExtensionAttributeByID,
+		meta.(*clients.Clients).V2.JamfProAPI.ComputerExtensionAttributes.UpdateByIDV1,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a Jamf Pro Computer Extension Attribute.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteComputerExtensionAttributeByID,
+		meta.(*clients.Clients).V2.JamfProAPI.ComputerExtensionAttributes.DeleteByIDV1,
 	)
 }
