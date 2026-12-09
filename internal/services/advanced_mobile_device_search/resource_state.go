@@ -2,13 +2,13 @@
 package advanced_mobile_device_search
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/advanced_mobile_device_searches"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Advanced Mobile Device Search information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceAdvancedMobileDeviceSearch) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *advanced_mobile_device_searches.ResourceAdvancedMobileDeviceSearch) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", resp.ID); err != nil {
