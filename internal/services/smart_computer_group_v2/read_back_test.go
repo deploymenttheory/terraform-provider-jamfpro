@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smart_computer_groups"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/stretchr/testify/require"
@@ -15,7 +15,7 @@ func TestUpdateWaitsForNewPackageCriterion(t *testing.T) {
 	prior := testModel(t, "example_pkg-1.0.pkg")
 	old, diags := constructResource(context.Background(), &prior)
 	require.False(t, diags.HasError())
-	sdk := &fakeGroupSDK{stale: []*jamfpro.ResourceSmartComputerGroupV2{old}}
+	sdk := &fakeGroupSDK{stale: []*smart_computer_groups.ResourceSmartGroup{groupFromRequest(old)}}
 	r, definition := testResource(t, sdk)
 	before := testPlan(t, definition, prior)
 	initial := tfsdk.State{Schema: definition, Raw: before.Raw}
@@ -33,9 +33,9 @@ func TestUpdateStaleReadHonorsDeadlineAndKeepsObservedState(t *testing.T) {
 	prior := testModel(t, "old.pkg")
 	old, diags := constructResource(context.Background(), &prior)
 	require.False(t, diags.HasError())
-	sdk := &fakeGroupSDK{stale: make([]*jamfpro.ResourceSmartComputerGroupV2, 1000)}
+	sdk := &fakeGroupSDK{stale: make([]*smart_computer_groups.ResourceSmartGroup, 1000)}
 	for i := range sdk.stale {
-		sdk.stale[i] = old
+		sdk.stale[i] = groupFromRequest(old)
 	}
 	r, definition := testResource(t, sdk)
 	before := testPlan(t, definition, prior)
