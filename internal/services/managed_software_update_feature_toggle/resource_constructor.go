@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/managed_software_updates"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructManagedSoftwareUpdateFeatureToggle constructs a Managed Software Update Feature Toggle object from the provided schema data
-func constructManagedSoftwareUpdateFeatureToggle(d *schema.ResourceData) (*jamfpro.ResourceManagedSoftwareUpdateFeatureToggle, error) {
-	resource := &jamfpro.ResourceManagedSoftwareUpdateFeatureToggle{
+func constructManagedSoftwareUpdateFeatureToggle(d *schema.ResourceData) (*managed_software_updates.RequestFeatureToggle, error) {
+	resource := &managed_software_updates.RequestFeatureToggle{
 		Toggle: d.Get("toggle").(bool),
 	}
 
