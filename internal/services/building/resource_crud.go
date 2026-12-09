@@ -11,24 +11,24 @@ import (
 
 // create creates and states a jamfpro building
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateBuilding,
+		meta.(*clients.Clients).V2.JamfProAPI.Buildings.CreateV1,
 		readNoCleanup,
 	)
 }
 
 // read reads and states a jamfpro building
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetBuildingByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Buildings.GetByIDV1,
 		updateState,
 	)
 }
@@ -45,21 +45,21 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update updates a jamfpro building
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateBuildingByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Buildings.UpdateByIDV1,
 		readNoCleanup,
 	)
 }
 
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteBuildingByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Buildings.DeleteByIDV1,
 	)
 }
