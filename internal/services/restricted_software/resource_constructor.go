@@ -6,15 +6,15 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/restricted_software"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProRestrictedSoftware constructs a RestrictedSoftware object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceRestrictedSoftware, error) {
-	resource := &jamfpro.ResourceRestrictedSoftware{
-		General: jamfpro.RestrictedSoftwareSubsetGeneral{
+func construct(d *schema.ResourceData) (*restricted_software.RequestRestrictedSoftware, error) {
+	resource := &restricted_software.RequestRestrictedSoftware{
+		General: restricted_software.RequestGeneral{
 			Name:                  d.Get("name").(string),
 			ProcessName:           d.Get("process_name").(string),
 			MatchExactProcessName: d.Get("match_exact_process_name").(bool),
@@ -25,8 +25,8 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceRestrictedSoftware, err
 		},
 	}
 
-	resource.General.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
-	outScope := jamfpro.RestrictedSoftwareSubsetScope{}
+	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
+	outScope := restricted_software.Scope{}
 
 	// Handle Scope
 	if v, ok := d.GetOk("scope"); ok {
@@ -49,7 +49,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceRestrictedSoftware, err
 		if exclusions, ok := scopeData["exclusions"]; ok && len(exclusions.([]any)) > 0 && exclusions.([]any)[0] != nil {
 
 			exclusionData := exclusions.([]any)[0].(map[string]any)
-			outScope.Exclusions = jamfpro.RestrictedSoftwareSubsetScopeExclusions{}
+			outScope.Exclusions = restricted_software.Exclusions{}
 
 			if computerIDs, ok := exclusionData["computer_ids"]; ok {
 				outScope.Exclusions.Computers = constructScopeEntitiesFromIdSet(computerIDs.(*schema.Set))
@@ -85,15 +85,15 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceRestrictedSoftware, err
 // Helper functions for nested structures - Why are these here?!
 
 // constructScopeEntitiesFromIdSet constructs a slice of RestrictedSoftwareSubsetScopeEntity from a set of IDs.
-func constructScopeEntitiesFromIdSet(idSet *schema.Set) []jamfpro.RestrictedSoftwareSubsetScopeEntity {
+func constructScopeEntitiesFromIdSet(idSet *schema.Set) []restricted_software.ScopeItem {
 	if idSet == nil {
-		return []jamfpro.RestrictedSoftwareSubsetScopeEntity{}
+		return []restricted_software.ScopeItem{}
 	}
 
 	list := idSet.List()
-	scopeEntities := make([]jamfpro.RestrictedSoftwareSubsetScopeEntity, len(list))
+	scopeEntities := make([]restricted_software.ScopeItem, len(list))
 	for i, id := range list {
-		scopeEntities[i] = jamfpro.RestrictedSoftwareSubsetScopeEntity{
+		scopeEntities[i] = restricted_software.ScopeItem{
 			ID: id.(int),
 		}
 	}
@@ -101,15 +101,15 @@ func constructScopeEntitiesFromIdSet(idSet *schema.Set) []jamfpro.RestrictedSoft
 }
 
 // constructScopeEntitiesFromNameSet constructs a slice of RestrictedSoftwareSubsetScopeEntity from a set of names.
-func constructScopeEntitiesFromNameSet(nameSet *schema.Set) []jamfpro.RestrictedSoftwareSubsetScopeEntity {
+func constructScopeEntitiesFromNameSet(nameSet *schema.Set) []restricted_software.ScopeItem {
 	if nameSet == nil {
-		return []jamfpro.RestrictedSoftwareSubsetScopeEntity{}
+		return []restricted_software.ScopeItem{}
 	}
 
 	list := nameSet.List()
-	scopeEntities := make([]jamfpro.RestrictedSoftwareSubsetScopeEntity, len(list))
+	scopeEntities := make([]restricted_software.ScopeItem, len(list))
 	for i, name := range list {
-		scopeEntities[i] = jamfpro.RestrictedSoftwareSubsetScopeEntity{
+		scopeEntities[i] = restricted_software.ScopeItem{
 			Name: name.(string),
 		}
 	}
