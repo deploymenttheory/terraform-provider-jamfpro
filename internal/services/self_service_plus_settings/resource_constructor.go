@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/self_service_plus_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -14,8 +14,8 @@ var (
 )
 
 // constructSelfServicePlus constructs a ResourceSelfServicePlus object from the provided schema data
-func constructSelfServicePlusSettings(d *schema.ResourceData) (*jamfpro.ResourceSelfServicePlusSettings, error) {
-	resource := &jamfpro.ResourceSelfServicePlusSettings{
+func constructSelfServicePlusSettings(d *schema.ResourceData) (*self_service_plus_settings.ResourceSelfServicePlusSettings, error) {
+	resource := &self_service_plus_settings.ResourceSelfServicePlusSettings{
 		Enabled: d.Get("enabled").(bool),
 	}
 
