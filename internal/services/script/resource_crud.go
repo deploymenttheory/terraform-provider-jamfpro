@@ -13,24 +13,24 @@ import (
 // create is responsible for creating a new Jamf Pro Script in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateScript,
+		meta.(*clients.Clients).V2.JamfProAPI.Scripts.CreateScriptV1,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro Script Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetScriptByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Scripts.GetScriptByIDV1,
 		updateState,
 	)
 }
@@ -47,12 +47,12 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Script on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateScriptByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Scripts.UpdateScriptByIDV1,
 		readNoCleanup,
 	)
 }
@@ -63,10 +63,10 @@ var mu sync.Mutex
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 	mu.Lock()
 	defer mu.Unlock()
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteScriptByID,
+		meta.(*clients.Clients).V2.JamfProAPI.Scripts.DeleteScriptByIDV1,
 	)
 }
