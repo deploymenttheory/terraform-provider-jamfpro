@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/network_segments"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProNetworkSegment constructs a ResourceNetworkSegment object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceNetworkSegment, error) {
-	resource := &jamfpro.ResourceNetworkSegment{
+func construct(d *schema.ResourceData) (*network_segments.RequestNetworkSegment, error) {
+	resource := &network_segments.RequestNetworkSegment{
 		Name:                d.Get("name").(string),
 		StartingAddress:     d.Get("starting_address").(string),
 		EndingAddress:       d.Get("ending_address").(string),
