@@ -7,7 +7,7 @@ import (
 	"log"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/static_user_groups"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -17,19 +17,19 @@ var (
 	errMissingUserIdentity = errors.New("user operation requires id or username")
 )
 
-// construct builds a ResourceUserGroup object for a static user group from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceUserGroup, error) {
-	resource := &jamfpro.ResourceUserGroup{
+// construct builds a RequestStaticUserGroup object from the provided schema data.
+func construct(d *schema.ResourceData) (*static_user_groups.RequestStaticUserGroup, error) {
+	resource := &static_user_groups.RequestStaticUserGroup{
 		Name:             d.Get("name").(string),
 		IsSmart:          false,
 		IsNotifyOnChange: d.Get("is_notify_on_change").(bool),
 	}
 
-	resource.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
+	resource.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
 
 	assignedUsers := d.Get("assigned_user_ids").(*schema.Set).List()
 	for _, v := range assignedUsers {
-		resource.Users = append(resource.Users, jamfpro.UserGroupSubsetUserItem{
+		resource.Users = append(resource.Users, static_user_groups.UserItem{
 			ID: v.(int),
 		})
 	}
@@ -55,9 +55,9 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceUserGroup, error) {
 }
 
 // extractUsers converts the user operation blocks from the schema into a slice
-// of jamfpro.UserGroupSubsetUserItem for use in a ResourceUserGroup.
-func extractUsers(usersInterface []any) ([]jamfpro.UserGroupSubsetUserItem, error) {
-	var users []jamfpro.UserGroupSubsetUserItem
+// of static_user_groups.UserItem for use in a RequestStaticUserGroup.
+func extractUsers(usersInterface []any) ([]static_user_groups.UserItem, error) {
+	var users []static_user_groups.UserItem
 	for _, user := range usersInterface {
 		u := user.(map[string]any)
 		id := 0
@@ -71,7 +71,7 @@ func extractUsers(usersInterface []any) ([]jamfpro.UserGroupSubsetUserItem, erro
 		if id == 0 && u["username"].(string) == "" {
 			return nil, errMissingUserIdentity
 		}
-		userItem := jamfpro.UserGroupSubsetUserItem{
+		userItem := static_user_groups.UserItem{
 			ID:           id,
 			Username:     u["username"].(string),
 			FullName:     u["full_name"].(string),
