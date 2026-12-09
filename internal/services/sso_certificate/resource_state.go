@@ -1,13 +1,13 @@
 package sso_certificate
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_certificate"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the state of the resource with the provided response
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceSSOKeystoreResponse) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *sso_certificate.ResourceSSOKeystoreResponse) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	var oldKeystore map[string]any
@@ -41,7 +41,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceSSOKeystoreRespon
 }
 
 // hasSignificantChanges checks if there are significant changes in the keystore and details
-func hasSignificantChanges(oldKeystore, oldDetails map[string]any, resp *jamfpro.ResourceSSOKeystoreResponse) bool {
+func hasSignificantChanges(oldKeystore, oldDetails map[string]any, resp *sso_certificate.ResourceSSOKeystoreResponse) bool {
 	if oldKeystore == nil || oldDetails == nil {
 		return false
 	}

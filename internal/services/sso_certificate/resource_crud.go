@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_certificate"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -14,11 +14,11 @@ import (
 
 // create is responsible for creating a new Jamf Pro SSO Certificate in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.CreateSSOCertificate()
+		_, _, apiErr := client.JamfProAPI.SsoCertificate.CreateV2(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -37,15 +37,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of a Jamf Pro SSO Certificate from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_sso_certificate_singleton")
 
-	var response *jamfpro.ResourceSSOKeystoreResponse
+	var response *sso_certificate.ResourceSSOKeystoreResponse
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetSSOCertificate()
+		response, _, apiErr = client.JamfProAPI.SsoCertificate.GetV2(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -71,11 +71,11 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // delete is responsible for deleting a Jamf Pro SSO Certificate.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		apiErr := client.DeleteSSOCertificate()
+		_, apiErr := client.JamfProAPI.SsoCertificate.DeleteV2(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
