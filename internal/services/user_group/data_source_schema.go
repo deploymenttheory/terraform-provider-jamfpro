@@ -9,7 +9,8 @@ import (
 // DataSourceJamfProUserGroups provides information about a specific Jamf Pro User Group by its ID or Name.
 func DataSourceJamfProUserGroups() *schema.Resource {
 	return &schema.Resource{
-		ReadContext: dataSourceRead,
+		DeprecationMessage: "This data source is superseded by jamfpro_smart_user_group and jamfpro_static_user_group, which each manage one kind of user group. It will be removed in a future release. Review the migration guide for more details: https://github.com/deploymenttheory/terraform-provider-jamfpro/blob/main/docs/resource-migration-guide.md",
+		ReadContext:        dataSourceRead,
 		Timeouts: &schema.ResourceTimeout{
 			Read: schema.DefaultTimeout(30 * time.Second),
 		},

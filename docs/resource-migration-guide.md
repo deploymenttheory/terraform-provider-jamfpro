@@ -376,3 +376,37 @@ When `assigned_user_ids` is omitted, the provider reports the observed membershi
 as a computed set. Changes to operation blocks recompute that set. An explicit
 empty set still manages the group as empty. Smart groups report an empty set,
 because their membership is derived from `criteria`.
+
+## `jamfpro_user_group`: replaced by `jamfpro_smart_user_group` and `jamfpro_static_user_group`
+
+`jamfpro_user_group` managed both kinds of user group through its `is_smart` argument. It is deprecated. Each kind now has its own resource and data source:
+
+| `jamfpro_user_group` with | Use | Arguments that move across |
+| --- | --- | --- |
+| `is_smart = true` | `jamfpro_smart_user_group` | `name`, `is_notify_on_change`, `criteria` |
+| `is_smart = false` | `jamfpro_static_user_group` | `name`, `is_notify_on_change`, `assigned_user_ids`, `user_additions`, `user_deletions` |
+
+The new resources have no `is_smart` argument. Everything else keeps its name and meaning.
+
+Follow the [recommended workflow](#recommended-workflow-import--removed) above: add the new resource, import the existing group into it by its Jamf Pro ID, and remove the old resource from state with a `removed` block so the group is not deleted.
+
+```hcl
+resource "jamfpro_static_user_group" "example" {
+  name              = "Example group"
+  assigned_user_ids = [1, 2]
+}
+
+import {
+  to = jamfpro_static_user_group.example
+  id = "123"
+}
+
+removed {
+  from = jamfpro_user_group.example
+
+  lifecycle {
+    destroy = false
+  }
+}
+```
+

@@ -27,11 +27,12 @@ type UserGroupAndOr string
 // resourceSchema defines the schema and CRUD operations for managing Jamf Pro User Groups in Terraform.
 func resourceSchema() *schema.Resource {
 	return &schema.Resource{
-		CreateContext: create,
-		ReadContext:   readWithCleanup,
-		UpdateContext: update,
-		DeleteContext: delete,
-		CustomizeDiff: mainCustomDiffFunc,
+		DeprecationMessage: "This resource is superseded by jamfpro_smart_user_group and jamfpro_static_user_group, which each manage one kind of user group. It will be removed in a future release. Review the migration guide for more details: https://github.com/deploymenttheory/terraform-provider-jamfpro/blob/main/docs/resource-migration-guide.md",
+		CreateContext:      create,
+		ReadContext:        readWithCleanup,
+		UpdateContext:      update,
+		DeleteContext:      delete,
+		CustomizeDiff:      mainCustomDiffFunc,
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(70 * time.Second),
 			Read:   schema.DefaultTimeout(70 * time.Second),
