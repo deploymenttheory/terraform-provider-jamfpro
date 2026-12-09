@@ -12,24 +12,24 @@ import (
 // create is responsible for creating a new Jamf Pro MobileDeviceDevice Extension Attribute in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateMobileDeviceExtensionAttribute,
+		meta.(*clients.Clients).V2.JamfProAPI.MobileDeviceExtensionAttributes.CreateV1,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro MobileDeviceDevice Extension Attribute from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetMobileDeviceExtensionAttributeByID,
+		meta.(*clients.Clients).V2.JamfProAPI.MobileDeviceExtensionAttributes.GetByIDV1,
 		updateState,
 	)
 }
@@ -46,12 +46,12 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro MobileDeviceDevice Extension Attribute on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateMobileDeviceExtensionAttributeByID,
+		meta.(*clients.Clients).V2.JamfProAPI.MobileDeviceExtensionAttributes.UpdateByIDV1,
 		readNoCleanup,
 	)
 }
@@ -59,10 +59,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // delete is responsible for deleting a Jamf Pro MobileDeviceDevice Extension Attribute.
 
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteMobileDeviceExtensionAttributeByID,
+		meta.(*clients.Clients).V2.JamfProAPI.MobileDeviceExtensionAttributes.DeleteByIDV1,
 	)
 }
