@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/access_management_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -19,7 +19,7 @@ var (
 
 // create is responsible for initializing the Jamf Pro Access Management settings configuration in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := constructAccessManagementSettings(d)
@@ -28,7 +28,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.CreateAccessManagementSettings(*resource)
+		_, _, apiErr := client.JamfProAPI.AccessManagementSettings.CreateV4(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -46,15 +46,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Access Management settings configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_access_management_settings_singleton")
 
-	var response *jamfpro.ResourceAccessManagementSettings
+	var response *access_management_settings.ResourceAccessManagementSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetAccessManagementSettings()
+		response, _, apiErr = client.JamfProAPI.AccessManagementSettings.GetV4(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -70,7 +70,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostic
 
 // update is responsible for updating the Jamf Pro Access Management settings configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	accessManagementSettingsConfig, err := constructAccessManagementSettings(d)
@@ -79,7 +79,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.CreateAccessManagementSettings(*accessManagementSettingsConfig)
+		_, _, apiErr := client.JamfProAPI.AccessManagementSettings.CreateV4(ctx, accessManagementSettingsConfig)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
