@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/adcs_settings"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -27,8 +27,8 @@ func stringValue(value types.String) string {
 	return value.ValueString()
 }
 
-// buildCertificatePayload constructs a ResourceAdcsCertificateV1 from the provided filename, data, and password.
-func buildCertificatePayload(filename, data, password types.String, certType string) (*jamfpro.ResourceAdcsCertificateV1, diag.Diagnostics) {
+// buildCertificatePayload constructs a ResourceAdcsCert from the provided filename, data, and password.
+func buildCertificatePayload(filename, data, password types.String, certType string) (*adcs_settings.ResourceAdcsCert, diag.Diagnostics) {
 	var certDiags diag.Diagnostics
 
 	filenameVal := stringValue(filename)
@@ -55,8 +55,7 @@ func buildCertificatePayload(filename, data, password types.String, certType str
 		return nil, certDiags
 	}
 
-	decoded, err := base64.StdEncoding.DecodeString(dataVal)
-	if err != nil {
+	if _, err := base64.StdEncoding.DecodeString(dataVal); err != nil {
 		certDiags.AddError(
 			fmt.Sprintf("Invalid %s certificate data", certType),
 			fmt.Sprintf("The provided %s certificate data is not valid base64: %v", certType, err),
@@ -64,9 +63,9 @@ func buildCertificatePayload(filename, data, password types.String, certType str
 		return nil, certDiags
 	}
 
-	certificate := &jamfpro.ResourceAdcsCertificateV1{
+	certificate := &adcs_settings.ResourceAdcsCert{
 		Filename: filenameVal,
-		Data:     decoded,
+		Data:     []string{dataVal},
 	}
 
 	if passwordVal != "" {
