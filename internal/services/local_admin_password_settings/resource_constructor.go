@@ -9,13 +9,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/local_admin_password"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructLocalAdminPasswordSettings constructs a ResourceLocalAdminPasswordSettings object from the provided schema data
-func constructLocalAdminPasswordSettings(d *schema.ResourceData) (*jamfpro.ResourceLocalAdminPasswordSettings, error) {
-	resource := &jamfpro.ResourceLocalAdminPasswordSettings{
+func constructLocalAdminPasswordSettings(d *schema.ResourceData) (*local_admin_password.SettingsResource, error) {
+	resource := &local_admin_password.SettingsResource{
 		AutoDeployEnabled:        d.Get("auto_deploy_enabled").(bool),
 		PasswordRotationTime:     d.Get("password_rotation_time_seconds").(int),
 		AutoRotateEnabled:        d.Get("auto_rotate_enabled").(bool),
