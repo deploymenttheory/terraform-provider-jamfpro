@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smart_computer_groups"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"resty.dev/v3"
 )
 
 const (
@@ -41,10 +42,10 @@ type smartComputerGroupV2FrameworkResource struct {
 }
 
 type smartComputerGroupV2API interface {
-	GetSmartComputerGroupByIDV2WithContext(context.Context, string) (*jamfpro.ResourceSmartComputerGroupV2, error)
-	CreateSmartComputerGroupV2WithContext(context.Context, jamfpro.ResourceSmartComputerGroupV2) (*jamfpro.ResponseSmartComputerGroupCreateV2, error)
-	UpdateSmartComputerGroupByIDV2WithContext(context.Context, string, jamfpro.ResourceSmartComputerGroupV2) (*jamfpro.ResourceSmartComputerGroupV2, error)
-	DeleteSmartComputerGroupByIDV2WithContext(context.Context, string) error
+	GetByID(context.Context, string) (*smart_computer_groups.ResourceSmartGroup, *resty.Response, error)
+	Create(context.Context, *smart_computer_groups.RequestSmartGroup) (*smart_computer_groups.CreateResponse, *resty.Response, error)
+	UpdateByID(context.Context, string, *smart_computer_groups.RequestSmartGroup) (*smart_computer_groups.ResourceSmartGroup, *resty.Response, error)
+	DeleteByID(context.Context, string) (*resty.Response, error)
 }
 
 func (r *smartComputerGroupV2FrameworkResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -64,8 +65,9 @@ func (r *smartComputerGroupV2FrameworkResource) Configure(_ context.Context, req
 		)
 		return
 	}
+	client := providerClients.V2
 
-	r.client = providerClients.V1
+	r.client = client.JamfProAPI.SmartComputerGroups
 }
 
 func (r *smartComputerGroupV2FrameworkResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

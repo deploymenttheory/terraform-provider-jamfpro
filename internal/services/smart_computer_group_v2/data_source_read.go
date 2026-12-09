@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smart_computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -24,12 +24,12 @@ func (d *smartComputerGroupV2FrameworkDataSource) Read(ctx context.Context, req 
 	resourceID := data.ID.ValueString()
 	name := data.Name.ValueString()
 
-	var resource *jamfpro.ResourceSmartComputerGroupV2
+	var resource *smart_computer_groups.ResourceSmartGroup
 
 	switch {
 	case resourceID != "":
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Computer Group by ID: %s", resourceID))
-		fetchedResource, err := d.client.GetSmartComputerGroupByIDV2(resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.SmartComputerGroups.GetByID(ctx, resourceID)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Computer Group",
@@ -47,7 +47,7 @@ func (d *smartComputerGroupV2FrameworkDataSource) Read(ctx context.Context, req 
 		resource = fetchedResource
 	case name != "":
 		tflog.Debug(ctx, fmt.Sprintf("Looking up Smart Computer Group by name: %s", name))
-		listItem, err := d.client.GetSmartComputerGroupByNameV2(name)
+		listItem, _, err := d.client.JamfProAPI.SmartComputerGroups.GetByName(ctx, name)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Finding Smart Computer Group",
@@ -64,7 +64,7 @@ func (d *smartComputerGroupV2FrameworkDataSource) Read(ctx context.Context, req 
 		}
 		resourceID = listItem.ID
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Computer Group by ID: %s", resourceID))
-		fetchedResource, err := d.client.GetSmartComputerGroupByIDV2(resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.SmartComputerGroups.GetByID(ctx, resourceID)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Computer Group",
@@ -98,8 +98,8 @@ func (d *smartComputerGroupV2FrameworkDataSource) Read(ctx context.Context, req 
 		data.Description = types.StringNull()
 	}
 
-	if resource.SiteId != nil && *resource.SiteId != "" {
-		data.SiteID = types.StringValue(*resource.SiteId)
+	if resource.SiteId != "" {
+		data.SiteID = types.StringValue(resource.SiteId)
 	} else {
 		data.SiteID = types.StringNull()
 	}
