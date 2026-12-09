@@ -2,6 +2,6 @@
 # under internal/ or testing/ that is not one service package or one test
 # project, or go.mod, go.sum or main.go. One target per line.
 # Keep the list short, quick and free of dependencies on other resources.
+jamfpro_building
 jamfpro_department
 jamfpro_script
-jamfpro_site
