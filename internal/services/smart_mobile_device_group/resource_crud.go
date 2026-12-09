@@ -12,24 +12,24 @@ import (
 // create is responsible for creating a new Jamf Pro Smart Mobile Group in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateMobileDeviceGroup,
+		meta.(*clients.Clients).V2.ClassicAPI.MobileDeviceGroups.Create,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro Smart Mobile Group from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetMobileDeviceGroupByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MobileDeviceGroups.GetByID,
 		updateState,
 	)
 }
@@ -46,22 +46,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Smart Mobile Group on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateMobileDeviceGroupByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MobileDeviceGroups.UpdateByID,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a Jamf Pro Smart Mobile Group.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteMobileDeviceGroupByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MobileDeviceGroups.DeleteByID,
 	)
 }
