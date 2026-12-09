@@ -3,9 +3,11 @@ package department
 import (
 	"context"
 	"fmt"
+	"slices"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/departments"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -13,7 +15,7 @@ import (
 
 // dataSourceRead fetches the details of a specific department from Jamf Pro using its unique ID.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	id := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -22,25 +24,34 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("please provide either 'id' or 'name', not both")
 	}
 
-	var getFunc func() (*jamfpro.ResourceDepartment, error)
+	var getFunc func() (*departments.ResourceDepartment, error)
 	var identifier string
 
 	switch {
 	case id != "":
-		getFunc = func() (*jamfpro.ResourceDepartment, error) {
-			return client.GetDepartmentByID(id)
+		getFunc = func() (*departments.ResourceDepartment, error) {
+			resource, _, err := client.JamfProAPI.Departments.GetByIDV1(ctx, id)
+			return resource, err
 		}
 		identifier = id
 	case name != "":
-		getFunc = func() (*jamfpro.ResourceDepartment, error) {
-			return client.GetDepartmentByName(name)
+		getFunc = func() (*departments.ResourceDepartment, error) {
+			list, _, err := client.JamfProAPI.Departments.ListV1(ctx, nil)
+			if err != nil {
+				return nil, err
+			}
+			i := slices.IndexFunc(list.Results, func(r departments.ResourceDepartment) bool { return r.Name == name })
+			if i < 0 {
+				return nil, fmt.Errorf("%w: department with name '%s'", errors.ErrNotFound, name)
+			}
+			return &list.Results[i], nil
 		}
 		identifier = name
 	default:
 		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceDepartment
+	var resource *departments.ResourceDepartment
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 		resource, apiErr = getFunc()
