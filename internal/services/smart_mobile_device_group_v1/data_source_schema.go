@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -44,7 +44,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Configure(ctx context.Cont
 		return
 	}
 
-	d.client = providerClients.V1
+	d.client = providerClients.V2
 }
 
 // Schema defines the schema for the data source.

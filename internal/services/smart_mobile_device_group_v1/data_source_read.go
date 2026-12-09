@@ -3,9 +3,10 @@ package smart_mobile_device_group_v1
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -24,12 +25,12 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 	resourceID := data.ID.ValueString()
 	name := data.Name.ValueString()
 
-	var resource *jamfpro.ResourceSmartMobileDeviceGroupV1
+	var resource *mobile_device_groups.ResourceSmartMobileDeviceGroup
 
 	switch {
 	case resourceID != "":
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
-		fetchedResource, err := d.client.GetSmartMobileDeviceGroupByIDV1(resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Mobile Device Group",
@@ -47,7 +48,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 		resource = fetchedResource
 	case name != "":
 		tflog.Debug(ctx, fmt.Sprintf("Looking up Smart Mobile Device Group by name: %s", name))
-		listItem, err := d.client.GetSmartMobileDeviceGroupByNameV1(name)
+		list, _, err := d.client.JamfProAPI.MobileDeviceGroups.ListSmartV1(ctx, nil)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Finding Smart Mobile Device Group",
@@ -55,16 +56,19 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 			)
 			return
 		}
-		if listItem == nil {
+		idx := slices.IndexFunc(list.Results, func(g mobile_device_groups.ResourceSmartMobileDeviceGroup) bool {
+			return g.Name == name
+		})
+		if idx < 0 {
 			resp.Diagnostics.AddError(
 				"Resource Not Found",
 				fmt.Sprintf("Smart Mobile Device Group with name '%s' was not found", name),
 			)
 			return
 		}
-		resourceID = listItem.GroupID
+		resourceID = list.Results[idx].ID
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
-		fetchedResource, err := d.client.GetSmartMobileDeviceGroupByIDV1(resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Mobile Device Group",
@@ -90,16 +94,16 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 
 	data.ID = types.StringValue(resourceID)
 
-	data.Name = types.StringValue(resource.GroupName)
+	data.Name = types.StringValue(resource.Name)
 
-	if resource.GroupDescription != "" {
-		data.Description = types.StringValue(resource.GroupDescription)
+	if resource.Description != "" {
+		data.Description = types.StringValue(resource.Description)
 	} else {
 		data.Description = types.StringNull()
 	}
 
-	if resource.SiteId != nil && *resource.SiteId != "" {
-		data.SiteID = types.StringValue(*resource.SiteId)
+	if resource.SiteId != "" {
+		data.SiteID = types.StringValue(resource.SiteId)
 	} else {
 		data.SiteID = types.StringNull()
 	}
