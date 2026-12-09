@@ -1,13 +1,15 @@
 name: PR internal checks
 run-name: "Internal checks for #${{ github.event.issue.number || inputs.pr }}"
 
-# Checks that use the sandbox secrets. Two ways in:
+# Checks that use the sandbox secrets. Nothing starts them by itself. Someone
+# with write access comments on the pull request:
 #
-# - A pull request from a branch in this repository: started automatically
-#   by pr-internal-checks-message.yml once PR checks finish. Its author
-#   already has write access.
-# - A pull request from a fork or from Dependabot: only when someone with
-#   write access comments `/test <commit>` on it, naming the commit they read.
+# - `/test` runs them.
+# - `/bypass` marks them as passed without running them.
+#
+# On a pull request from a fork both need the full commit the maintainer
+# read, for example `/test <commit>`. The checks can also be started by hand
+# for a pull request and a commit.
 #
 # This file and the workflows it calls are read from the default branch, so a
 # pull request cannot change them.
@@ -35,7 +37,8 @@ jobs:
     name: Check the request
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.issue.pull_request && startsWith(github.event.comment.body, '/test '))
+      (github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, '/test') || startsWith(github.event.comment.body, '/bypass')))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,6 +49,7 @@ jobs:
       pr: ${{ steps.check.outputs.pr }}
       sha: ${{ steps.check.outputs.sha }}
       fork: ${{ steps.check.outputs.fork }}
+      action: ${{ steps.check.outputs.action }}
     steps:
       # With no ref this is the default branch, not the pull request.
       - name: Check out the test scripts
@@ -65,11 +69,11 @@ jobs:
           COMMENTER: ${{ github.event.comment.user.login }}
           BODY: ${{ github.event.comment.body }}
         run: |
-          # Only a comment gets a reply. An automatic run just fails.
+          # Only a comment gets a reply. A run started by hand just fails.
           reject() {
             if [[ "$EVENT" == "issue_comment" ]]; then
               gh api "repos/$REPO/issues/$PR/comments" \
-                -f body="Internal checks did not start. $1" >/dev/null
+                -f body="Request refused. $1" >/dev/null
             fi
             echo "::error::$1"
             exit 1
@@ -79,33 +83,39 @@ jobs:
             # No reply to someone without write access: anyone can comment.
             permission="$(gh api "repos/$REPO/collaborators/$COMMENTER/permission" --jq .permission)"
             if [[ "$permission" != "admin" && "$permission" != "write" ]]; then
-              echo "::error::$COMMENTER has $permission access. /test needs write access."
+              echo "::error::$COMMENTER has $permission access. /test and /bypass need write access."
               exit 1
             fi
 
-            # The full commit: a short one can be matched by a second commit
-            # made to start with the same characters.
-            if [[ ! "$BODY" =~ ^/test[[:space:]]+([0-9a-f]{40})[[:space:]]*$ ]]; then
-              reject "Comment only \`/test\` and the full 40-character commit you read."
+            if [[ ! "$BODY" =~ ^/(test|bypass)([[:space:]]+([0-9a-f]{40}))?[[:space:]]*$ ]]; then
+              reject "Comment only \`/test\` or \`/bypass\`. On a pull request from a fork, add the full 40-character commit you read."
             fi
-            wanted="${BASH_REMATCH[1]}"
+            action="${BASH_REMATCH[1]}"
+            wanted="${BASH_REMATCH[3]}"
           else
             # GitHub only lets someone with write access start this by hand.
             if [[ ! "$PR" =~ ^[1-9][0-9]*$ || ! "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
               reject "Give a pull request number and a full 40-character commit."
             fi
+            action="test"
             wanted="$INPUT_SHA"
           fi
 
           read -r head fork < <(gh api "repos/$REPO/pulls/$PR" \
             --jq '[.head.sha, .head.repo.full_name != .base.repo.full_name] | @tsv')
+          # A fork's code is not a maintainer's, so the maintainer names the
+          # commit they read. The full commit: a short one can be matched by a
+          # second commit made to start with the same characters.
+          if [[ "$fork" == "true" && -z "$wanted" ]]; then
+            reject "This pull request comes from a fork. Comment \`/$action\` and the full 40-character commit you read."
+          fi
           # A push after the review means the code has not been read.
-          if [[ "$head" != "$wanted" ]]; then
+          if [[ -n "$wanted" && "$head" != "$wanted" ]]; then
             reject "\`$wanted\` is not the latest commit of this pull request. The latest is \`$head\`."
           fi
 
           # A fork may not change the scripts that drive the sandbox.
-          if [[ "$fork" == "true" ]]; then
+          if [[ "$action" == "test" && "$fork" == "true" ]]; then
             status=0
             python3 testing/action_scripts/generate_test_targets.py \
               --repo-owner "${REPO%/*}" \
@@ -123,11 +133,13 @@ jobs:
             echo "pr=$PR"
             echo "sha=$head"
             echo "fork=$fork"
+            echo "action=$action"
           } >>"$GITHUB_OUTPUT"
 
       # This run belongs to the default branch, so the pull request does not
       # list it. The status is the only place the pull request shows it.
       - name: Link the run from the pull request
+        if: steps.check.outputs.action == 'test'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -140,8 +152,25 @@ jobs:
             -f description="Running" \
             -f target_url="$RUN_URL" >/dev/null
 
+      # The link goes to the comment, so the status shows who skipped them.
+      - name: Mark the checks as bypassed
+        if: steps.check.outputs.action == 'bypass'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ steps.check.outputs.sha }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+        run: |
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state=success \
+            -f context="Internal checks" \
+            -f description="Bypassed by $COMMENTER" \
+            -f target_url="$COMMENT_URL" >/dev/null
+
   integration:
     needs: gate
+    if: needs.gate.outputs.action == 'test'
     # One run on the sandbox at a time. The group is on this job, not on the
     # test jobs, so the jobs of one run go together and a second run waits
     # for all of them. Without queue a third run cancels the second.
@@ -168,7 +197,7 @@ jobs:
 
   report:
     name: Report the result
-    if: ${{ always() && needs.gate.result == 'success' }}
+    if: ${{ always() && needs.gate.result == 'success' && needs.gate.outputs.action == 'test' }}
     needs: [gate, integration]
     runs-on: ubuntu-latest
     permissions:
@@ -223,8 +252,7 @@ jobs:
             -f context="Internal checks" \
             -f description="$description" \
             -f target_url="$RUN_URL"
-          # A /test gets a reply. An automatic run only sets the status, so a
-          # branch pull request does not collect a comment for every push.
+          # A /test gets a reply. A run started by hand only sets the status.
           if [[ "$EVENT" == "issue_comment" ]]; then
             gh api "repos/$REPO/issues/$PR/comments" -f body="$body"
           else
