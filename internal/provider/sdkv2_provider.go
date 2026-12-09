@@ -88,6 +88,7 @@ import (
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/sso_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_computer_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_mobile_device_group"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_user_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/user_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/user_initiated_enrollment_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/volume_purchasing_locations"
@@ -471,6 +472,7 @@ func Provider() *schema.Provider {
 			"jamfpro_smart_user_group":                          smart_user_group.DataSourceJamfProSmartUserGroups(),
 			"jamfpro_static_computer_group":                     static_computer_group.DataSourceJamfProStaticComputerGroups(),
 			"jamfpro_static_mobile_device_group":                static_mobile_device_group.DataSourceJamfProStaticMobileDeviceGroups(),
+			"jamfpro_static_user_group":                         static_user_group.DataSourceJamfProStaticUserGroups(),
 			"jamfpro_restricted_software":                       restricted_software.DataSourceJamfProRestrictedSoftwares(),
 			"jamfpro_group":                                     group.DataSourceJamfProGroups(),
 			"jamfpro_user_group":                                user_group.DataSourceJamfProUserGroups(),
@@ -542,6 +544,7 @@ func Provider() *schema.Provider {
 			"jamfpro_smart_user_group":                            smart_user_group.ResourceJamfProSmartUserGroups(),
 			"jamfpro_static_computer_group":                       static_computer_group.ResourceJamfProStaticComputerGroups(),
 			"jamfpro_static_mobile_device_group":                  static_mobile_device_group.ResourceJamfProStaticMobileDeviceGroups(),
+			"jamfpro_static_user_group":                           static_user_group.ResourceJamfProStaticUserGroups(),
 			"jamfpro_restricted_software":                         restricted_software.ResourceJamfProRestrictedSoftwares(),
 			"jamfpro_user_initiated_enrollment_settings":          user_initiated_enrollment_settings.ResourceJamfProUserInitatedEnrollmentSettings(),
 			"jamfpro_user_group":                                  user_group.ResourceJamfProUserGroups(),
