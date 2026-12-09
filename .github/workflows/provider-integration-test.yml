@@ -64,6 +64,7 @@ jobs:
       tested: ${{ steps.set-targets.outputs.tested }}
       skipped: ${{ steps.set-targets.outputs.skipped }}
       targets: ${{ steps.set-targets.outputs.targets }}
+      smoke: ${{ steps.set-targets.outputs.smoke }}
 
     env:
       REF_TO_CHECKOUT: ${{ inputs.sha || github.ref }}
@@ -118,6 +119,7 @@ jobs:
           # Nothing to test: the build job still builds the provider.
           if [ "$TARGETS" = "compileonly" ]; then
             echo 'targets=[]' >> "$GITHUB_OUTPUT"
+            echo 'smoke=[]' >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -158,10 +160,18 @@ jobs:
 
           # One job per target, so each job is named for what it tests.
           matrix="$(echo "$names" | jq -Rnc '[inputs | select(. != "")]')"
+          # The targets that run only because shared code changed. Only
+          # the job names use this. A pull request whose copy of
+          # generate_test_targets.py predates smoke.txt gets an empty list.
+          smoke='[]'
+          if [ -f smoke.txt ]; then
+            smoke="$(tr ',' '\n' < smoke.txt | jq -Rnc '[inputs | select(. != "")]')"
+          fi
           {
             echo "tested=$tested"
             echo "skipped=$skipped"
             echo "targets=$matrix"
+            echo "smoke=$smoke"
           } >> "$GITHUB_OUTPUT"
           echo "Tested: ${tested:-none}. No test project: ${skipped:-none}."
           if [ -z "$tested" ]; then
@@ -217,7 +227,9 @@ jobs:
           overwrite: true
 
   Run-Integration-Test:
-    name: Test ${{ matrix.target }}
+    # "Smoke test" marks a target that no changed file names: it runs
+    # because the pull request changes shared code.
+    name: ${{ contains(fromJSON(needs.plan.outputs.smoke), matrix.target) && 'Smoke test' || 'Test' }} ${{ matrix.target }}
     needs: [plan, build]
     # An empty matrix is an error, so skip the job when there is no target.
     if: needs.plan.outputs.targets != '[]'

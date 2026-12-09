@@ -29,7 +29,7 @@ Tests are run by the `provider-integration-test.yml` GitHub workflow on:
 The workflow will:
 1. Generate test targets based on changed files: a change under `internal/services/[name]/` or `testing/payloads/jamfpro_[name]/` targets `jamfpro_[name]`, and any other change under `internal/` or `testing/`, or to `go.mod`, `go.sum` or `main.go`, adds the targets in `testing/action_scripts/smoke_targets.txt`
 2. Compile the provider binary once
-3. Run one job, named `Test jamfpro_[name]`, for each target that has a folder in `testing/payloads/`, up to 5 at the same time. Each job downloads the binary, executes the Terraform modules of its target and cleans up the resources it made
+3. Run one job for each target that has a folder in `testing/payloads/`, up to 5 at the same time. A job is named `Test jamfpro_[name]`, or `Smoke test jamfpro_[name]` when the target is there only because the pull request changes shared code. Each job downloads the binary, executes the Terraform modules of its target and cleans up the resources it made
 
 The limit is 5 because each job makes one API call at a time and Jamf asks for no more than 5 connections at once. Only one run uses the sandbox at a time; a second run waits for the first.
 
