@@ -11,16 +11,16 @@ import (
 
 // dataSourcePublicKeyRead fetches the device enrollments public key from Jamf Pro.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
-	publicKey, err := client.GetDeviceEnrollmentsPublicKey()
+	publicKey, _, err := client.JamfProAPI.DeviceEnrollments.GetPublicKeyV1(ctx)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to fetch device enrollments public key: %w", err))
 	}
 
 	d.SetId("jamfpro_device_enrollments_public_key_singleton")
 
-	if err := d.Set("public_key", publicKey); err != nil {
+	if err := d.Set("public_key", string(publicKey)); err != nil {
 		return diag.FromErr(fmt.Errorf("error setting public_key: %w", err))
 	}
 
