@@ -3,7 +3,5 @@
 # project, or go.mod, go.sum or main.go. One target per line.
 # Keep the list short, quick and free of dependencies on other resources.
 jamfpro_building
-jamfpro_category
 jamfpro_department
 jamfpro_script
-jamfpro_site

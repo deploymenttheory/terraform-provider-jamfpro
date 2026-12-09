@@ -9,6 +9,10 @@ targets to targets.txt, comma-separated:
   main.go, can affect every resource, so it adds the targets listed in
   smoke_targets.txt.
 
+It also writes smoke.txt, in the same form: the targets that are there only
+because of the second rule. provider-integration-test.yml names their jobs
+"Smoke test".
+
 An empty targets.txt means nothing in the pull request needs an integration
 test. pr-internal-checks-message.yml reads it that way too, so this file is
 the one place that decides what needs testing. Writing no file would make the
@@ -128,8 +132,25 @@ def pick_targets(paths, smoke, complete=True):
     return sorted(targets)
 
 
+def pick_smoke_only(paths, smoke, complete=True):
+    """Returns the targets picked only because shared code changed.
+
+    >>> pick_smoke_only(["internal/common/x.go"], ["jamfpro_site"])
+    ['jamfpro_site']
+    >>> pick_smoke_only(
+    ...     ["go.mod", "internal/services/site/a.go"],
+    ...     ["jamfpro_script", "jamfpro_site"],
+    ... )
+    ['jamfpro_script']
+    >>> pick_smoke_only(["internal/services/site/a.go"], ["jamfpro_script"])
+    []
+    """
+    direct = pick_targets(paths, [], complete)
+    return [t for t in pick_targets(paths, smoke, complete) if t not in direct]
+
+
 def main():
-    """Writes the pull request's test targets to targets.txt."""
+    """Writes the pull request's test targets to targets.txt and smoke.txt."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo-owner", required=True, help="Repository owner.")
     parser.add_argument("--repo-name", required=True, help="Repository name.")
@@ -148,12 +169,15 @@ def main():
     if args.from_fork and changes_test_scripts(paths, complete):
         print(f"blocked: a fork may not change {HARNESS_PATH}")
         sys.exit(BLOCKED_EXIT)
-    targets = pick_targets(paths, read_smoke_targets(), complete)
+    smoke = read_smoke_targets()
+    targets = pick_targets(paths, smoke, complete)
     if not targets:
         print("no targets found - no integration tests apply to this change")
 
     with open("targets.txt", "w", encoding="utf-8") as f:
         f.write(",".join(targets))
+    with open("smoke.txt", "w", encoding="utf-8") as f:
+        f.write(",".join(pick_smoke_only(paths, smoke, complete)))
 
 
 if __name__ == "__main__":
