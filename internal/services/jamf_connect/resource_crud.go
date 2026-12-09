@@ -20,7 +20,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Connect config profile for create: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Connect config profile for create: %w", err))
 	}
 
 	configProfileUUID := d.Get("config_profile_uuid").(string)
@@ -39,7 +39,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Connect config profile after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Connect config profile after retries: %w", err))
 	}
 
 	d.SetId(updatedProfile.UUID)
@@ -70,7 +70,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		}
 
 		if targetProfile == nil {
-			return retry.RetryableError(fmt.Errorf("jamf connect config profile with UUID %s not found", uuid))
+			return retry.RetryableError(fmt.Errorf("%w: jamf connect config profile with UUID %s not found", errors.ErrNotFound, uuid))
 		}
 
 		return nil
@@ -100,7 +100,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Connect config profile for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Connect config profile for update: %w", err))
 	}
 
 	configProfileUUID := d.Get("config_profile_uuid").(string)
@@ -119,7 +119,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Connect config profile after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Connect config profile after retries: %w", err))
 	}
 
 	d.SetId(updatedProfile.UUID)

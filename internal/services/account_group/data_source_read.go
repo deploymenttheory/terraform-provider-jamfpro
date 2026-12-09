@@ -42,13 +42,13 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Account Group with ID '%s' after retries: %v", resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Account Group with ID '%s' after retries: %w", resourceID, err))
 	}
 
 	if resource != nil {
 		d.SetId(strconv.Itoa(resource.ID))
 		if err := d.Set("name", resource.Name); err != nil {
-			diags = append(diags, diag.FromErr(fmt.Errorf("error setting 'name' for Jamf Pro Account Group with ID '%s': %v", resourceID, err))...)
+			diags = append(diags, diag.FromErr(fmt.Errorf("error setting 'name' for Jamf Pro Account Group with ID '%s': %w", resourceID, err))...)
 		}
 	} else {
 		d.SetId("")

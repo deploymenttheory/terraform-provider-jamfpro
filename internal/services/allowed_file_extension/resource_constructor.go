@@ -18,7 +18,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceAllowedFileExtension, e
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Allowed File Extension '%s' to XML: %v", resource.Extension, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Allowed File Extension '%s' to XML: %w", resource.Extension, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Allowed File Extension XML:\n%s\n", string(resourceXML))

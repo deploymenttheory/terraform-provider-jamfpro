@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // mainCustomDiffFunc orchestrates all custom diff validations.
@@ -33,28 +35,28 @@ func validateJamfProResourcePrinterDataFields(_ context.Context, diff *schema.Re
 	if useGeneric.(bool) {
 		expectedPPDPath := "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Resources/Generic.ppd"
 		if ppdPath, ok := diff.GetOk("ppd_path"); !ok || ppdPath.(string) != expectedPPDPath {
-			return fmt.Errorf("in 'jamfpro_printer.%s': when 'use_generic' is true, 'ppd_path' must be set to '%s'", resourceName, expectedPPDPath)
+			return fmt.Errorf("%w: in 'jamfpro_printer.%s': when 'use_generic' is true, 'ppd_path' must be set to '%s'", errors.ErrInvalidConfig, resourceName, expectedPPDPath)
 		}
 	}
 
 	// Scenario 2: When 'use_generic' is true, 'ppd' must be empty
 	if useGeneric.(bool) {
 		if ppd, ok := diff.GetOk("ppd"); ok && ppd.(string) != "" {
-			return fmt.Errorf("in 'jamfpro_printer.%s': when 'use_generic' is true, 'ppd' must be empty", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_printer.%s': when 'use_generic' is true, 'ppd' must be empty", errors.ErrInvalidConfig, resourceName)
 		}
 	}
 
 	// Scenario 3: When 'use_generic' is false, 'ppd_path' must not be empty
 	if !useGeneric.(bool) {
 		if ppdPath, ok := diff.GetOk("ppd_path"); !ok || ppdPath == "" {
-			return fmt.Errorf("in 'jamfpro_printer.%s': when 'use_generic' is false, 'ppd_path' must not be empty", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_printer.%s': when 'use_generic' is false, 'ppd_path' must not be empty", errors.ErrInvalidConfig, resourceName)
 		}
 	}
 
 	// Scenario 4: When 'use_generic' is false, 'ppd' must not be empty
 	if !useGeneric.(bool) {
 		if ppd, ok := diff.GetOk("ppd"); !ok || ppd == "" {
-			return fmt.Errorf("in 'jamfpro_printer.%s': when 'use_generic' is false, 'ppd' must not be empty", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_printer.%s': when 'use_generic' is false, 'ppd' must not be empty", errors.ErrInvalidConfig, resourceName)
 		}
 	}
 

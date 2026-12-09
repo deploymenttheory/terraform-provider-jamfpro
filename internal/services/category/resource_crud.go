@@ -17,7 +17,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Category: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Category: %w", err))
 	}
 
 	var creationResponse *jamfpro.ResponseCategoryCreateAndUpdate
@@ -31,7 +31,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Category '%s' after retries: %v", resource.Name, err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Category '%s' after retries: %w", resource.Name, err))
 	}
 
 	d.SetId(creationResponse.ID)

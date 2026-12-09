@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"howett.net/plist"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // GetPayloadScope retrieves the 'PayloadScope' key from the decoded plist data.
@@ -15,7 +17,7 @@ func GetPayloadScope(plistData map[string]any) (string, error) {
 	if scope, ok := plistData["PayloadScope"].(string); ok {
 		return scope, nil
 	}
-	return "", fmt.Errorf("'PayloadScope' key not found in plist")
+	return "", fmt.Errorf("%w: 'PayloadScope' key not found in plist", errors.ErrInvalidConfig)
 }
 
 // CheckPlistIndentationAndWhiteSpace checks the plist XML for proper indentation and whitespace.
@@ -25,13 +27,13 @@ func CheckPlistIndentationAndWhiteSpace(plistStr string) error {
 
 	_, err := plist.Unmarshal([]byte(plistStr), &decoded)
 	if err != nil {
-		return fmt.Errorf("invalid plist: %v", err)
+		return fmt.Errorf("invalid plist: %w", err)
 	}
 
 	// Re-encode the plist to check formatting
 	formatted, err := FormatPlist(plistStr)
 	if err != nil {
-		return fmt.Errorf("error formatting plist: %v", err)
+		return fmt.Errorf("error formatting plist: %w", err)
 	}
 
 	// Normalize both original and formatted plists to compare
@@ -44,13 +46,13 @@ func CheckPlistIndentationAndWhiteSpace(plistStr string) error {
 
 	if len(origLines) != len(formattedLines) {
 		log.Printf("[DEBUG] Line count mismatch: original has %d lines, formatted has %d lines", len(origLines), len(formattedLines))
-		return fmt.Errorf("plist line count mismatch: source has %d lines, formatted has %d lines, check for trailing lines and whitespace", len(origLines), len(formattedLines))
+		return fmt.Errorf("%w: plist line count mismatch: source has %d lines, formatted has %d lines, check for trailing lines and whitespace", errors.ErrInvalidConfig, len(origLines), len(formattedLines))
 	}
 
 	for i := range origLines {
 		if origLines[i] != formattedLines[i] {
 			log.Printf("[DEBUG] Difference at line %d:\nOriginal: %s\nFormatted: %s\n", i+1, origLines[i], formattedLines[i])
-			return fmt.Errorf("plist is not properly indented at line %d", i+1)
+			return fmt.Errorf("%w: plist is not properly indented at line %d", errors.ErrInvalidConfig, i+1)
 		}
 	}
 
@@ -62,7 +64,7 @@ func FormatPlist(plistStr string) (string, error) {
 	var decoded any
 	_, err := plist.Unmarshal([]byte(plistStr), &decoded)
 	if err != nil {
-		return "", fmt.Errorf("invalid plist: %v", err)
+		return "", fmt.Errorf("invalid plist: %w", err)
 	}
 
 	var buf bytes.Buffer

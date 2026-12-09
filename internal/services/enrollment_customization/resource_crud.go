@@ -32,19 +32,19 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 				settings["icon_url"] = uploadResponse.Url
 				brandingSettingsList := []any{settings}
 				if err := d.Set("branding_settings", brandingSettingsList); err != nil {
-					return retry.NonRetryableError(fmt.Errorf("failed to set icon_url in schema: %v", err))
+					return retry.NonRetryableError(fmt.Errorf("failed to set icon_url in schema: %w", err))
 				}
 			}
 			return nil
 		})
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to upload enrollment customization image: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to upload enrollment customization image: %w", err))
 		}
 	}
 
 	resource, err := constructBaseResource(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct enrollment customization: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct enrollment customization: %w", err))
 	}
 
 	var response *jamfpro.ResponseEnrollmentCustomizationCreate
@@ -58,7 +58,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create enrollment customization: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create enrollment customization: %w", err))
 	}
 
 	d.SetId(response.Id)
@@ -73,7 +73,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	hasText := len(textPanes) > 0
 
 	if hasSSO && hasLDAP {
-		return diag.FromErr(fmt.Errorf("invalid combination: SSO and LDAP panes cannot be used together"))
+		return diag.Errorf("invalid combination: SSO and LDAP panes cannot be used together")
 	}
 
 	// Create text panes if present
@@ -81,7 +81,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		for _, paneData := range textPanes {
 			textPane, err := constructTextPane(paneData.(map[string]any))
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to construct text pane: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to construct text pane: %w", err))
 			}
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -93,7 +93,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			})
 
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to create text pane: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to create text pane: %w", err))
 			}
 		}
 	}
@@ -103,7 +103,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		for _, paneData := range ldapPanes {
 			ldapPane, err := constructLDAPPane(paneData.(map[string]any))
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to construct LDAP pane: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to construct LDAP pane: %w", err))
 			}
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -115,7 +115,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			})
 
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to create LDAP pane: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to create LDAP pane: %w", err))
 			}
 		}
 	}
@@ -125,7 +125,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		for _, paneData := range ssoPanes {
 			ssoPane, err := constructSSOPane(paneData.(map[string]any))
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to construct SSO pane: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to construct SSO pane: %w", err))
 			}
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -137,7 +137,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			})
 
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to create SSO pane: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to create SSO pane: %w", err))
 			}
 		}
 	}
@@ -181,7 +181,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to get prestage panes for enrollment customization: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to get prestage panes for enrollment customization: %w", err))
 	}
 
 	// Process and update state for each pane type
@@ -224,7 +224,7 @@ func readTextPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.
 
 	if len(textPanes) > 0 {
 		if err := d.Set("text_pane", textPanes); err != nil {
-			return fmt.Errorf("error setting text_pane: %v", err)
+			return fmt.Errorf("error setting text_pane: %w", err)
 		}
 	}
 
@@ -263,7 +263,7 @@ func readLDAPPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.
 
 	if len(ldapPanes) > 0 {
 		if err := d.Set("ldap_pane", ldapPanes); err != nil {
-			return fmt.Errorf("error setting ldap_pane: %v", err)
+			return fmt.Errorf("error setting ldap_pane: %w", err)
 		}
 	}
 
@@ -302,7 +302,7 @@ func readSSOPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.C
 
 	if len(ssoPanes) > 0 {
 		if err := d.Set("sso_pane", ssoPanes); err != nil {
-			return fmt.Errorf("error setting sso_pane: %v", err)
+			return fmt.Errorf("error setting sso_pane: %w", err)
 		}
 	}
 
@@ -338,20 +338,20 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 					settings["icon_url"] = uploadResponse.Url
 					brandingSettingsList := []any{settings}
 					if err := d.Set("branding_settings", brandingSettingsList); err != nil {
-						return retry.NonRetryableError(fmt.Errorf("failed to set icon_url in schema: %v", err))
+						return retry.NonRetryableError(fmt.Errorf("failed to set icon_url in schema: %w", err))
 					}
 				}
 				return nil
 			})
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to upload enrollment customization image: %v", err))
+				return diag.FromErr(fmt.Errorf("failed to upload enrollment customization image: %w", err))
 			}
 		}
 	}
 
 	resource, err := constructBaseResource(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct enrollment customization: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct enrollment customization: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -363,7 +363,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update enrollment customization: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update enrollment customization: %w", err))
 	}
 
 	// Handle changes to panes
@@ -385,7 +385,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to get prestage panes for enrollment customization: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to get prestage panes for enrollment customization: %w", err))
 		}
 
 		// Create maps of existing panes by type
@@ -468,7 +468,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 				})
 
 				if err != nil {
-					return fmt.Errorf("failed to delete text pane %d: %v", id, err)
+					return fmt.Errorf("failed to delete text pane %d: %w", id, err)
 				}
 			}
 		}
@@ -480,7 +480,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 
 		textPane, err := constructTextPane(newPaneMap)
 		if err != nil {
-			return fmt.Errorf("failed to construct text pane: %v", err)
+			return fmt.Errorf("failed to construct text pane: %w", err)
 		}
 
 		isUpdate := false
@@ -504,7 +504,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			})
 
 			if err != nil {
-				return fmt.Errorf("failed to update text pane %d: %v", paneID, err)
+				return fmt.Errorf("failed to update text pane %d: %w", paneID, err)
 			}
 		} else {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -516,7 +516,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			})
 
 			if err != nil {
-				return fmt.Errorf("failed to create text pane: %v", err)
+				return fmt.Errorf("failed to create text pane: %w", err)
 			}
 		}
 	}
@@ -561,7 +561,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 				})
 
 				if err != nil {
-					return fmt.Errorf("failed to delete LDAP pane %d: %v", id, err)
+					return fmt.Errorf("failed to delete LDAP pane %d: %w", id, err)
 				}
 			}
 		}
@@ -573,7 +573,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 
 		ldapPane, err := constructLDAPPane(newPaneMap)
 		if err != nil {
-			return fmt.Errorf("failed to construct LDAP pane: %v", err)
+			return fmt.Errorf("failed to construct LDAP pane: %w", err)
 		}
 
 		isUpdate := false
@@ -597,7 +597,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			})
 
 			if err != nil {
-				return fmt.Errorf("failed to update LDAP pane %d: %v", paneID, err)
+				return fmt.Errorf("failed to update LDAP pane %d: %w", paneID, err)
 			}
 		} else {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -609,7 +609,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			})
 
 			if err != nil {
-				return fmt.Errorf("failed to create LDAP pane: %v", err)
+				return fmt.Errorf("failed to create LDAP pane: %w", err)
 			}
 		}
 	}
@@ -654,7 +654,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 				})
 
 				if err != nil {
-					return fmt.Errorf("failed to delete SSO pane %d: %v", id, err)
+					return fmt.Errorf("failed to delete SSO pane %d: %w", id, err)
 				}
 			}
 		}
@@ -667,7 +667,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 		// Build the pane object
 		ssoPane, err := constructSSOPane(newPaneMap)
 		if err != nil {
-			return fmt.Errorf("failed to construct SSO pane: %v", err)
+			return fmt.Errorf("failed to construct SSO pane: %w", err)
 		}
 
 		// Check if this is an update or create
@@ -693,7 +693,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 			})
 
 			if err != nil {
-				return fmt.Errorf("failed to update SSO pane %d: %v", paneID, err)
+				return fmt.Errorf("failed to update SSO pane %d: %w", paneID, err)
 			}
 		} else {
 			// Create new pane
@@ -706,7 +706,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 			})
 
 			if err != nil {
-				return fmt.Errorf("failed to create SSO pane: %v", err)
+				return fmt.Errorf("failed to create SSO pane: %w", err)
 			}
 		}
 	}
@@ -728,7 +728,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to delete enrollment customization: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to delete enrollment customization: %w", err))
 	}
 
 	d.SetId("")

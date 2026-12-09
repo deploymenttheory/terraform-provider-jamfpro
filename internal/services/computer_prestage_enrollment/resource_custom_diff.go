@@ -6,6 +6,8 @@ import (
 	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // mainCustomDiffFunc orchestrates all custom diff validations.
@@ -44,11 +46,11 @@ func validatePlatformSSOMode(_ context.Context, diff *schema.ResourceDiff, _ any
 	}
 
 	if bundleID := diff.Get("platform_sso_app_bundle_id").(string); bundleID != "" {
-		return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'psso_config_profile_id' (attended Platform SSO) and 'platform_sso_app_bundle_id' (unattended Platform SSO) are mutually exclusive; set only one", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'psso_config_profile_id' (attended Platform SSO) and 'platform_sso_app_bundle_id' (unattended Platform SSO) are mutually exclusive; set only one", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	if customizationID := diff.Get("enrollment_customization_id").(string); customizationID != "" && customizationID != "0" {
-		return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'enrollment_customization_id' cannot be set when attended Platform SSO ('psso_config_profile_id') is used; set 'enrollment_customization_id' to \"0\" (none) or switch to unattended Platform SSO ('platform_sso_app_bundle_id')", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'enrollment_customization_id' cannot be set when attended Platform SSO ('psso_config_profile_id') is used; set 'enrollment_customization_id' to \"0\" (none) or switch to unattended Platform SSO ('platform_sso_app_bundle_id')", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	return nil
@@ -66,11 +68,11 @@ func validateAuthenticationPrompt(_ context.Context, diff *schema.ResourceDiff, 
 	authPrompt, authPromptOk := diff.GetOk("authentication_prompt")
 
 	if requireAuth.(bool) && !authPromptOk {
-		return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'authentication_prompt' is required when 'require_authentication' is set to true", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'authentication_prompt' is required when 'require_authentication' is set to true", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	if !requireAuth.(bool) && authPromptOk && authPrompt.(string) != "" {
-		return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'authentication_prompt' is not allowed when 'require_authentication' is set to false", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'authentication_prompt' is not allowed when 'require_authentication' is set to false", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	return nil
@@ -86,39 +88,39 @@ func validateRecoveryLockPasswordType(_ context.Context, diff *schema.ResourceDi
 	// Scenario 1: When enable_recovery_lock is false
 	if !enableRecoveryLockOk || !enableRecoveryLock.(bool) {
 		if rotateOk && rotate.(bool) {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'rotate_recovery_lock_password' must be false when 'enable_recovery_lock' is false", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'rotate_recovery_lock_password' must be false when 'enable_recovery_lock' is false", commonerrors.ErrInvalidConfig, resourceName)
 		}
 		if passwordOk && password.(string) != "" {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be empty when 'enable_recovery_lock' is false", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be empty when 'enable_recovery_lock' is false", commonerrors.ErrInvalidConfig, resourceName)
 		}
 		if passwordTypeOk && passwordType.(string) != "MANUAL" {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password_type' must be 'MANUAL' when 'enable_recovery_lock' is false (this is the default value)", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password_type' must be 'MANUAL' when 'enable_recovery_lock' is false (this is the default value)", commonerrors.ErrInvalidConfig, resourceName)
 		}
 		return nil
 	}
 
 	// For scenarios where enable_recovery_lock is true
 	if !passwordTypeOk {
-		return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password_type' must be set when 'enable_recovery_lock' is true", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password_type' must be set when 'enable_recovery_lock' is true", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	switch passwordType.(string) {
 	case "RANDOM":
 		// Scenario 2: Random password with rotation
 		if passwordOk && password.(string) != "" {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be empty when 'recovery_lock_password_type' is 'RANDOM'", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be empty when 'recovery_lock_password_type' is 'RANDOM'", commonerrors.ErrInvalidConfig, resourceName)
 		}
 		// Note: rotate_recovery_lock_password can be either true or false for RANDOM
 	case "MANUAL":
 		// Scenario 3: Manual password without rotation
 		if !passwordOk || password.(string) == "" {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be set and non-empty when 'recovery_lock_password_type' is 'MANUAL'", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be set and non-empty when 'recovery_lock_password_type' is 'MANUAL'", commonerrors.ErrInvalidConfig, resourceName)
 		}
 		if rotateOk && rotate.(bool) {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'rotate_recovery_lock_password' must be false when 'recovery_lock_password_type' is 'MANUAL'", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'rotate_recovery_lock_password' must be false when 'recovery_lock_password_type' is 'MANUAL'", commonerrors.ErrInvalidConfig, resourceName)
 		}
 	default:
-		return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password_type' must be either 'MANUAL' or 'RANDOM'", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password_type' must be either 'MANUAL' or 'RANDOM'", commonerrors.ErrInvalidConfig, resourceName)
 	}
 
 	return nil
@@ -139,7 +141,7 @@ func validateDateFormat(v any, k string) (ws []string, errors []error) {
 	match, _ := regexp.MatchString(datePattern, dateString)
 
 	if !match {
-		errors = append(errors, fmt.Errorf("%q must be in the format YYYY-MM-DD, got: %s", k, dateString))
+		errors = append(errors, fmt.Errorf("%w: %q must be in the format YYYY-MM-DD, got: %s", commonerrors.ErrInvalidConfig, k, dateString))
 	}
 
 	return
@@ -152,12 +154,12 @@ func validateMinimumOSSpecificVersion(_ context.Context, diff *schema.ResourceDi
 
 	if versionType == "MINIMUM_OS_SPECIFIC_VERSION" {
 		if specificVersion == "" {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'minimum_os_specific_version' must be set when 'prestate_minimum_os_target_version_type' is MINIMUM_OS_SPECIFIC_VERSION", resourceName)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'minimum_os_specific_version' must be set when 'prestate_minimum_os_target_version_type' is MINIMUM_OS_SPECIFIC_VERSION", commonerrors.ErrInvalidConfig, resourceName)
 		}
 
 		versionPattern := regexp.MustCompile(`^\d+\.\d+(\.\d+)?$`)
 		if !versionPattern.MatchString(specificVersion) {
-			return fmt.Errorf("in 'jamfpro_computer_prestage_enrollment.%s': 'minimum_os_specific_version' must be a valid version format (e.g. '26.4' or '26.4.1'), got: %s", resourceName, specificVersion)
+			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'minimum_os_specific_version' must be a valid version format (e.g. '26.4' or '26.4.1'), got: %s", commonerrors.ErrInvalidConfig, resourceName, specificVersion)
 		}
 	}
 

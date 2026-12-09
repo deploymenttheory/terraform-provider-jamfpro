@@ -37,13 +37,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, localFilePath, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Package: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Package: %w", err))
 	}
 
 	if localFilePath != "" {
 		initialHash, err := jamfpro.CalculateSHA3_512(localFilePath)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to calculate SHA3-512: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to calculate SHA3-512: %w", err))
 		}
 		resource.SHA3512 = initialHash
 		resource.HashType = "SHA3_512"
@@ -51,13 +51,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 		sha256Hash, err := jamfpro.CalculateSHA256(localFilePath)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to calculate SHA-256: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to calculate SHA-256: %w", err))
 		}
 		resource.SHA256 = sha256Hash
 
 		md5Hash, err := jamfpro.CalculateMD5(localFilePath)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to calculate MD5: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to calculate MD5: %w", err))
 		}
 		resource.MD5 = md5Hash
 	}
@@ -67,7 +67,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		creationResponse, err := client.CreatePackage(*resource)
 
 		if err != nil {
-			return retry.RetryableError(fmt.Errorf("failed to create package metadata in Jamf Pro: %v", err))
+			return retry.RetryableError(fmt.Errorf("failed to create package metadata in Jamf Pro: %w", err))
 		}
 
 		packageID = creationResponse.ID
@@ -78,7 +78,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to make the metadata, exiting: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to make the metadata, exiting: %w", err))
 	}
 
 	// Package file upload (skipped for metadata-only packages)
@@ -91,7 +91,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 			if err != nil {
 				log.Printf("[ERROR] Failed to upload package file '%s': %v", resource.FileName, err)
-				return retry.NonRetryableError(fmt.Errorf("failed to upload package file: %v", err))
+				return retry.NonRetryableError(fmt.Errorf("failed to upload package file: %w", err))
 			}
 
 			log.Printf("[INFO] Package %s file uploaded successfully", resource.FileName)
@@ -104,14 +104,14 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			cleanupErr := client.DeletePackageByID(packageID)
 
 			if cleanupErr != nil {
-				return diag.FromErr(fmt.Errorf("failed to upload package: %v and failed to delete metadata: %v", err, cleanupErr))
+				return diag.FromErr(fmt.Errorf("failed to upload package: %w and failed to delete metadata: %w", err, cleanupErr))
 			}
-			return diag.FromErr(fmt.Errorf("failed to upload Jamf Pro Package '%s': %v", resource.PackageName, err))
+			return diag.FromErr(fmt.Errorf("failed to upload Jamf Pro Package '%s': %w", resource.PackageName, err))
 		}
 
 		if err := verifyPackageUpload(ctx, client, packageID, resource.FileName, resource.SHA3512,
 			d.Timeout(schema.TimeoutCreate), true, false); err != nil {
-			return diag.FromErr(fmt.Errorf("failed to verify Jamf Pro Package '%s': %v", resource.PackageName, err))
+			return diag.FromErr(fmt.Errorf("failed to verify Jamf Pro Package '%s': %w", resource.PackageName, err))
 		}
 
 		files.CleanupDownloadedPackage(d.Get("package_file_source").(string), localFilePath)
@@ -172,7 +172,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, localFilePath, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Package for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Package for update: %w", err))
 	}
 
 	// Check if this is a file-related update or metadata-only update
@@ -182,7 +182,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	if fileChanged {
 		newSHA3512, err := jamfpro.CalculateSHA3_512(localFilePath)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to calculate SHA3-512 hash for %s: %v", localFilePath, err))
+			return diag.FromErr(fmt.Errorf("failed to calculate SHA3-512 hash for %s: %w", localFilePath, err))
 		}
 		resource.SHA3512 = newSHA3512
 		resource.HashType = "SHA3_512"
@@ -190,13 +190,13 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 		newSHA256, err := jamfpro.CalculateSHA256(localFilePath)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to calculate SHA-256: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to calculate SHA-256: %w", err))
 		}
 		resource.SHA256 = newSHA256
 
 		newMD5, err := jamfpro.CalculateMD5(localFilePath)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to calculate MD5: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to calculate MD5: %w", err))
 		}
 		resource.MD5 = newMD5
 	}
@@ -205,14 +205,14 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 		_, err := client.UpdatePackageByID(resourceID, *resource)
 		if err != nil {
-			return retry.RetryableError(fmt.Errorf("failed to update package metadata: %v", err))
+			return retry.RetryableError(fmt.Errorf("failed to update package metadata: %w", err))
 		}
 		log.Printf("[INFO] Package metadata updated successfully")
 		return nil
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Package metadata '%s' (ID: %s): %v",
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Package metadata '%s' (ID: %s): %w",
 			resource.PackageName, resourceID, err))
 	}
 
@@ -224,14 +224,14 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			_, err := client.UploadPackage(resourceID, []string{localFilePath})
 			if err != nil {
-				return retry.RetryableError(fmt.Errorf("failed to upload package file: %v", err))
+				return retry.RetryableError(fmt.Errorf("failed to upload package file: %w", err))
 			}
 			log.Printf("[INFO] Package file uploaded successfully")
 			return nil
 		})
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to upload Jamf Pro Package '%s': %v", resource.PackageName, err))
+			return diag.FromErr(fmt.Errorf("failed to upload Jamf Pro Package '%s': %w", resource.PackageName, err))
 		}
 	}
 
@@ -239,7 +239,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	if fileChanged {
 		if err := verifyPackageUpload(ctx, client, resourceID, resource.FileName, resource.SHA3512,
 			d.Timeout(schema.TimeoutUpdate), false, true); err != nil {
-			return diag.FromErr(fmt.Errorf("failed to verify updated package file: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to verify updated package file: %w", err))
 		}
 
 		files.CleanupDownloadedPackage(d.Get("package_file_source").(string), localFilePath)

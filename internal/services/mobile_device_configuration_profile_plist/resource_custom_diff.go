@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/plist"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -46,16 +47,16 @@ func validatePayload(_ context.Context, diff *schema.ResourceDiff, _ any) error 
 
 	profile, err := plist.UnmarshalPayload(payload)
 	if err != nil {
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile_plist.%s': error unmarshalling payload: %v", resourceName, err)
+		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile_plist.%s': error unmarshalling payload: %w", resourceName, err)
 	}
 
 	if profile.PayloadIdentifier != profile.PayloadUUID {
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile_plist.%s': Top-level PayloadIdentifier should match top-level PayloadUUID", resourceName)
+		return fmt.Errorf("%w: in 'jamfpro_mobile_device_configuration_profile_plist.%s': Top-level PayloadIdentifier should match top-level PayloadUUID", errors.ErrInvalidConfig, resourceName)
 	}
 
 	errs := plist.ValidatePayloadFields(profile)
 	if len(errs) > 0 {
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile_plist.%s': %v", resourceName, errs)
+		return fmt.Errorf("%w: in 'jamfpro_mobile_device_configuration_profile_plist.%s': %v", errors.ErrInvalidConfig, resourceName, errs)
 	}
 
 	return nil
@@ -69,12 +70,12 @@ func validateMobileDeviceConfigurationProfileLevel(_ context.Context, diff *sche
 
 	plistData, err := plist.DecodePlist([]byte(payloads))
 	if err != nil {
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile.%s': error decoding plist data: %v", resourceName, err)
+		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile.%s': error decoding plist data: %w", resourceName, err)
 	}
 
 	payloadScope, err := plist.GetPayloadScope(plistData)
 	if err != nil {
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile.%s': error getting 'PayloadScope' from plist: %v", resourceName, err)
+		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile.%s': error getting 'PayloadScope' from plist: %w", resourceName, err)
 	}
 
 	expectedScope := ""
@@ -84,11 +85,11 @@ func validateMobileDeviceConfigurationProfileLevel(_ context.Context, diff *sche
 	case "User Level":
 		expectedScope = "User"
 	default:
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile.%s': invalid 'level' attribute (%s)", resourceName, level)
+		return fmt.Errorf("%w: in 'jamfpro_mobile_device_configuration_profile.%s': invalid 'level' attribute (%s)", errors.ErrInvalidConfig, resourceName, level)
 	}
 
 	if payloadScope != expectedScope {
-		return fmt.Errorf("in 'jamfpro_mobile_device_configuration_profile.%s': .hcl 'level' attribute (%s) does not match the 'PayloadScope' in the plist (%s). When .hcl 'level' attribute is 'Device Level', the payload value must be 'System'. When .hcl 'level' attribute is 'User Level', the payload value must be 'User'", resourceName, level, payloadScope)
+		return fmt.Errorf("%w: in 'jamfpro_mobile_device_configuration_profile.%s': .hcl 'level' attribute (%s) does not match the 'PayloadScope' in the plist (%s). When .hcl 'level' attribute is 'Device Level', the payload value must be 'System'. When .hcl 'level' attribute is 'User Level', the payload value must be 'User'", errors.ErrInvalidConfig, resourceName, level, payloadScope)
 	}
 
 	return nil

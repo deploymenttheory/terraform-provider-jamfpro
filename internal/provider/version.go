@@ -6,6 +6,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/go-version"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // MinimumSupportedJamfProVersion is the minimum Jamf Pro version supported by this provider
@@ -21,7 +23,7 @@ func CheckJamfProVersion(client *jamfpro.Client) (warning string, err error) {
 	}
 
 	if versionResp == nil || versionResp.Version == nil {
-		return "", fmt.Errorf("received empty version response from Jamf Pro")
+		return "", fmt.Errorf("%w: received empty version response from Jamf Pro", errors.ErrUnexpectedResponse)
 	}
 
 	// Parse the version string to extract the semantic version
@@ -29,7 +31,7 @@ func CheckJamfProVersion(client *jamfpro.Client) (warning string, err error) {
 	fullVersion := *versionResp.Version
 	versionParts := strings.Split(fullVersion, "-")
 	if len(versionParts) == 0 {
-		return "", fmt.Errorf("invalid version format received: %s", fullVersion)
+		return "", fmt.Errorf("%w: invalid version format received: %s", errors.ErrUnexpectedResponse, fullVersion)
 	}
 
 	semanticVersion := versionParts[0]

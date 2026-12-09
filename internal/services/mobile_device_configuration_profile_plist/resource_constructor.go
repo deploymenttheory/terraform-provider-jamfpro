@@ -80,18 +80,18 @@ func constructJamfProMobileDeviceConfigurationProfilePlist(d *schema.ResourceDat
 		var err error
 		existingProfile, err = client.GetMobileDeviceConfigurationProfileByID(resourceID)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get existing mobile device configuration profile by ID %s for update: %v", resourceID, err)
+			return nil, fmt.Errorf("failed to get existing mobile device configuration profile by ID %s for update: %w", resourceID, err)
 		}
 
 		existingPayload := existingProfile.General.Payloads
 		existingPayload = html.UnescapeString(existingPayload)
 		if err := plist.NewDecoder(strings.NewReader(existingPayload)).Decode(&existingPlist); err != nil {
-			return nil, fmt.Errorf("failed to decode existing plist payload from Jamf Pro for update (ID: %s): %v\nPayload attempted:\n%s", resourceID, err, existingPayload)
+			return nil, fmt.Errorf("failed to decode existing plist payload from Jamf Pro for update (ID: %s): %w\nPayload attempted:\n%s", resourceID, err, existingPayload)
 		}
 
 		newPayload := d.Get("payloads").(string)
 		if err := plist.NewDecoder(strings.NewReader(newPayload)).Decode(&newPlist); err != nil {
-			return nil, fmt.Errorf("failed to decode new plist payload from Terraform state for update: %v", err)
+			return nil, fmt.Errorf("failed to decode new plist payload from Terraform state for update: %w", err)
 		}
 
 		// Jamf Pro modifies only the top-level PayloadUUID and PayloadIdentifier upon profile creation.
@@ -116,7 +116,7 @@ func constructJamfProMobileDeviceConfigurationProfilePlist(d *schema.ResourceDat
 
 		encoder := plist.NewEncoder(&buf)
 		if err := encoder.Encode(newPlist); err != nil {
-			return nil, fmt.Errorf("failed to encode updated plist payload: %v", err)
+			return nil, fmt.Errorf("failed to encode updated plist payload: %w", err)
 		}
 
 		// Since we're embedding a Plist (which is XML) inside another XML document (the request),
@@ -134,7 +134,7 @@ func constructJamfProMobileDeviceConfigurationProfilePlist(d *schema.ResourceDat
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Mobile Device Configuration Profile '%s' to XML: %v", resource.General.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Mobile Device Configuration Profile '%s' to XML: %w", resource.General.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Mobile Device Configuration Profile XML:\n%s\n", string(resourceXML))

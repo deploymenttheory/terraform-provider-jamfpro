@@ -22,7 +22,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceReenrollmentSettings, e
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Reenrollment to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Reenrollment to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Reenrollment JSON:\n%s\n", string(resourceJSON))

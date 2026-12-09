@@ -17,7 +17,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct SMTP server settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct SMTP server settings: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -29,7 +29,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create SMTP server settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create SMTP server settings: %w", err))
 	}
 
 	d.SetId("jamfpro_smtp_server_singleton")
@@ -74,7 +74,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct SMTP server settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct SMTP server settings: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -86,7 +86,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update SMTP server settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update SMTP server settings: %w", err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)

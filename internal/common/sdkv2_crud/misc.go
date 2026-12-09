@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"reflect"
 	"strconv"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // getIDField returns the value of the ID field in a response.
@@ -12,7 +14,7 @@ func getIDField(response any) (any, error) {
 
 	idField := v.FieldByName("ID")
 	if !idField.IsValid() {
-		return "", fmt.Errorf("ID field not found in response")
+		return "", fmt.Errorf("%w: ID field not found in response", errors.ErrUnexpectedResponse)
 	}
 
 	str, ok := idField.Interface().(string)
@@ -24,5 +26,5 @@ func getIDField(response any) (any, error) {
 	if ok {
 		return strconv.Itoa(integer), nil
 	}
-	return nil, fmt.Errorf("unsupported type")
+	return nil, fmt.Errorf("%w: unsupported type", errors.ErrInternal)
 }

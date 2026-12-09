@@ -17,7 +17,7 @@ func constructManagedSoftwareUpdateFeatureToggle(d *schema.ResourceData) (*jamfp
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Managed Software Update Feature Toggle to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Managed Software Update Feature Toggle to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Managed Software Update Feature Toggle JSON:\n%s\n", string(resourceJSON))

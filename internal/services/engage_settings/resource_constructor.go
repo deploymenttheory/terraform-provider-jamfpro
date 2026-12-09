@@ -21,7 +21,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceEngageSettings, error) 
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Engage Settings to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Engage Settings to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Engage Settings JSON:\n%s\n", string(resourceJSON))

@@ -106,7 +106,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Mobile Device Application '%s' to XML: %v", resource.General.Name, err)
+		return nil, fmt.Errorf("failed to marshal Mobile Device Application '%s' to XML: %w", resource.General.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Mobile Device Application XML:\n%s\n", string(resourceXML))

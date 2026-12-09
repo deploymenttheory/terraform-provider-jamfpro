@@ -24,7 +24,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceJamfConnectConfig
 
 	for key, val := range profileData {
 		if err := d.Set(key, val); err != nil {
-			diags = append(diags, diag.FromErr(fmt.Errorf("error setting %s: %v", key, err))...)
+			diags = append(diags, diag.FromErr(fmt.Errorf("error setting %s: %w", key, err))...)
 		}
 	}
 

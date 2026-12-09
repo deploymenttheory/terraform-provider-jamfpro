@@ -24,7 +24,7 @@ func construct(d *schema.ResourceData) (*ProtectResources, error) {
 
 	registrationJSON, err := json.MarshalIndent(registration, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Protect Registration to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Protect Registration to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Protect Registration JSON:\n%s\n", string(registrationJSON))
@@ -35,7 +35,7 @@ func construct(d *schema.ResourceData) (*ProtectResources, error) {
 
 	settingsJSON, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Protect Settings to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Protect Settings to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Protect Settings JSON:\n%s\n", string(settingsJSON))

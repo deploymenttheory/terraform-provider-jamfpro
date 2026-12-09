@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // ValidatePayloadFields validates the mapstructure field tags of a ConfigurationProfile struct
@@ -26,7 +28,7 @@ func ValidatePayloadFields(profile *ConfigurationProfile) []error {
 			if strings.Contains(tag, "required") {
 				value := val.Field(i).Interface()
 				if value == "" {
-					errs = append(errs, fmt.Errorf("plist key '%s' is required", field.Name))
+					errs = append(errs, fmt.Errorf("%w: plist key '%s' is required", errors.ErrInvalidConfig, field.Name))
 				}
 			}
 			// Additional validation rules can be added here

@@ -20,7 +20,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	name := d.Get("name").(string)
 
 	if id != "" && name != "" {
-		return diag.FromErr(fmt.Errorf("please provide either 'id' or 'name', not both"))
+		return diag.Errorf("please provide either 'id' or 'name', not both")
 	}
 
 	var getFunc func() (*jamfpro.ResourceDiskEncryptionConfiguration, error)
@@ -38,7 +38,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		}
 		identifier = name
 	default:
-		return diag.FromErr(fmt.Errorf("either 'id' or 'name' must be provided"))
+		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
 	var resource *jamfpro.ResourceDiskEncryptionConfiguration
@@ -52,12 +52,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Disk Encryption Configuration resource with identifier '%s' after retries: %v", identifier, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Disk Encryption Configuration resource with identifier '%s' after retries: %w", identifier, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf("the Jamf Pro Disk Encryption Configuration resource was not found using identifier '%s'", identifier))
+		return diag.Errorf("the Jamf Pro Disk Encryption Configuration resource was not found using identifier '%s'", identifier)
 	}
 
 	d.SetId(strconv.Itoa(resource.ID))

@@ -20,7 +20,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceDeviceEnrollmentUpdate,
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Device Enrollment '%s' to JSON: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Device Enrollment '%s' to JSON: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Device Enrollment JSON:\n%s\n", string(resourceJSON))

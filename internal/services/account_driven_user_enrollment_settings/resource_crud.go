@@ -19,7 +19,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	settings, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Account Driven User Enrollment Settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Account Driven User Enrollment Settings: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -31,7 +31,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Account Driven User Enrollment Settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Account Driven User Enrollment Settings: %w", err))
 	}
 
 	d.SetId("jamfpro_account_driven_user_enrollment_settings_singleton")
@@ -80,7 +80,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	if d.HasChanges("enabled", "expiration_interval_days", "expiration_interval_seconds") {
 		settings, err := construct(d)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Account Driven User Enrollment Settings: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Account Driven User Enrollment Settings: %w", err))
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -92,7 +92,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Account Driven User Enrollment Settings: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro Account Driven User Enrollment Settings: %w", err))
 		}
 	}
 

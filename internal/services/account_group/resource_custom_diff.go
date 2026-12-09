@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // customDiffAccountGroups is a custom diff function for the Jamf Pro Account resource.
@@ -16,7 +18,7 @@ func customDiffAccountGroups(ctx context.Context, d *schema.ResourceDiff, meta a
 
 	if accessLevel == "Site Access" {
 		if _, ok := d.GetOk("site_id"); !ok {
-			return fmt.Errorf("'site' must be set when 'access_level' is 'Site Access'")
+			return fmt.Errorf("%w: 'site' must be set when 'access_level' is 'Site Access'", errors.ErrInvalidConfig)
 		}
 	}
 

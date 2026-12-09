@@ -18,7 +18,7 @@ func setKeystoreData(d *schema.ResourceData, keystore jamfpro.ResourceSSOCertKey
 			"keys":                flattenCertKeys(keystore.Keys),
 		},
 	}); err != nil {
-		return fmt.Errorf("error setting keystore: %v", err)
+		return fmt.Errorf("error setting keystore: %w", err)
 	}
 	return nil
 }
@@ -34,7 +34,7 @@ func setKeystoreDetails(d *schema.ResourceData, details *jamfpro.ResourceSSOKeys
 			"serial_number": details.SerialNumber,
 		},
 	}); err != nil {
-		return fmt.Errorf("error setting keystore details: %v", err)
+		return fmt.Errorf("error setting keystore details: %w", err)
 	}
 	return nil
 }

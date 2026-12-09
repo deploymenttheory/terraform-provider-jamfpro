@@ -40,12 +40,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro API Integration with ID '%s' after retries: %v", resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro API Integration with ID '%s' after retries: %w", resourceID, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return append(diags, diag.FromErr(fmt.Errorf("recieved empty resource"))...)
+		return append(diags, diag.Errorf("received empty resource")...)
 	}
 
 	d.SetId(resourceID)
@@ -61,7 +61,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return nil
 	})
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create or rotate Client secret from Jamf Pro API Integration with ID '%s' after retries: %v", resourceID, err))
+		return diag.FromErr(fmt.Errorf("failed to create or rotate Client secret from Jamf Pro API Integration with ID '%s' after retries: %w", resourceID, err))
 	}
 
 	if err = d.Set("display_name", resource.DisplayName); err != nil {

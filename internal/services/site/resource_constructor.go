@@ -19,7 +19,7 @@ func construct(d *schema.ResourceData) (*jamfpro.SharedResourceSite, error) {
 	// Serialize and pretty-print the Site object as XML for logging
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Site '%s' to XML: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Site '%s' to XML: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Site XML:\n%s\n", string(resourceXML))

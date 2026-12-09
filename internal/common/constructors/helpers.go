@@ -7,6 +7,8 @@ import (
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // ParseResourceID ensures a value can be safely used as an ID in Jamf Pro resources.
@@ -73,7 +75,7 @@ func MapSetToStructs[NestedObjectType any, ListItemPrimitiveType comparable](pat
 
 		value, ok := rawValue.(ListItemPrimitiveType)
 		if !ok {
-			return fmt.Errorf("value in %s has incorrect type: expected %T",
+			return fmt.Errorf("%w: value in %s has incorrect type: expected %T", errors.ErrInternal,
 				path, *new(ListItemPrimitiveType))
 		}
 

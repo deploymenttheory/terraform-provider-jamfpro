@@ -22,12 +22,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	var diags diag.Diagnostics
 	err := checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx, client)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to ensure Jamf Pro Managed Software Update toggle is enabled: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to ensure Jamf Pro Managed Software Update toggle is enabled: %w", err))
 	}
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update: %w", err))
 	}
 
 	var creationResponse *jamfpro.ResponseManagedSoftwareUpdatePlanCreate
@@ -45,17 +45,17 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Managed Software Update after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Managed Software Update after retries: %w", err))
 	}
 
 	if len(creationResponse.Plans) == 0 {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro Managed Software Update: the target group or device has no members, so no plan was created"))
+		return diag.Errorf("failed to create Jamf Pro Managed Software Update: the target group or device has no members, so no plan was created")
 	}
 
 	planUUID := creationResponse.Plans[0].PlanID
 	d.SetId(planUUID)
 	if err := d.Set("plan_uuid", planUUID); err != nil {
-		return diag.FromErr(fmt.Errorf("error setting planID as plan_uuid: %v", err))
+		return diag.FromErr(fmt.Errorf("error setting planID as plan_uuid: %w", err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)

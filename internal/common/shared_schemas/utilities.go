@@ -7,6 +7,8 @@ import (
 	"reflect"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // ExtractNestedObjectsFromSchema is a helper function to extract a list of nested objects from HCL configuration
@@ -24,7 +26,7 @@ func ExtractNestedObjectsFromSchema[NestedObjectType any, ListItemPrimitiveType 
 
 	attrList, ok := getAttr.([]any)
 	if !ok {
-		return fmt.Errorf("failed to cast %s to []any", path)
+		return fmt.Errorf("%w: failed to cast %s to []any", errors.ErrInternal, path)
 	}
 
 	if len(attrList) == 0 {
@@ -44,7 +46,7 @@ func ExtractNestedObjectsFromSchema[NestedObjectType any, ListItemPrimitiveType 
 		if idField.IsValid() && idField.CanSet() {
 			idField.Set(reflect.ValueOf(v.(ListItemPrimitiveType)))
 		} else {
-			return fmt.Errorf("error cannot set field %s", targetField)
+			return fmt.Errorf("%w: error cannot set field %s", errors.ErrInternal, targetField)
 		}
 
 		outList = append(outList, newObj)

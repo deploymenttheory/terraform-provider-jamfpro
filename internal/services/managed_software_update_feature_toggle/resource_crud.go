@@ -18,7 +18,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := constructManagedSoftwareUpdateFeatureToggle(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update Feature Toggle for create: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update Feature Toggle for create: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -30,7 +30,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Managed Software Update Feature Toggle configuration: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Managed Software Update Feature Toggle configuration: %w", err))
 	}
 
 	d.SetId("jamfpro_managed_software_update_feature_toggle_singleton")
@@ -77,7 +77,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	response, err := constructManagedSoftwareUpdateFeatureToggle(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update Feature Toggle for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update Feature Toggle for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -89,7 +89,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Managed Software Update Feature Toggle configuration: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro Managed Software Update Feature Toggle configuration: %w", err))
 	}
 
 	d.SetId("jamfpro_managed_software_update_feature_toggle_singleton")

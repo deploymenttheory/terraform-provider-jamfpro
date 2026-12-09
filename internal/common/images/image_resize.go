@@ -41,7 +41,7 @@ func ResizeImage(img image.Image, format string, originalPath string, maxWidth, 
 
 	tempFile, err := os.Create(tempFilename)
 	if err != nil {
-		return "", fmt.Errorf("failed to create temporary file for resized image: %v", err)
+		return "", fmt.Errorf("failed to create temporary file for resized image: %w", err)
 	}
 	defer tempFile.Close()
 
@@ -56,7 +56,7 @@ func ResizeImage(img image.Image, format string, originalPath string, maxWidth, 
 	}
 
 	if err != nil {
-		return "", fmt.Errorf("failed to encode processed image: %v", err)
+		return "", fmt.Errorf("failed to encode processed image: %w", err)
 	}
 
 	return tempFilename, nil

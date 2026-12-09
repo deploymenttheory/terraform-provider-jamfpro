@@ -20,7 +20,7 @@ func constructJamfProMacOSConfigurationProfilesPlistGenerator(d *schema.Resource
 
 	plistXML, err := plist.ConvertHCLToPlist(d)
 	if err != nil {
-		return nil, fmt.Errorf("failed to generate plist from payloads: %v", err)
+		return nil, fmt.Errorf("failed to generate plist from payloads: %w", err)
 	}
 
 	resource = &jamfpro.ResourceMacOSConfigurationProfile{
@@ -54,7 +54,7 @@ func constructJamfProMacOSConfigurationProfilesPlistGenerator(d *schema.Resource
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro macOS Configuration Profile '%s' to XML: %v", resource.General.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro macOS Configuration Profile '%s' to XML: %w", resource.General.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro macOS Configuration Profile XML:\n%s\n", string(resourceXML))

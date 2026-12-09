@@ -19,7 +19,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceActivationCode, error) 
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Activation Code to XML: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Activation Code to XML: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Activation Code XML:\n%s\n", string(resourceXML))

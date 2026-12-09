@@ -19,7 +19,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro re-enrollment Settings for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro re-enrollment Settings for update: %w", err))
 	}
 
 	enrollmentlock.Mu.Lock()
@@ -33,7 +33,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	enrollmentlock.Mu.Unlock()
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro re-enrollment Settings configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro re-enrollment Settings configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_reenrollment_settings_singleton")
@@ -82,7 +82,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	reenrollmentSettingsConfig, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro re-enrollment Settings for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro re-enrollment Settings for update: %w", err))
 	}
 
 	enrollmentlock.Mu.Lock()
@@ -96,7 +96,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	enrollmentlock.Mu.Unlock()
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro re-enrollment Settings configuration after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to apply Jamf Pro re-enrollment Settings configuration after retries: %w", err))
 	}
 
 	d.SetId("jamfpro_reenrollment_settings_singleton")

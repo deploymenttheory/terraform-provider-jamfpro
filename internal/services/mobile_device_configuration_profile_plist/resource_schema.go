@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -56,7 +57,7 @@ func ResourceJamfProMobileDeviceConfigurationProfilesPlist() *schema.Resource {
 					if v == "Device Level" || v == "User Level" {
 						return
 					}
-					errs = append(errs, fmt.Errorf("%q must be either 'Device Level' or 'User Level', got: %s", key, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be either 'Device Level' or 'User Level', got: %s", errors.ErrInvalidConfig, key, v))
 					return warns, errs
 				},
 			},
@@ -76,7 +77,7 @@ func ResourceJamfProMobileDeviceConfigurationProfilesPlist() *schema.Resource {
 					if v == "Install Automatically" || v == "Make Available in Self Service" {
 						return
 					}
-					errs = append(errs, fmt.Errorf("%q must be either 'Install Automatically' or 'Make Available in Self Service', got: %s", key, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be either 'Install Automatically' or 'Make Available in Self Service', got: %s", errors.ErrInvalidConfig, key, v))
 					return warns, errs
 				},
 			},
@@ -90,13 +91,13 @@ func ResourceJamfProMobileDeviceConfigurationProfilesPlist() *schema.Resource {
 				ValidateFunc: func(val any, key string) (warns []string, errs []error) {
 					v, ok := val.(string)
 					if !ok {
-						errs = append(errs, fmt.Errorf("%q must be a string, got: %T", key, val))
+						errs = append(errs, fmt.Errorf("%w: %q must be a string, got: %T", errors.ErrInternal, key, val))
 						return warns, errs
 					}
 					if v == "All" || v == "Newly Assigned" {
 						return
 					}
-					errs = append(errs, fmt.Errorf("%q must be either 'All' or 'Newly Assigned', got: %s", key, v))
+					errs = append(errs, fmt.Errorf("%w: %q must be either 'All' or 'Newly Assigned', got: %s", errors.ErrInvalidConfig, key, v))
 					return warns, errs
 				},
 			},

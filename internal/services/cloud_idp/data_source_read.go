@@ -18,7 +18,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	displayName := d.Get("display_name").(string)
 
 	if resourceID == "" && displayName == "" {
-		return diag.FromErr(fmt.Errorf("either 'id' or 'display_name' must be provided"))
+		return diag.Errorf("either 'id' or 'display_name' must be provided")
 	}
 
 	var resource *jamfpro.ResourceCloudIdentityProvider
@@ -54,12 +54,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 			lookupMethod = "display_name"
 			lookupValue = displayName
 		}
-		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Cloud Identity Provider with %s '%s' after retries: %v", lookupMethod, lookupValue, err))
+		return diag.FromErr(fmt.Errorf("failed to read Jamf Pro Cloud Identity Provider with %s '%s' after retries: %w", lookupMethod, lookupValue, err))
 	}
 
 	if resource == nil {
 		d.SetId("")
-		return diag.FromErr(fmt.Errorf("the Jamf Pro Cloud Identity Provider was not found"))
+		return diag.Errorf("the Jamf Pro Cloud Identity Provider was not found")
 	}
 
 	d.SetId(resource.ID)

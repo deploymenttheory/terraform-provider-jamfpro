@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // resourceJamfProDiskEncryptionConfigurations defines the schema and CRUD operations for managing Jamf Pro Disk Encryption Configurations in Terraform.
@@ -53,7 +55,7 @@ func ResourceJamfProDiskEncryptionConfigurations() *schema.Resource {
 					}
 
 					if !found {
-						errs = append(errs, fmt.Errorf("%q must be one of [%s], got '%s'", key, strings.Join(validValues, ", "), value))
+						errs = append(errs, fmt.Errorf("%w: %q must be one of [%s], got '%s'", errors.ErrInvalidConfig, key, strings.Join(validValues, ", "), value))
 					}
 
 					return
@@ -76,7 +78,7 @@ func ResourceJamfProDiskEncryptionConfigurations() *schema.Resource {
 					}
 
 					if !found {
-						errs = append(errs, fmt.Errorf("%q must be one of [%s], got '%s'", key, strings.Join(validValues, ", "), value))
+						errs = append(errs, fmt.Errorf("%w: %q must be one of [%s], got '%s'", errors.ErrInvalidConfig, key, strings.Join(validValues, ", "), value))
 					}
 
 					return

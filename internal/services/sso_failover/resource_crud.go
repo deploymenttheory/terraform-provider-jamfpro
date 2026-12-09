@@ -26,7 +26,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create SSO failover settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create SSO failover settings: %w", err))
 	}
 
 	d.SetId("jamfpro_sso_failover_singleton")

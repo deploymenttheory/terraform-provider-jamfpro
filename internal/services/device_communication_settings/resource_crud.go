@@ -18,7 +18,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct device communication settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct device communication settings: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -30,7 +30,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create device communication settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create device communication settings: %w", err))
 	}
 
 	d.SetId("jamfpro_device_communication_settings_singleton")
@@ -75,7 +75,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct device communication settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct device communication settings: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -87,7 +87,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update device communication settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update device communication settings: %w", err))
 	}
 
 	return append(diags, readNoCleanup(ctx, d, meta)...)

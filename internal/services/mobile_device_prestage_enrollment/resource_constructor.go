@@ -90,7 +90,7 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceMobileDe
 	// Serialize and pretty-print the inventory collection object as JSON for logging
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Mobile Device Prestage to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Mobile Device Prestage to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Mobile Device Prestage JSON:\n%s\n", string(resourceJSON))

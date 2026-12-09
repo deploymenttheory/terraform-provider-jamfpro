@@ -38,12 +38,12 @@ func applyEnrollmentSettings(ctx context.Context, d *schema.ResourceData, client
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("failed to read current enrollment settings: %v", err)
+		return fmt.Errorf("failed to read current enrollment settings: %w", err)
 	}
 
 	enrollmentSettings, err := constructEnrollmentSettings(d, current)
 	if err != nil {
-		return fmt.Errorf("failed to construct enrollment settings: %v", err)
+		return fmt.Errorf("failed to construct enrollment settings: %w", err)
 	}
 
 	err = retry.RetryContext(ctx, timeout, func() *retry.RetryError {
@@ -55,7 +55,7 @@ func applyEnrollmentSettings(ctx context.Context, d *schema.ResourceData, client
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("failed to update enrollment settings: %v", err)
+		return fmt.Errorf("failed to update enrollment settings: %w", err)
 	}
 
 	return nil
@@ -70,13 +70,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Step 1: Update main enrollment settings (API doesn't have a true "create" operation)
 	if err := applyEnrollmentSettings(ctx, d, client, d.Timeout(schema.TimeoutCreate)); err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update enrollment settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update enrollment settings: %w", err))
 	}
 
 	// Step 2: Create language messaging configurations
 	messagingList, err := constructEnrollmentMessaging(d, client)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct enrollment messaging: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct enrollment messaging: %w", err))
 	}
 
 	for i := range messagingList {
@@ -84,7 +84,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		languageCode := message.LanguageCode
 
 		if languageCode == "" {
-			return diag.FromErr(fmt.Errorf("cannot update language message for '%s': empty language code", message.Name))
+			return diag.Errorf("cannot update language message for '%s': empty language code", message.Name)
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -96,7 +96,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to update enrollment message for language '%s' (code: %s): %v",
+			return diag.FromErr(fmt.Errorf("failed to update enrollment message for language '%s' (code: %s): %w",
 				message.Name, languageCode, err))
 		}
 	}
@@ -104,7 +104,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	// Step 3: Create directory service group enrollment settings
 	accessGroups, err := constructDirectoryServiceGroupSettings(d)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct directory service group settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct directory service group settings: %w", err))
 	}
 
 	for i := range accessGroups {
@@ -129,7 +129,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to create directory service group enrollment setting for group '%s': %v", group.Name, err))
+			return diag.FromErr(fmt.Errorf("failed to create directory service group enrollment setting for group '%s': %w", group.Name, err))
 		}
 	}
 
@@ -238,7 +238,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Step 1: Update main enrollment settings
 	if err := applyEnrollmentSettings(ctx, d, client, d.Timeout(schema.TimeoutUpdate)); err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update base enrollment settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update base enrollment settings: %w", err))
 	}
 
 	// Step 2: Process language messaging settings
@@ -258,7 +258,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to fetch configured enrollment messages for cleanup: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to fetch configured enrollment messages for cleanup: %w", err))
 		}
 
 		// Step 2.2: Identify and delete all non-English messages
@@ -285,20 +285,20 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			})
 
 			if deleteErr != nil {
-				return diag.FromErr(fmt.Errorf("failed to delete enrollment message for language '%s': %v", languageCode, deleteErr))
+				return diag.FromErr(fmt.Errorf("failed to delete enrollment message for language '%s': %w", languageCode, deleteErr))
 			}
 		}
 
 		// Step 2.3: Reconstruct and reapply updated messaging config
 		messagingList, err := constructEnrollmentMessaging(d, client)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to construct enrollment messaging: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to construct enrollment messaging: %w", err))
 		}
 
 		for i := range messagingList {
 			message := &messagingList[i]
 			if message.LanguageCode == "" {
-				return diag.FromErr(fmt.Errorf("cannot update enrollment message for language '%s': empty language code", message.Name))
+				return diag.Errorf("cannot update enrollment message for language '%s': empty language code", message.Name)
 			}
 
 			log.Printf("[DEBUG] Creating/updating language configuration for '%s' (%s)", message.Name, message.LanguageCode)
@@ -311,7 +311,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			})
 
 			if err != nil {
-				return diag.FromErr(fmt.Errorf("failed to update enrollment message for language '%s' (code: %s): %v", message.Name, message.LanguageCode, err))
+				return diag.FromErr(fmt.Errorf("failed to update enrollment message for language '%s' (code: %s): %w", message.Name, message.LanguageCode, err))
 			}
 		}
 	}
@@ -387,7 +387,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		// 3.2: Create new directory service group settings from Terraform config
 		groupsToCreate, err := constructDirectoryServiceGroupSettings(d)
 		if err != nil {
-			return diag.FromErr(fmt.Errorf("failed to construct directory service group settings for creation: %v", err))
+			return diag.FromErr(fmt.Errorf("failed to construct directory service group settings for creation: %w", err))
 		}
 
 		log.Printf("[DEBUG] Creating %d directory service groups from Terraform configuration.", len(groupsToCreate))

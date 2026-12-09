@@ -24,7 +24,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceBuilding, error) {
 	// Serialize and pretty-print the Building object as JSON for logging
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Pro Building '%s' to JSON: %v", resource.Name, err)
+		return nil, fmt.Errorf("failed to marshal Jamf Pro Building '%s' to JSON: %w", resource.Name, err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Pro Building JSON:\n%s\n", string(resourceJSON))

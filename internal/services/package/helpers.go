@@ -9,6 +9,8 @@ import (
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // verifyPackageUpload attempts to verify a package upload by comparing SHA3-512 hashes.
@@ -31,15 +33,15 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 
 		uploadedPackage, err := client.GetPackageByID(packageID)
 		if err != nil {
-			return retry.RetryableError(fmt.Errorf("failed to verify uploaded package: %v", err))
+			return retry.RetryableError(fmt.Errorf("failed to verify uploaded package: %w", err))
 		}
 
 		if uploadedPackage.HashValue == "" {
-			return retry.RetryableError(fmt.Errorf("waiting for package hash calculation to complete"))
+			return retry.RetryableError(fmt.Errorf("%w: waiting for package hash calculation to complete", errors.ErrNotReady))
 		}
 
 		if uploadedPackage.HashType != "SHA3_512" || uploadedPackage.HashValue != expectedHash {
-			return retry.RetryableError(fmt.Errorf("package hash verification pending: expected=%s, got=%s (type: %s)",
+			return retry.RetryableError(fmt.Errorf("%w: package hash verification pending: expected=%s, got=%s (type: %s)", errors.ErrNotReady,
 				expectedHash, uploadedPackage.HashValue, uploadedPackage.HashType))
 		}
 
@@ -56,7 +58,7 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 				}
 
 				if err := client.DeletePackageByID(packageID); err != nil {
-					return retry.RetryableError(fmt.Errorf("failed to clean up package %s: %v", packageID, err))
+					return retry.RetryableError(fmt.Errorf("failed to clean up package %s: %w", packageID, err))
 				}
 
 				log.Printf("[INFO] Successfully cleaned up package %s after verification failure", packageID)
@@ -68,7 +70,7 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 			}
 		}
 
-		return fmt.Errorf("failed to verify package upload: %v", err)
+		return fmt.Errorf("failed to verify package upload: %w", err)
 	}
 
 	return nil

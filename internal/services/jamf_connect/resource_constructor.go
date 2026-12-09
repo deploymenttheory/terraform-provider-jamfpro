@@ -18,7 +18,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceJamfConnectConfigProfil
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal Jamf Connect Config Profile to JSON: %v", err)
+		return nil, fmt.Errorf("failed to marshal Jamf Connect Config Profile to JSON: %w", err)
 	}
 
 	log.Printf("[DEBUG] Constructed Jamf Connect Config Profile JSON:\n%s\n", string(resourceJSON))

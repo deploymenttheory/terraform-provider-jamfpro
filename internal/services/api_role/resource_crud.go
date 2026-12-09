@@ -21,7 +21,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d, meta)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro API Role for create: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro API Role for create: %w", err))
 	}
 
 	var createdRole *jamfpro.ResourceAPIRole
@@ -35,7 +35,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro API Role after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create Jamf Pro API Role after retries: %w", err))
 	}
 
 	d.SetId(createdRole.ID)
@@ -75,7 +75,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	resource, err := construct(d, meta)
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro API Role for update: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro API Role for update: %w", err))
 	}
 
 	roleID := d.Id()
@@ -94,7 +94,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro API Role after retries: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to update Jamf Pro API Role after retries: %w", err))
 	}
 
 	d.SetId(updatedRole.ID)

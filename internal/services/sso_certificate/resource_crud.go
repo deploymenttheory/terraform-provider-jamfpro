@@ -26,7 +26,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to create SSO certificate: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to create SSO certificate: %w", err))
 	}
 
 	d.SetId("jamfpro_sso_certificate_singleton")
@@ -82,7 +82,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	})
 
 	if err != nil {
-		return append(diags, diag.FromErr(fmt.Errorf("failed to delete SSO certificate: %v", err))...)
+		return append(diags, diag.FromErr(fmt.Errorf("failed to delete SSO certificate: %w", err))...)
 	}
 
 	d.SetId("")

@@ -26,7 +26,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	})
 
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("failed to read SSO certificate settings: %v", err))
+		return diag.FromErr(fmt.Errorf("failed to read SSO certificate settings: %w", err))
 	}
 
 	d.SetId(fmt.Sprintf("jamfpro_sso_certificate_%s", response.Keystore.KeystoreFileName))

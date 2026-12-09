@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 func getPolicySchemaUserInteraction() *schema.Resource {
@@ -33,7 +35,7 @@ func getPolicySchemaUserInteraction() *schema.Resource {
 				ValidateFunc: func(val any, key string) (warns []string, errs []error) {
 					v := val.(int)
 					if v%1440 != 0 {
-						errs = append(errs, fmt.Errorf("%q must be a multiple of 1440 (minutes in day), got: %d", key, v))
+						errs = append(errs, fmt.Errorf("%w: %q must be a multiple of 1440 (minutes in day), got: %d", errors.ErrInvalidConfig, key, v))
 					}
 					return
 				},

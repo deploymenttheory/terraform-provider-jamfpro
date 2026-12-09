@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // validateComputerCheckinDependencies checks the interdependencies of fields in the computer checkin configuration.
@@ -45,7 +47,7 @@ func validateComputerCheckinDependencies(d *schema.ResourceDiff) error {
 
 	// If there are any error messages, return them with a constant format string
 	if len(errorMessages) > 0 {
-		return fmt.Errorf("validation failed: %s", strings.Join(errorMessages, "; "))
+		return fmt.Errorf("%w: validation failed: %s", errors.ErrInvalidConfig, strings.Join(errorMessages, "; "))
 	}
 
 	return nil
