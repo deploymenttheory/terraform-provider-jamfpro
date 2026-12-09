@@ -3,8 +3,9 @@ package smart_computer_group
 import (
 	"context"
 	"fmt"
+	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -12,7 +13,7 @@ import (
 )
 
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	resourceID := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -21,14 +22,18 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceComputerGroup
+	var resource *computer_groups.ResourceComputerGroup
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 
 		if name != "" {
-			resource, apiErr = client.GetComputerGroupByName(name)
+			resource, _, apiErr = client.ClassicAPI.ComputerGroups.GetByName(ctx, name)
 		} else {
-			resource, apiErr = client.GetComputerGroupByID(resourceID)
+			id, convErr := strconv.Atoi(resourceID)
+			if convErr != nil {
+				return retry.NonRetryableError(convErr)
+			}
+			resource, _, apiErr = client.ClassicAPI.ComputerGroups.GetByID(ctx, id)
 		}
 
 		if apiErr != nil {
