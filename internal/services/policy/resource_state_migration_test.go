@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
@@ -119,7 +119,7 @@ func TestPolicyOrderedListsKeepConfiguredOrder(t *testing.T) {
 	input := policySetFixture()
 	data := schema.TestResourceDataRaw(t, r.Schema, input)
 	data.SetId("42")
-	var payload jamfpro.ResourcePolicy
+	var payload policies.ResourcePolicy
 	constructPayloadPrinters(data, &payload)
 	constructPayloadDockItems(data, &payload)
 	require.Equal(t, []string{"Printer B", "Printer A"}, []string{payload.Printers.Printer[0].Name, payload.Printers.Printer[1].Name})
@@ -170,7 +170,7 @@ func TestPolicySetReorderingAndChanges(t *testing.T) {
 func TestPolicySetConstructAndPasswordRefresh(t *testing.T) {
 	r := ResourceJamfProPolicies()
 	data := schema.TestResourceDataRaw(t, r.Schema, policySetFixture())
-	var payload jamfpro.ResourcePolicy
+	var payload policies.ResourcePolicy
 	constructSelfService(data, &payload)
 	constructPayloadPackages(data, &payload)
 	constructPayloadScripts(data, &payload)

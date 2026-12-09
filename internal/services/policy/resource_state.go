@@ -3,13 +3,13 @@ package policy
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // Parent func for invdividual stating functions
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourcePolicy) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *policies.ResourcePolicy) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", strconv.Itoa(resp.General.ID)); err != nil {

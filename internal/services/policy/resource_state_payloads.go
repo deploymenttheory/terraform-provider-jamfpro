@@ -7,13 +7,13 @@ import (
 	"log"
 	"reflect"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // Parent func for stating payloads. Constructs var with prep funcs and states as one here.
-func statePayloads(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *diag.Diagnostics) {
+func statePayloads(d *schema.ResourceData, resp *policies.ResourcePolicy, diags *diag.Diagnostics) {
 	out := make([]map[string]any, 0)
 	out = append(out, make(map[string]any, 1))
 
@@ -55,7 +55,7 @@ func statePayloads(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *
 }
 
 // prepStatePayloadDiskEncryption reads response and preps disk encryption payload items for stating
-func prepStatePayloadDiskEncryption(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadDiskEncryption(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	defaults := map[string]any{
 		"action":                           "none",
 		"disk_encryption_configuration_id": 0,
@@ -88,7 +88,7 @@ func prepStatePayloadDiskEncryption(out *[]map[string]any, resp *jamfpro.Resourc
 }
 
 // Reads response and preps package payload items
-func prepStatePayloadPackages(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadPackages(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	if len(resp.PackageConfiguration.Packages) == 0 {
 		return
 	}
@@ -110,7 +110,7 @@ func prepStatePayloadPackages(out *[]map[string]any, resp *jamfpro.ResourcePolic
 }
 
 // Reads response and preps script payload items
-func prepStatePayloadScripts(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadScripts(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	if resp.Scripts == nil {
 		log.Println("No scripts found")
 		return
@@ -162,7 +162,7 @@ func prepStatePayloadScripts(out *[]map[string]any, resp *jamfpro.ResourcePolicy
 }
 
 // prepStatePayloadPrinters reads response and preps printer payload items for stating
-func prepStatePayloadPrinters(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadPrinters(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	if resp.Printers.Printer == nil {
 		return
 	}
@@ -183,7 +183,7 @@ func prepStatePayloadPrinters(out *[]map[string]any, resp *jamfpro.ResourcePolic
 }
 
 // Reads response and preps dock items payload items
-func prepStatePayloadDockItems(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadDockItems(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	if resp.DockItems == nil {
 		return
 	}
@@ -203,7 +203,7 @@ func prepStatePayloadDockItems(out *[]map[string]any, resp *jamfpro.ResourcePoli
 
 // prepStatePayloadAccountMaintenance reads response and preps account maintenance payload items.
 // If all values are default, do not set the account_maintenance block
-func prepStatePayloadAccountMaintenance(out *[]map[string]any, resp *jamfpro.ResourcePolicy, d *schema.ResourceData) {
+func prepStatePayloadAccountMaintenance(out *[]map[string]any, resp *policies.ResourcePolicy, d *schema.ResourceData) {
 	accountMaintenanceMap := make(map[string]any)
 
 	if resp.AccountMaintenance.Accounts != nil {
@@ -291,7 +291,7 @@ func prepStatePayloadAccountMaintenance(out *[]map[string]any, resp *jamfpro.Res
 }
 
 // prepStatePayloadFilesProcesses reads response and preps files and processes payload items.
-func prepStatePayloadFilesProcesses(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadFilesProcesses(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	defaults := map[string]any{
 		"search_by_path":         "",
 		"delete_file":            false,
@@ -330,7 +330,7 @@ func prepStatePayloadFilesProcesses(out *[]map[string]any, resp *jamfpro.Resourc
 }
 
 // prepStatePayloadUserInteraction Reads response and preps user interaction payload items. If all values are default, do not set the user_interaction block
-func prepStatePayloadUserInteraction(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadUserInteraction(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	defaults := map[string]any{
 		"message_start":            "",
 		"allow_users_to_defer":     false,
@@ -363,7 +363,7 @@ func prepStatePayloadUserInteraction(out *[]map[string]any, resp *jamfpro.Resour
 }
 
 // Reads response and preps reboot payload items
-func prepStatePayloadReboot(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadReboot(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	defaults := map[string]any{
 		"message":                        "",
 		"specify_startup":                "",
@@ -402,7 +402,7 @@ func prepStatePayloadReboot(out *[]map[string]any, resp *jamfpro.ResourcePolicy)
 }
 
 // prepStatePayloadMaintenance Reads response and preps maintenance payload items. If all values are default, do not set the maintenance block
-func prepStatePayloadMaintenance(out *[]map[string]any, resp *jamfpro.ResourcePolicy) {
+func prepStatePayloadMaintenance(out *[]map[string]any, resp *policies.ResourcePolicy) {
 	v := reflect.ValueOf(resp.Maintenance)
 
 	allDefault := true
