@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/icon"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/files"
@@ -25,7 +25,7 @@ var (
 
 // create is responsible for initializing the Jamf Pro Icon configuration in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	filePath, err := construct(d)
@@ -33,10 +33,10 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		return diag.FromErr(fmt.Errorf("%w: %w", ErrConstructIconPath, err))
 	}
 
-	var uploadResponse *jamfpro.ResponseIconUpload
+	var uploadResponse *icon.ResourceIcon
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		uploadResponse, apiErr = client.UploadIcon(filePath)
+		uploadResponse, _, apiErr = client.JamfProAPI.Icon.UploadV1FromFile(ctx, filePath)
 		if apiErr != nil {
 			return retry.RetryableError(fmt.Errorf("%w: %w", ErrUploadIcon, apiErr))
 		}
@@ -59,7 +59,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Icon configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resourceID := d.Id()
@@ -68,10 +68,10 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 		return diag.FromErr(fmt.Errorf("%w %s: %w", ErrParseIconID, resourceID, err))
 	}
 
-	var response *jamfpro.ResponseIconUpload
+	var response *icon.ResourceIcon
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetIconByID(iconID)
+		response, _, apiErr = client.JamfProAPI.Icon.GetByIDV1(ctx, iconID)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -97,7 +97,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro Icon configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	if d.HasChange("icon_file_path") || d.HasChange("icon_file_web_source") || d.HasChange("icon_file_base64") {
@@ -107,7 +107,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			uploadResponse, apiErr := client.UploadIcon(filePath)
+			uploadResponse, _, apiErr := client.JamfProAPI.Icon.UploadV1FromFile(ctx, filePath)
 			if apiErr != nil {
 				return retry.RetryableError(fmt.Errorf("%w: %w", ErrUploadIcon, apiErr))
 			}
