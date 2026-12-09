@@ -11,24 +11,24 @@ import (
 
 // create is responsible for creating a new Jamf Pro Mac Application in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateMacApplication,
+		meta.(*clients.Clients).V2.ClassicAPI.MacApplications.Create,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro Mac Application Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetMacApplicationByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MacApplications.GetByID,
 		updateState,
 	)
 }
@@ -45,22 +45,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Mac Application on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateMacApplicationByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MacApplications.UpdateByID,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a Jamf Pro Mac Application.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteMacApplicationByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MacApplications.DeleteByID,
 	)
 }
