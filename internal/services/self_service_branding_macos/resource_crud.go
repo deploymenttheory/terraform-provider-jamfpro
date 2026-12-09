@@ -12,24 +12,24 @@ import (
 
 // create creates a new self-service branding configuration using the shared common helper
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreateSelfServiceBrandingMacOS,
+		meta.(*clients.Clients).V2.JamfProAPI.SelfServiceBrandingMacos.Create,
 		readNoCleanup,
 	)
 }
 
 // read reads the resource state using the shared common helper
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetSelfServiceBrandingMacOSByID,
+		meta.(*clients.Clients).V2.JamfProAPI.SelfServiceBrandingMacos.GetByID,
 		updateState,
 	)
 }
@@ -43,21 +43,21 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update updates the resource using the shared common helper
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdateSelfServiceBrandingMacOSByID,
+		meta.(*clients.Clients).V2.JamfProAPI.SelfServiceBrandingMacos.UpdateByID,
 		readNoCleanup,
 	)
 }
 
 // delete deletes the resource using the shared common helper
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(ctx,
+	return crud.DeleteV2(ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteSelfServiceBrandingMacOSByID,
+		meta.(*clients.Clients).V2.JamfProAPI.SelfServiceBrandingMacos.DeleteByID,
 	)
 }
