@@ -82,11 +82,13 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 
 // calculateSHA256 returns the hex SHA-256 of the file, as the old SDK's CalculateSHA256 did.
 func calculateSHA256(filePath string) (string, error) {
+	// #nosec G304 -- the path is the package file named in the user's Terraform configuration.
 	file, err := os.Open(filePath)
 	if err != nil {
 		return "", fmt.Errorf("failed to open file for SHA-256 calculation: %w", err)
 	}
-	defer file.Close()
+	// The file is only read, so a failed close loses nothing.
+	defer func() { _ = file.Close() }()
 
 	hash := sha256.New()
 	if _, err := io.Copy(hash, file); err != nil {
