@@ -210,6 +210,13 @@ func constructPurchasingInformation(data map[string]any, isUpdate bool) computer
 
 // constructAccountSettings constructs the AccountSettings subset of a Computer Prestage resource.
 func constructAccountSettings(data map[string]any, isUpdate bool) *computer_prestages.AccountSettings {
+	// The SDK accepts only CUSTOM, DEVICE_OWNER or no value, so UNKNOWN
+	// ("leave it unconfigured") is sent as no value.
+	prefillType := data["prefill_type"].(string)
+	if prefillType == "UNKNOWN" {
+		prefillType = ""
+	}
+
 	return &computer_prestages.AccountSettings{
 		ID:                                      "-1",
 		PayloadConfigured:                       new(data["payload_configured"].(bool)),
@@ -220,7 +227,7 @@ func constructAccountSettings(data map[string]any, isUpdate bool) *computer_pres
 		LocalUserManaged:                        new(data["local_user_managed"].(bool)),
 		UserAccountType:                         data["user_account_type"].(string),
 		PrefillPrimaryAccountInfoFeatureEnabled: new(data["prefill_primary_account_info_feature_enabled"].(bool)),
-		PrefillType:                             data["prefill_type"].(string),
+		PrefillType:                             prefillType,
 		PrefillAccountFullName:                  data["prefill_account_full_name"].(string),
 		PrefillAccountUserName:                  data["prefill_account_user_name"].(string),
 		PreventPrefillInfoFromModification:      new(data["prevent_prefill_info_from_modification"].(bool)),
