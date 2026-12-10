@@ -22,7 +22,9 @@ func updateState(d *schema.ResourceData, response *accounts_groups.ResourceAccou
 	}
 
 	if response.LdapServer.ID != 0 {
-		d.Set("identity_server_id", response.LdapServer.ID)
+		if err := d.Set("identity_server_id", response.LdapServer.ID); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
 
 	d.Set("site_id", response.Site.ID)
