@@ -3,11 +3,15 @@ package packages
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"log"
+	"os"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
@@ -26,12 +30,12 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		if refreshInventory {
 			time.Sleep(5 * time.Second)
-			if err := client.RefreshCloudDistributionPointInventoryV1(fileName); err != nil {
+			if _, err := client.JamfProAPI.CloudDistributionPoint.RefreshInventoryV1(ctx, fileName); err != nil {
 				log.Printf("[WARN] Failed to refresh JCDS inventory for %s during verification: %v", fileName, err)
 			}
 		}
 
-		uploadedPackage, err := client.GetPackageByID(packageID)
+		uploadedPackage, _, err := client.JamfProAPI.Packages.GetByIDV1(ctx, packageID)
 		if err != nil {
 			return retry.RetryableError(fmt.Errorf("failed to verify uploaded package: %w", err))
 		}
@@ -57,7 +61,7 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 					return nil
 				}
 
-				if err := client.DeletePackageByID(packageID); err != nil {
+				if _, err := client.JamfProAPI.Packages.DeleteByIDV1(ctx, packageID); err != nil {
 					return retry.RetryableError(fmt.Errorf("failed to clean up package %s: %w", packageID, err))
 				}
 
@@ -74,4 +78,22 @@ func verifyPackageUpload(ctx context.Context, client *jamfpro.Client, packageID 
 	}
 
 	return nil
+}
+
+// calculateSHA256 returns the hex SHA-256 of the file, as the old SDK's CalculateSHA256 did.
+func calculateSHA256(filePath string) (string, error) {
+	// #nosec G304 -- the path is the package file named in the user's Terraform configuration.
+	file, err := os.Open(filePath)
+	if err != nil {
+		return "", fmt.Errorf("failed to open file for SHA-256 calculation: %w", err)
+	}
+	// The file is only read, so a failed close loses nothing.
+	defer func() { _ = file.Close() }()
+
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", fmt.Errorf("failed to calculate SHA-256: %w", err)
+	}
+
+	return hex.EncodeToString(hash.Sum(nil)), nil
 }
