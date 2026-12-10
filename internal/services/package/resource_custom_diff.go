@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/shared/crypto"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
@@ -94,7 +94,7 @@ func computeFileHash(_ context.Context, d *schema.ResourceDiff, _ any) error {
 		return nil
 	}
 
-	localHash, err := jamfpro.CalculateSHA3_512(filePath)
+	localHash, err := crypto.CalculateSHA3_512(filePath)
 	if err != nil {
 		return fmt.Errorf("failed to calculate SHA3-512 hash of package file: %w", err)
 	}

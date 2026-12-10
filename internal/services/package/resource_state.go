@@ -2,119 +2,57 @@
 package packages
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/packages"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // Helper function to update Terraform state
-func updateState(d *schema.ResourceData, resource *jamfpro.ResourcePackage) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resource *packages.ResourcePackage) diag.Diagnostics {
 	var diags diag.Diagnostics
 
-	if err := d.Set("package_name", resource.PackageName); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
+	values := map[string]any{
+		"package_name":          resource.PackageName,
+		"filename":              resource.FileName,
+		"category_id":           resource.CategoryID,
+		"info":                  resource.Info,
+		"notes":                 resource.Notes,
+		"priority":              resource.Priority,
+		"os_requirements":       resource.OSRequirements,
+		"fill_user_template":    resource.FillUserTemplate,
+		"indexed":               resource.Indexed,
+		"fill_existing_users":   resource.FillExistingUsers,
+		"swu":                   resource.SWU,
+		"reboot_required":       resource.RebootRequired,
+		"self_heal_notify":      resource.SelfHealNotify,
+		"self_healing_action":   resource.SelfHealingAction,
+		"os_install":            resource.OSInstall,
+		"serial_number":         resource.SerialNumber,
+		"parent_package_id":     resource.ParentPackageID,
+		"base_path":             resource.BasePath,
+		"suppress_updates":      resource.SuppressUpdates,
+		"cloud_transfer_status": resource.CloudTransferStatus,
+		"ignore_conflicts":      resource.IgnoreConflicts,
+		"suppress_from_dock":    resource.SuppressFromDock,
+		"suppress_eula":         resource.SuppressEula,
+		"suppress_registration": resource.SuppressRegistration,
+		"install_language":      resource.InstallLanguage,
+		"md5":                   resource.MD5,
+		"sha256":                resource.SHA256,
+		"sha3512":               resource.SHA3512,
+		"hash_type":             resource.HashType,
+		"hash_value":            resource.HashValue,
+		"size":                  resource.Size,
+		"os_installer_version":  resource.OSInstallerVersion,
+		"manifest":              resource.Manifest,
+		"manifest_file_name":    resource.ManifestFileName,
+		"format":                resource.Format,
 	}
-	if err := d.Set("filename", resource.FileName); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("category_id", resource.CategoryID); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("info", resource.Info); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("notes", resource.Notes); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("priority", resource.Priority); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("os_requirements", resource.OSRequirements); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("fill_user_template", resource.FillUserTemplate); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("indexed", resource.Indexed); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("fill_existing_users", resource.FillExistingUsers); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("swu", resource.SWU); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("reboot_required", resource.RebootRequired); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("self_heal_notify", resource.SelfHealNotify); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("self_healing_action", resource.SelfHealingAction); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("os_install", resource.OSInstall); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("serial_number", resource.SerialNumber); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("parent_package_id", resource.ParentPackageID); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("base_path", resource.BasePath); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("suppress_updates", resource.SuppressUpdates); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("cloud_transfer_status", resource.CloudTransferStatus); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("ignore_conflicts", resource.IgnoreConflicts); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("suppress_from_dock", resource.SuppressFromDock); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("suppress_eula", resource.SuppressEula); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("suppress_registration", resource.SuppressRegistration); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("install_language", resource.InstallLanguage); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("md5", resource.MD5); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("sha256", resource.SHA256); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("sha3512", resource.SHA3512); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("hash_type", resource.HashType); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("hash_value", resource.HashValue); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("size", resource.Size); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("os_installer_version", resource.OSInstallerVersion); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("manifest", resource.Manifest); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("manifest_file_name", resource.ManifestFileName); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
-	}
-	if err := d.Set("format", resource.Format); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
+
+	for key, value := range values {
+		if err := d.Set(key, value); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
 
 	return diags
