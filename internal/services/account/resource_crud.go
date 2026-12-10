@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/accounts"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -18,19 +18,19 @@ import (
 // in as a parameter to the constructor to perform dynamic lookup for valid
 // account privileges.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	resource, err := construct(d, meta)
+	resource, err := construct(ctx, d, meta)
 	if err != nil {
 		//nolint:err113
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Account for create: %v", err))
 	}
 
-	var createdRole *jamfpro.ResponseAccountCreatedAndUpdated
+	var createdRole *accounts.ResourceAccount
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		createdRole, apiErr = client.CreateAccount(resource)
+		createdRole, _, apiErr = client.ClassicAPI.Accounts.Create(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -49,12 +49,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of a Jamf Pro Account Group Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetAccountByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Accounts.GetByID,
 		updateState,
 	)
 }
@@ -74,21 +74,25 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 // in as a parameter to the constructor to perform dynamic lookup for valid
 // account privileges.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	resource, err := construct(d, meta)
+	resource, err := construct(ctx, d, meta)
 	if err != nil {
 		//nolint:err113
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Account for update: %v", err))
 	}
 
-	roleID := d.Id()
+	roleID, err := strconv.Atoi(d.Id())
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("failed to parse Jamf Pro Account ID '%s' for update: %w", d.Id(), err))
+	}
 
-	var updatedRole *jamfpro.ResponseAccountCreatedAndUpdated
+	var updatedRole *accounts.ResourceAccount
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		updatedRole, apiErr = client.UpdateAccountByID(
+		updatedRole, _, apiErr = client.ClassicAPI.Accounts.UpdateByID(
+			ctx,
 			roleID,
 			resource,
 		)
@@ -110,10 +114,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete is responsible for deleting a Jamf Pro account .
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeleteAccountByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Accounts.DeleteByID,
 	)
 }
