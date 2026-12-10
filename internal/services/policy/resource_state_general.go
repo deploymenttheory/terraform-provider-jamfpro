@@ -8,13 +8,13 @@ import (
 	"log"
 	"reflect"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // stateGeneral Reads response and states general/root level item block
-func stateGeneral(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *diag.Diagnostics) {
+func stateGeneral(d *schema.ResourceData, resp *policies.ResourcePolicy, diags *diag.Diagnostics) {
 	var err error
 
 	err = d.Set("name", resp.General.Name)
@@ -119,7 +119,7 @@ func stateGeneral(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *d
 // ignore entirely. in scenario 2 it will state the block but, as usual, since there's an issue with the GET
 // on the api, for the fields "no_execute_start" , and "no_execute_end" , we have to extract these values from
 // the HCL directly and state those.
-func setGeneralDateTimeLimitations(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *diag.Diagnostics) {
+func setGeneralDateTimeLimitations(d *schema.ResourceData, resp *policies.ResourcePolicy, diags *diag.Diagnostics) {
 	// Check if the block is defined in the HCL configuration (current state)
 	hclBlockRaw, hclBlockExists := d.GetOk("date_time_limitations")
 
@@ -208,7 +208,7 @@ func setGeneralDateTimeLimitations(d *schema.ResourceData, resp *jamfpro.Resourc
 }
 
 // setGeneralNetworkLimitations is a helper function to set the network_limitations block under general
-func setGeneralNetworkLimitations(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *diag.Diagnostics) {
+func setGeneralNetworkLimitations(d *schema.ResourceData, resp *policies.ResourcePolicy, diags *diag.Diagnostics) {
 	if resp.General.NetworkLimitations == nil {
 		return
 	}

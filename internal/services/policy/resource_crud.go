@@ -16,12 +16,12 @@ import (
 // create is responsible for creating a new Jamf Pro Policy in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.CreatePolicy,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.Create,
 		readNoCleanup,
 	)
 }
@@ -29,12 +29,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // Reads and states
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
 	log.Println("FUNC-read")
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*clients.Clients).V1.GetPolicyByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.GetByID,
 		updateState,
 	)
 }
@@ -71,22 +71,22 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 	}
 
-	return append(diags, crud.Update(
+	return append(diags, crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*clients.Clients).V1.UpdatePolicyByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.UpdateByID,
 		readNoCleanup,
 	)...)
 }
 
 // Deletes and removes from state
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*clients.Clients).V1.DeletePolicyByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.DeleteByID,
 	)
 }
