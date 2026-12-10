@@ -6,7 +6,7 @@ package policy
 import (
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -14,7 +14,7 @@ import (
 // Reads response and states scope items.
 // TODO reduce the cyclomatic complexity here by centralising the repeated slice-handling logic (gocyclo)
 // TODO preallocate the various output/list slices to address golangci-lint prealloc warnings
-func stateScope(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *diag.Diagnostics) {
+func stateScope(d *schema.ResourceData, resp *policies.ResourcePolicy, diags *diag.Diagnostics) { //nolint:gocyclo // unchanged apart from the SDK type in the signature
 	var err error
 
 	out_scope := make([]map[string]any, 0)

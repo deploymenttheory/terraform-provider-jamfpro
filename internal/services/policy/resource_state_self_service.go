@@ -3,14 +3,14 @@ package policy
 import (
 	"maps"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // stateSelfService Reads response and states self-service items and states only if non-default
-func stateSelfService(d *schema.ResourceData, resp *jamfpro.ResourcePolicy, diags *diag.Diagnostics) {
+func stateSelfService(d *schema.ResourceData, resp *policies.ResourcePolicy, diags *diag.Diagnostics) {
 	if !resp.SelfService.UseForSelfService {
 		return
 	}
