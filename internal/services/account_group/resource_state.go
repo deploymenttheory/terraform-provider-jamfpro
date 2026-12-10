@@ -2,13 +2,13 @@
 package account_group
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/accounts_groups"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Account Group information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, response *jamfpro.ResourceAccountGroup) diag.Diagnostics {
+func updateState(d *schema.ResourceData, response *accounts_groups.ResourceAccountGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("name", response.Name); err != nil {
@@ -21,8 +21,10 @@ func updateState(d *schema.ResourceData, response *jamfpro.ResourceAccountGroup)
 		diags = append(diags, diag.FromErr(err)...)
 	}
 
-	if response.LDAPServer.ID != 0 {
-		d.Set("identity_server_id", response.LDAPServer.ID)
+	if response.LdapServer.ID != 0 {
+		if err := d.Set("identity_server_id", response.LdapServer.ID); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
 
 	d.Set("site_id", response.Site.ID)
