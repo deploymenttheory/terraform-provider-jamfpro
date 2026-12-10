@@ -297,11 +297,14 @@ func constructSelfService(d *schema.ResourceData, out *policies.ResourcePolicy) 
 		ReinstallButtonText:         d.Get("self_service.0.reinstall_button_text").(string),
 		SelfServiceDescription:      d.Get("self_service.0.self_service_description").(string),
 		ForceUsersToViewDescription: d.Get("self_service.0.force_users_to_view_description").(bool),
-		SelfServiceIcon: &policies.PolicySubsetSelfServiceIcon{
-			ID: d.Get("self_service.0.self_service_icon_id").(int),
-		},
-		FeatureOnMainPage: d.Get("self_service.0.feature_on_main_page").(bool),
-		Notification:      notification,
+		FeatureOnMainPage:           d.Get("self_service.0.feature_on_main_page").(bool),
+		Notification:                notification,
+	}
+
+	// The SDK's icon type always sends its id, and Jamf answers 409 to id 0,
+	// so the icon is left out when none is set.
+	if iconID := d.Get("self_service.0.self_service_icon_id").(int); iconID != 0 {
+		out.SelfService.SelfServiceIcon = &policies.PolicySubsetSelfServiceIcon{ID: iconID}
 	}
 
 	if notification {
