@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/departments"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProDepartment constructs a Jamf Pro Department struct from Terraform resource data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceDepartment, error) {
-	resource := &jamfpro.ResourceDepartment{
+func construct(d *schema.ResourceData) (*departments.RequestDepartment, error) {
+	resource := &departments.RequestDepartment{
 		Name: d.Get("name").(string),
 	}
 

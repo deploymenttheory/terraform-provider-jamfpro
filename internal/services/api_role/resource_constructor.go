@@ -1,22 +1,25 @@
 package api_role
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_roles"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/jamf_privileges"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct builds an ResourceAPIRole object from the provided schema data
-func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, error) {
-	client := meta.(*jamfpro.Client)
+func construct(ctx context.Context, d *schema.ResourceData, meta any) (*api_roles.RequestAPIRole, error) {
+	client := meta.(*clients.Clients).V2
 
-	resource := &jamfpro.ResourceAPIRole{
+	resource := &api_roles.RequestAPIRole{
 		DisplayName: d.Get("display_name").(string),
 	}
 
@@ -29,7 +32,7 @@ func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, erro
 			}
 		}
 
-		if err := validateApiRolePrivileges(client, privileges); err != nil {
+		if err := validateApiRolePrivileges(ctx, client, privileges); err != nil {
 			return nil, err
 		}
 
@@ -47,13 +50,13 @@ func construct(d *schema.ResourceData, meta any) (*jamfpro.ResourceAPIRole, erro
 }
 
 // validateApiRolePrivileges validates that all provided privileges exist in Jamf Pro
-func validateApiRolePrivileges(client *jamfpro.Client, privileges []string) error {
-	versionInfo, err := client.GetJamfProVersion()
+func validateApiRolePrivileges(ctx context.Context, client *jamfpro.Client, privileges []string) error {
+	versionInfo, _, err := client.JamfProAPI.JamfProVersion.GetV1(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to fetch Jamf Pro version: %w", err)
 	}
 
-	privilegesList, err := client.GetJamfAPIPrivileges()
+	privilegesList, _, err := client.JamfProAPI.ApiRolePrivileges.ListV1(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to fetch API privileges for validation: %w", err)
 	}

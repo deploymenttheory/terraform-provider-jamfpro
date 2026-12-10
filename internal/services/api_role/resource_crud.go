@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_roles"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -16,18 +17,18 @@ import (
 // in as a parameter to the constructor to perform dynamic lookup for valid
 // privileges.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	resource, err := construct(d, meta)
+	resource, err := construct(ctx, d, meta)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro API Role for create: %w", err))
 	}
 
-	var createdRole *jamfpro.ResourceAPIRole
+	var createdRole *api_roles.ResourceAPIRole
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		createdRole, apiErr = client.CreateJamfApiRole(resource)
+		createdRole, _, apiErr = client.JamfProAPI.ApiRoles.CreateV1(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -45,12 +46,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read handles reading a Jamf Pro API Role from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetJamfApiRoleByID,
+		meta.(*clients.Clients).V2.JamfProAPI.ApiRoles.GetByIDV1,
 		updateState,
 	)
 }
@@ -70,20 +71,21 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 // in as a parameter to the constructor to perform dynamic lookup for valid
 // privileges.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	resource, err := construct(d, meta)
+	resource, err := construct(ctx, d, meta)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro API Role for update: %w", err))
 	}
 
 	roleID := d.Id()
 
-	var updatedRole *jamfpro.ResourceAPIRole
+	var updatedRole *api_roles.ResourceAPIRole
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		updatedRole, apiErr = client.UpdateJamfApiRoleByID(
+		updatedRole, _, apiErr = client.JamfProAPI.ApiRoles.UpdateByIDV1(
+			ctx,
 			roleID,
 			resource,
 		)
@@ -104,10 +106,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete handles the deletion of a Jamf Pro API Role.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteJamfApiRoleByID,
+		meta.(*clients.Clients).V2.JamfProAPI.ApiRoles.DeleteByIDV1,
 	)
 }

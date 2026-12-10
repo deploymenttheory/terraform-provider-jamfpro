@@ -5,7 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/impact_alert_notification_settings"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -18,7 +19,7 @@ var (
 
 // create is responsible for initializing the Jamf Pro Impact Alert Notification Settings configuration in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := constructImpactAlertNotificationSettings(d)
@@ -27,7 +28,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		apiErr := client.UpdateImpactAlertNotificationSettings(*resource)
+		_, apiErr := client.JamfProAPI.ImpactAlertNotificationSettings.UpdateV1(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -45,15 +46,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Impact Alert Notification Settings configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_impact_alert_notification_settings_singleton")
 
-	var response *jamfpro.ResourceImpactAlertNotificationSettings
+	var response *impact_alert_notification_settings.ResourceImpactAlertNotificationSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetImpactAlertNotificationSettings()
+		response, _, apiErr = client.JamfProAPI.ImpactAlertNotificationSettings.GetV1(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -69,7 +70,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostic
 
 // update is responsible for updating the Jamf Pro Impact Alert Notification Settings configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	impactAlertSettingsConfig, err := constructImpactAlertNotificationSettings(d)
@@ -78,7 +79,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		apiErr := client.UpdateImpactAlertNotificationSettings(*impactAlertSettingsConfig)
+		_, apiErr := client.JamfProAPI.ImpactAlertNotificationSettings.UpdateV1(ctx, impactAlertSettingsConfig)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

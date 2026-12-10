@@ -3,7 +3,7 @@ package ldap_server
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -12,24 +12,24 @@ import (
 // create is responsible for creating a new Jamf Pro LDAP Server in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateLDAPServer,
+		meta.(*clients.Clients).V2.ClassicAPI.LdapServers.Create,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro LDAP Server from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetLDAPServerByID,
+		meta.(*clients.Clients).V2.ClassicAPI.LdapServers.GetByID,
 		updateState,
 	)
 }
@@ -46,22 +46,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro LDAP Server on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdateLDAPServerByID,
+		meta.(*clients.Clients).V2.ClassicAPI.LdapServers.UpdateByID,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a Jamf Pro LDAP Server.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteLDAPServerByID,
+		meta.(*clients.Clients).V2.ClassicAPI.LdapServers.DeleteByID,
 	)
 }

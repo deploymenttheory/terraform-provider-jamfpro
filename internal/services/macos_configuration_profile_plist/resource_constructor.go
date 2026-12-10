@@ -2,13 +2,17 @@ package macos_configuration_profile_plist
 
 import (
 	"bytes"
+	"context"
 	"encoding/xml"
 	"fmt"
 	"html"
 	"log"
+	"strconv"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/shared/models"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/constructors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	helpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/plist"
@@ -48,12 +52,12 @@ import (
 // Nested payload identifiers and UUIDs remain unchanged from the original request.
 // Therefore, when performing profile updates, only top-level PayloadUUID and PayloadIdentifier
 // need to be synced from Jamf Pro's existing profile state.
-func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode string, meta any) (*jamfpro.ResourceMacOSConfigurationProfile, error) {
-	var existingProfile *jamfpro.ResourceMacOSConfigurationProfile
+func constructJamfProMacOSConfigurationProfilePlist(ctx context.Context, d *schema.ResourceData, mode string, meta any) (*macos_configuration_profiles.RequestResource, error) {
+	var existingProfile *macos_configuration_profiles.Resource
 	var buf bytes.Buffer
 
-	resource := &jamfpro.ResourceMacOSConfigurationProfile{
-		General: jamfpro.MacOSConfigurationProfileSubsetGeneral{
+	resource := &macos_configuration_profiles.RequestResource{
+		General: macos_configuration_profiles.SubsetGeneral{
 			Name:               d.Get("name").(string),
 			Description:        d.Get("description").(string),
 			DistributionMethod: d.Get("distribution_method").(string),
@@ -63,10 +67,12 @@ func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode
 			RedeployOnUpdate:   d.Get("redeploy_on_update").(string),
 			// We'll handle payloads att differently based on mode
 		},
+		Scope:       &macos_configuration_profiles.SubsetScope{},
+		SelfService: &macos_configuration_profiles.SubsetSelfService{},
 	}
 
-	resource.General.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
-	resource.General.Category = sharedschemas.ConstructSharedResourceCategory(d.Get("category_id").(int))
+	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
+	resource.General.Category = sharedschemas.ConstructSharedResourceCategoryV2(d.Get("category_id").(int))
 
 	if _, ok := d.GetOk("scope"); ok {
 		resource.Scope = constructMacOSConfigurationProfileSubsetScope(d)
@@ -94,10 +100,12 @@ func constructJamfProMacOSConfigurationProfilePlist(d *schema.ResourceData, mode
 		var existingPlist map[string]any
 		var newPlist map[string]any
 
-		client := meta.(*jamfpro.Client)
-		resourceID := d.Id()
-		var err error
-		existingProfile, err = client.GetMacOSConfigurationProfileByID(resourceID)
+		client := meta.(*clients.Clients).V2
+		resourceID, err := strconv.Atoi(d.Id())
+		if err != nil {
+			return nil, fmt.Errorf("invalid configuration profile ID '%s': %w", d.Id(), err)
+		}
+		existingProfile, _, err = client.ClassicAPI.MacOSConfigurationProfiles.GetByID(ctx, resourceID)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get existing configuration profile by ID for update operation: %w", err)
 		}
@@ -178,8 +186,8 @@ func preMarshallingXMLPayloadEscaping(input string) string {
 }
 
 // constructMacOSConfigurationProfileSubsetScope reads the scope map and calls helpers
-func constructMacOSConfigurationProfileSubsetScope(d *schema.ResourceData) jamfpro.MacOSConfigurationProfileSubsetScope {
-	scope := jamfpro.MacOSConfigurationProfileSubsetScope{}
+func constructMacOSConfigurationProfileSubsetScope(d *schema.ResourceData) *macos_configuration_profiles.SubsetScope {
+	scope := &macos_configuration_profiles.SubsetScope{}
 
 	scopeData := d.Get("scope").([]any)[0].(map[string]any)
 
@@ -187,43 +195,43 @@ func constructMacOSConfigurationProfileSubsetScope(d *schema.ResourceData) jamfp
 	scope.AllJSSUsers = scopeData["all_jss_users"].(bool)
 
 	// Use MapSetToStructs for computer IDs
-	var computers []jamfpro.MacOSConfigurationProfileSubsetComputer
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetComputer, int]("scope.0.computer_ids", "ID", d, &computers); err != nil {
+	var computers []macos_configuration_profiles.ScopeComputer
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeComputer, int]("scope.0.computer_ids", "ID", d, &computers); err != nil {
 		log.Printf("[WARN] Error mapping computer IDs: %v", err)
 	}
 	scope.Computers = computers
 
 	// Computer groups
-	var computerGroups []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int]("scope.0.computer_group_ids", "ID", d, &computerGroups); err != nil {
+	var computerGroups []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int]("scope.0.computer_group_ids", "ID", d, &computerGroups); err != nil {
 		log.Printf("[WARN] Error mapping computer group IDs: %v", err)
 	}
 	scope.ComputerGroups = computerGroups
 
 	// Buildings
-	var buildings []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int]("scope.0.building_ids", "ID", d, &buildings); err != nil {
+	var buildings []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int]("scope.0.building_ids", "ID", d, &buildings); err != nil {
 		log.Printf("[WARN] Error mapping building IDs: %v", err)
 	}
 	scope.Buildings = buildings
 
 	// Departments
-	var departments []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int]("scope.0.department_ids", "ID", d, &departments); err != nil {
+	var departments []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int]("scope.0.department_ids", "ID", d, &departments); err != nil {
 		log.Printf("[WARN] Error mapping department IDs: %v", err)
 	}
 	scope.Departments = departments
 
 	// JSS Users
-	var jssUsers []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int]("scope.0.jss_user_ids", "ID", d, &jssUsers); err != nil {
+	var jssUsers []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int]("scope.0.jss_user_ids", "ID", d, &jssUsers); err != nil {
 		log.Printf("[WARN] Error mapping JSS user IDs: %v", err)
 	}
 	scope.JSSUsers = jssUsers
 
 	// JSS User Groups
-	var jssUserGroups []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int]("scope.0.jss_user_group_ids", "ID", d, &jssUserGroups); err != nil {
+	var jssUserGroups []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int]("scope.0.jss_user_group_ids", "ID", d, &jssUserGroups); err != nil {
 		log.Printf("[WARN] Error mapping JSS user group IDs: %v", err)
 	}
 	scope.JSSUserGroups = jssUserGroups
@@ -242,36 +250,36 @@ func constructMacOSConfigurationProfileSubsetScope(d *schema.ResourceData) jamfp
 }
 
 // constructLimitations builds the limitations object using MapSetToStructs
-func constructLimitations(d *schema.ResourceData) jamfpro.MacOSConfigurationProfileSubsetLimitations {
-	limitations := jamfpro.MacOSConfigurationProfileSubsetLimitations{}
+func constructLimitations(d *schema.ResourceData) *macos_configuration_profiles.SubsetLimitations {
+	limitations := &macos_configuration_profiles.SubsetLimitations{}
 
 	// Directory service users (strings)
-	var users []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, string](
+	var users []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, string](
 		"scope.0.limitations.0.directory_service_or_local_usernames", "Name", d, &users); err != nil {
 		log.Printf("[WARN] Error mapping user names: %v", err)
 	}
 	limitations.Users = users
 
 	// Directory service user groups
-	var userGroups []jamfpro.MacOSConfigurationProfileSubsetScopeUserGroup
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeUserGroup, string](
+	var userGroups []macos_configuration_profiles.ScopeUserGroup
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeUserGroup, string](
 		"scope.0.limitations.0.directory_service_usergroup_names", "Name", d, &userGroups); err != nil {
 		log.Printf("[WARN] Error mapping user group IDs: %v", err)
 	}
 	limitations.UserGroups = userGroups
 
 	// Network segments
-	var networkSegments []jamfpro.MacOSConfigurationProfileSubsetNetworkSegment
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetNetworkSegment, int](
+	var networkSegments []macos_configuration_profiles.ScopeNetworkSegment
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeNetworkSegment, int](
 		"scope.0.limitations.0.network_segment_ids", "ID", d, &networkSegments); err != nil {
 		log.Printf("[WARN] Error mapping network segment IDs: %v", err)
 	}
 	limitations.NetworkSegments = networkSegments
 
 	// iBeacons
-	var iBeacons []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var iBeacons []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.limitations.0.ibeacon_ids", "ID", d, &iBeacons); err != nil {
 		log.Printf("[WARN] Error mapping iBeacon IDs: %v", err)
 	}
@@ -281,84 +289,84 @@ func constructLimitations(d *schema.ResourceData) jamfpro.MacOSConfigurationProf
 }
 
 // constructExclusions builds the exclusions object using MapSetToStructs
-func constructExclusions(d *schema.ResourceData) jamfpro.MacOSConfigurationProfileSubsetExclusions {
-	exclusions := jamfpro.MacOSConfigurationProfileSubsetExclusions{}
+func constructExclusions(d *schema.ResourceData) *macos_configuration_profiles.SubsetExclusions {
+	exclusions := &macos_configuration_profiles.SubsetExclusions{}
 
 	// Computers
-	var computers []jamfpro.MacOSConfigurationProfileSubsetComputer
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetComputer, int](
+	var computers []macos_configuration_profiles.ScopeComputer
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeComputer, int](
 		"scope.0.exclusions.0.computer_ids", "ID", d, &computers); err != nil {
 		log.Printf("[WARN] Error mapping excluded computer IDs: %v", err)
 	}
 	exclusions.Computers = computers
 
 	// Computer groups
-	var computerGroups []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var computerGroups []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.exclusions.0.computer_group_ids", "ID", d, &computerGroups); err != nil {
 		log.Printf("[WARN] Error mapping excluded computer group IDs: %v", err)
 	}
 	exclusions.ComputerGroups = computerGroups
 
 	// JSS Users
-	var jssUsers []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var jssUsers []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.exclusions.0.jss_user_ids", "ID", d, &jssUsers); err != nil {
 		log.Printf("[WARN] Error mapping excluded JSS user IDs: %v", err)
 	}
 	exclusions.JSSUsers = jssUsers
 
 	// JSS User Groups
-	var jssUserGroups []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var jssUserGroups []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.exclusions.0.jss_user_group_ids", "ID", d, &jssUserGroups); err != nil {
 		log.Printf("[WARN] Error mapping excluded JSS user group IDs: %v", err)
 	}
 	exclusions.JSSUserGroups = jssUserGroups
 
 	// Buildings
-	var buildings []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var buildings []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.exclusions.0.building_ids", "ID", d, &buildings); err != nil {
 		log.Printf("[WARN] Error mapping excluded building IDs: %v", err)
 	}
 	exclusions.Buildings = buildings
 
 	// Departments
-	var departments []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var departments []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.exclusions.0.department_ids", "ID", d, &departments); err != nil {
 		log.Printf("[WARN] Error mapping excluded department IDs: %v", err)
 	}
 	exclusions.Departments = departments
 
 	// Network segments
-	var networkSegments []jamfpro.MacOSConfigurationProfileSubsetNetworkSegment
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetNetworkSegment, int](
+	var networkSegments []macos_configuration_profiles.ScopeNetworkSegment
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeNetworkSegment, int](
 		"scope.0.exclusions.0.network_segment_ids", "ID", d, &networkSegments); err != nil {
 		log.Printf("[WARN] Error mapping excluded network segment IDs: %v", err)
 	}
 	exclusions.NetworkSegments = networkSegments
 
 	// User names (strings)
-	var users []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, string](
+	var users []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, string](
 		"scope.0.exclusions.0.directory_service_or_local_usernames", "Name", d, &users); err != nil {
 		log.Printf("[WARN] Error mapping excluded user names: %v", err)
 	}
 	exclusions.Users = users
 
 	// User groups
-	var userGroups []jamfpro.MacOSConfigurationProfileSubsetScopeUserGroup
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeUserGroup, string](
+	var userGroups []macos_configuration_profiles.ScopeUserGroup
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeUserGroup, string](
 		"scope.0.exclusions.0.directory_service_usergroup_names", "Name", d, &userGroups); err != nil {
 		log.Printf("[WARN] Error mapping excluded user group IDs: %v", err)
 	}
 	exclusions.UserGroups = userGroups
 
 	// iBeacons
-	var iBeacons []jamfpro.MacOSConfigurationProfileSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MacOSConfigurationProfileSubsetScopeEntity, int](
+	var iBeacons []macos_configuration_profiles.ScopeEntity
+	if err := constructors.MapSetToStructs[macos_configuration_profiles.ScopeEntity, int](
 		"scope.0.exclusions.0.ibeacon_ids", "ID", d, &iBeacons); err != nil {
 		log.Printf("[WARN] Error mapping excluded iBeacon IDs: %v", err)
 	}
@@ -370,8 +378,8 @@ func constructExclusions(d *schema.ResourceData) jamfpro.MacOSConfigurationProfi
 // --- Self Service Construction Functions (Adapted for TypeSet) ---
 
 // constructMacOSConfigurationProfileSubsetSelfService reads the self_service map.
-func constructMacOSConfigurationProfileSubsetSelfService(data map[string]any) jamfpro.MacOSConfigurationProfileSubsetSelfService {
-	selfService := jamfpro.MacOSConfigurationProfileSubsetSelfService{}
+func constructMacOSConfigurationProfileSubsetSelfService(data map[string]any) *macos_configuration_profiles.SubsetSelfService {
+	selfService := &macos_configuration_profiles.SubsetSelfService{}
 
 	// Use type assertion with ok check for safety
 	if val, ok := data["self_service_display_name"].(string); ok {
@@ -402,7 +410,7 @@ func constructMacOSConfigurationProfileSubsetSelfService(data map[string]any) ja
 	}
 
 	if iconID, ok := data["self_service_icon_id"].(int); ok && iconID != 0 {
-		selfService.SelfServiceIcon = jamfpro.SharedResourceSelfServiceIcon{ID: iconID}
+		selfService.SelfServiceIcon = models.SharedResourceSelfServiceIcon{ID: iconID}
 	}
 
 	if categoriesList := constructors.GetListFromSet(data, "self_service_category"); len(categoriesList) > 0 {
@@ -413,8 +421,8 @@ func constructMacOSConfigurationProfileSubsetSelfService(data map[string]any) ja
 }
 
 // constructSelfServiceCategories processes the list from constructors.GetListFromSet.
-func constructSelfServiceCategories(categoryList []any) []jamfpro.MacOSConfigurationProfileSubsetSelfServiceCategory {
-	selfServiceCategories := make([]jamfpro.MacOSConfigurationProfileSubsetSelfServiceCategory, 0, len(categoryList))
+func constructSelfServiceCategories(categoryList []any) []macos_configuration_profiles.SelfServiceCategory {
+	selfServiceCategories := make([]macos_configuration_profiles.SelfServiceCategory, 0, len(categoryList))
 	for i, category := range categoryList {
 		catData, mapOk := category.(map[string]any)
 		if !mapOk {
@@ -422,7 +430,7 @@ func constructSelfServiceCategories(categoryList []any) []jamfpro.MacOSConfigura
 			continue
 		}
 
-		cat := jamfpro.MacOSConfigurationProfileSubsetSelfServiceCategory{}
+		cat := macos_configuration_profiles.SelfServiceCategory{}
 		idOk := false
 		if idVal, ok := catData["id"]; ok {
 			if cat.ID, idOk = constructors.ParseResourceID(idVal, "self service category", i); !idOk {

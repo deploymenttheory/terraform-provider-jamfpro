@@ -6,15 +6,15 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_integrations"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 )
 
 // constructJamfProApiIntegration constructs a ResourceApiIntegration object from the provided schema data and serializes it to JSON.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceApiIntegration, error) {
-	resource := &jamfpro.ResourceApiIntegration{
+func construct(d *schema.ResourceData) (*api_integrations.RequestApiIntegration, error) {
+	resource := &api_integrations.RequestApiIntegration{
 		DisplayName:                d.Get("display_name").(string),
 		Enabled:                    d.Get("enabled").(bool),
 		AccessTokenLifetimeSeconds: d.Get("access_token_lifetime_seconds").(int),

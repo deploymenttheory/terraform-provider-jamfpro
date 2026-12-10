@@ -4,7 +4,7 @@ package self_service_branding_macos
 import (
 	"errors"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/self_service_branding_macos"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -13,9 +13,9 @@ var (
 	ErrBrandingHeaderImageIDNotInteger = errors.New("branding_header_image_id must be integer")
 )
 
-// construct builds a ResourceSelfServiceBrandingDetail from the Terraform schema.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceSelfServiceBrandingDetail, error) {
-	branding := &jamfpro.ResourceSelfServiceBrandingDetail{
+// construct builds a ResourceSelfServiceBrandingMacOS from the Terraform schema.
+func construct(d *schema.ResourceData) (*self_service_branding_macos.ResourceSelfServiceBrandingMacOS, error) {
+	branding := &self_service_branding_macos.ResourceSelfServiceBrandingMacOS{
 		BrandingName:          d.Get("sidebar_heading").(string),
 		BrandingNameSecondary: d.Get("sidebar_subheading").(string),
 		ApplicationName:       d.Get("application_header").(string),

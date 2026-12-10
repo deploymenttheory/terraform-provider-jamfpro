@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -37,7 +38,15 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		selector = "user_id-" + data.UserID.ValueString()
 		userID := data.UserID.ValueString()
 		tflog.Debug(ctx, fmt.Sprintf("Reading Jamf Pro user by ID: %s", userID))
-		resource, err := d.client.GetUserByID(userID)
+		id, err := strconv.Atoi(userID)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error Reading Jamf Pro User",
+				fmt.Sprintf("Invalid user ID '%s': %v", userID, err),
+			)
+			return
+		}
+		resource, _, err := d.client.ClassicAPI.Users.GetByID(ctx, id)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Jamf Pro User",
@@ -51,7 +60,7 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		selector = "name-" + data.Name.ValueString()
 		name := data.Name.ValueString()
 		tflog.Debug(ctx, fmt.Sprintf("Reading Jamf Pro user by name: %s", name))
-		resource, err := d.client.GetUserByName(name)
+		resource, _, err := d.client.ClassicAPI.Users.GetByName(ctx, name)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Jamf Pro User",
@@ -65,7 +74,7 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		selector = "email-" + data.Email.ValueString()
 		email := data.Email.ValueString()
 		tflog.Debug(ctx, fmt.Sprintf("Reading Jamf Pro user by email: %s", email))
-		resource, err := d.client.GetUserByEmail(email)
+		matches, _, err := d.client.ClassicAPI.Users.GetByEmail(ctx, email)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Jamf Pro User",
@@ -73,12 +82,20 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 			)
 			return
 		}
-		items = []UserItemModel{mapResourceUser(resource)}
+		if len(matches.Results) == 0 {
+			resp.Diagnostics.AddError(
+				"Error Reading Jamf Pro User",
+				fmt.Sprintf("Failed to read user with email '%s': user not found", email),
+			)
+			return
+		}
+		// TODO(sdk-v2): users.ListResponse from GetByEmail has only id and name per user; the old call returned the full user
+		items = []UserItemModel{mapUsersListItem(matches.Results[0])}
 
 	case !data.ListAll.IsNull() && data.ListAll.ValueBool():
 		selector = "list_all"
 		tflog.Debug(ctx, "Listing all Jamf Pro users")
-		usersList, err := d.client.GetUsers()
+		usersList, _, err := d.client.ClassicAPI.Users.List(ctx)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Listing Jamf Pro Users",
@@ -86,8 +103,8 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 			)
 			return
 		}
-		items = make([]UserItemModel, 0, len(usersList.Users))
-		for _, u := range usersList.Users {
+		items = make([]UserItemModel, 0, len(usersList.Results))
+		for _, u := range usersList.Results {
 			items = append(items, mapUsersListItem(u))
 		}
 

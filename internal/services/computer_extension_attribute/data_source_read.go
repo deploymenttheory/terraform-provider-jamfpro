@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_extension_attributes"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
+	commonerrors "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -19,7 +22,7 @@ var (
 
 // dataSourceRead fetches the details of a specific computer extension attribute
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	resourceID := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -28,14 +31,25 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(errIDOrNameRequired)
 	}
 
-	var resource *jamfpro.ResourceComputerExtensionAttribute
+	var resource *computer_extension_attributes.ResourceComputerExtensionAttribute
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 
 		if name != "" {
-			resource, apiErr = client.GetComputerExtensionAttributeByName(name)
+			var list *computer_extension_attributes.ListResponse
+			list, _, apiErr = client.JamfProAPI.ComputerExtensionAttributes.ListV1(ctx, nil)
+			if apiErr == nil {
+				i := slices.IndexFunc(list.Results, func(r computer_extension_attributes.ResourceComputerExtensionAttribute) bool {
+					return r.Name == name
+				})
+				if i < 0 {
+					apiErr = fmt.Errorf("%w: computer extension attribute with name %q", commonerrors.ErrNotFound, name)
+				} else {
+					resource = &list.Results[i]
+				}
+			}
 		} else {
-			resource, apiErr = client.GetComputerExtensionAttributeByID(resourceID)
+			resource, _, apiErr = client.JamfProAPI.ComputerExtensionAttributes.GetByIDV1(ctx, resourceID)
 		}
 
 		if apiErr != nil {

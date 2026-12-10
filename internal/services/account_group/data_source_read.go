@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/accounts_groups"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -15,25 +16,29 @@ import (
 
 // dataSourceRead fetches the details of specific account group from Jamf Pro using either their unique Name or Id.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	var err error
 	var diags diag.Diagnostics
 	resourceID := d.Get("id").(string)
 	resourceName := d.Get("name").(string)
 
-	var resource *jamfpro.ResourceAccountGroup
+	var resource *accounts_groups.ResourceAccountGroup
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 		if resourceID != "" {
-			resource, apiErr = client.GetAccountGroupByID(resourceID)
+			id, convErr := strconv.Atoi(resourceID)
+			if convErr != nil {
+				return retry.NonRetryableError(convErr)
+			}
+			resource, _, apiErr = client.ClassicAPI.AccountGroups.GetByID(ctx, id)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
 		}
 		if resourceName != "" {
-			resource, apiErr = client.GetAccountGroupByName(resourceName)
+			resource, _, apiErr = client.ClassicAPI.AccountGroups.GetByName(ctx, resourceName)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}

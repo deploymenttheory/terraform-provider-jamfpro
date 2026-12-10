@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/sites"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProSite constructs a SharedResourceSite object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.SharedResourceSite, error) {
-	resource := &jamfpro.SharedResourceSite{
+func construct(d *schema.ResourceData) (*sites.RequestSite, error) {
+	resource := &sites.RequestSite{
 		Name: d.Get("name").(string),
 	}
 

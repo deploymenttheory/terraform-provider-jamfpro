@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/dock_items"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
-// constructResource constructs a ResourceDockItem object from the provided framework resource model.
-func constructResource(data *dockItemResourceModel) (*jamfpro.ResourceDockItem, diag.Diagnostics) {
+// constructResource constructs a dock_items.Request object from the provided framework resource model.
+func constructResource(data *dockItemResourceModel) (*dock_items.Request, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
-	resource := &jamfpro.ResourceDockItem{
+	resource := &dock_items.Request{
 		Name:     data.Name.ValueString(),
 		Type:     data.Type.ValueString(),
 		Path:     data.Path.ValueString(),
