@@ -201,6 +201,8 @@ jobs:
     needs: [gate, integration]
     runs-on: ubuntu-latest
     permissions:
+      # read: to list the jobs of this run.
+      actions: read
       pull-requests: write
       statuses: write
     steps:
@@ -258,3 +260,42 @@ jobs:
           else
             printf '%s\n' "$body"
           fi
+
+      # This run belongs to the default branch, so the pull request does not
+      # list its jobs. One status for each test puts it on the pull request,
+      # linked to its log.
+      - name: Show each test on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          # A job of the called workflow is named "integration / <its name>".
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[]
+              | select(.name | test("^integration / (Smoke test|Test) jamfpro_"))
+              | [(.name | sub("^integration / "; "")), (.conclusion // "none"), .html_url]
+              | @tsv' |
+            while IFS=$'\t' read -r name conclusion url; do
+              case "$conclusion" in
+                success)
+                  state=success
+                  description="Passed"
+                  ;;
+                failure)
+                  state=failure
+                  description="Failed"
+                  ;;
+                *)
+                  # Cancelled, skipped or timed out: it did not fail a test.
+                  state=error
+                  description="Did not finish: $conclusion"
+                  ;;
+              esac
+              gh api "repos/$REPO/statuses/$SHA" \
+                -f state="$state" \
+                -f context="$name" \
+                -f description="$description" \
+                -f target_url="$url" >/dev/null
+            done
