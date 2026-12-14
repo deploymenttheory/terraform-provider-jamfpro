@@ -5,6 +5,7 @@ import json
 from optparse import OptionParser
 from pathlib import Path
 import jamfpy
+from jamfpy.endpoints.models import ClassicEndpoint
 from dotenv import load_dotenv
 load_dotenv()
 print("SCAFFOLDING")
@@ -39,6 +40,14 @@ instance = jamfpy.Tenant(
     client_secret=CLIENT_SEC,
     token_exp_threshold_mins=1
 )
+
+
+# jamfpy has no endpoint for mobile devices, so it is defined here, the same
+# way cleanup.py defines the one for mobile device configuration profiles.
+class MobileDevices(ClassicEndpoint):
+    """Classic API endpoint for mobile devices."""
+    _uri = "/mobiledevices"
+    _name = "mobile_devices"
 
 
 def create_mobile_device_config(device_name, site_id, site_name):
@@ -124,7 +133,7 @@ def create_mobile_devices(site_id, amount):
     for i in range (0, amount):
         device_name = f"tf-testing-{TESTING_ID}-{RANDOM_NUMBER}-{i}"
         device_config = create_mobile_device_config(device_name, site_id, SITE_NAME)
-        device_id = send_create(instance.classic.mobile_devices, device_config, "mobile_devices")
+        device_id = send_create(MobileDevices(instance.classic), device_config, "mobile_devices")
         device_ids.append(device_id)
     return device_ids
 

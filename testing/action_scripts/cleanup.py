@@ -109,6 +109,14 @@ class MobileDeviceConfigurationProfiles(ClassicEndpoint):
     _name = "configuration_profiles"
 
 
+# jamfpy has no endpoint for mobile devices either. The test for static mobile
+# device groups makes them in scaffolding_static_group_mobile_devices.py.
+class MobileDevices(ClassicEndpoint):
+    """Classic API endpoint for mobile devices."""
+    _uri = "/mobiledevices"
+    _name = "mobile_devices"
+
+
 # ============================================================================ #
 # Add resources to be deleted below
 purge_classic_test_resources(instance.classic.scripts, "scripts")
@@ -119,6 +127,7 @@ purge_classic_test_resources(instance.classic.computer_groups, "computer_groups"
 purge_classic_test_resources(instance.classic.mobile_device_groups, "mobile_device_groups")
 purge_classic_test_resources(instance.classic.sites, "sites")
 purge_classic_test_resources(instance.classic.computers, "computers")
+purge_classic_test_resources(MobileDevices(instance.classic), "mobile_devices")
 purge_classic_test_resources(instance.classic.departments, "departments")
 purge_classic_test_resources(instance.classic.configuration_profiles, "os_x_configuration_profiles")
 purge_classic_test_resources(MobileDeviceConfigurationProfiles(instance.classic), "configuration_profiles")

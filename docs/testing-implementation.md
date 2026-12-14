@@ -39,6 +39,16 @@ The run belongs to the default branch, so the pull request does not list its job
 
 A pull request from a fork cannot change `testing/action_scripts/`: its internal checks fail and `/test` is refused. A maintainer has to make that change from a branch in this repository.
 
+## Test projects that were removed
+
+These had a test project and no longer do, because the test cannot pass on the sandbox as it is. Each was failing on `main` when removed.
+
+| Target | Why it was removed | What it needs to come back |
+| --- | --- | --- |
+| `jamfpro_jamf_protect_plan` | The data source reads a Jamf Protect plan, and the sandbox has no Jamf Protect integration. | A sandbox with Jamf Protect connected and a plan with a known name. |
+| `jamfpro_cloud_distribution_point` | The sandbox refuses to delete the cloud distribution point (409, "Multiple cloud distribution points are configured"), so every run fails on destroy. | The sandbox's cloud distribution point configuration put right by Jamf support. |
+| `jamfpro_service_discovery_enrollment_well_known_settings` | The resource must list every device enrollment instance on the tenant by its server UUID. The test used a made-up UUID and the sandbox has more than one instance. | A test that reads the server UUIDs from the tenant, for example with the data source of the same name. |
+
 ## Getting Started
 
 1. Create your test folder: `testing/payloads/[your_resource_name]/`

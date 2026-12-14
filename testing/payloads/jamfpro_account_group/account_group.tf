@@ -7,9 +7,14 @@
 // this PR (the data source previously only supported lookup by id).
 
 resource "jamfpro_account_group" "test" {
-  name          = "tf-testing-${var.testing_id}-account-group-${random_id.rng.hex}"
-  access_level  = "Full Access"
-  privilege_set = "Auditor"
+  name         = "tf-testing-${var.testing_id}-account-group-${random_id.rng.hex}"
+  access_level = "Full Access"
+  # Only an administrator may assign a named privilege set, and the test API
+  # client is not one. Jamf adds "Read License Information" to every custom
+  # group, so it is listed to keep the plan after apply empty.
+  privilege_set           = "Custom"
+  jss_objects_privileges  = ["Read Advanced Computer Searches"]
+  jss_settings_privileges = ["Read License Information"]
 }
 
 # Read the account group back by its id.
