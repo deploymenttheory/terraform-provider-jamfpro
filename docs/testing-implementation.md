@@ -35,6 +35,8 @@ The limit is 5 because each job makes one API call at a time and Jamf asks for n
 
 On a pull request, the reply names the targets that were tested and the ones that have no test folder.
 
+The run belongs to the default branch, so the pull request does not list its jobs. When the run ends, each test is added to the pull request's checks as a commit status named after its job, for example `Test jamfpro_building`, with a link to that job's log. `Internal checks` is still the one overall result, and the only one to require in a branch protection rule.
+
 A pull request from a fork cannot change `testing/action_scripts/`: its internal checks fail and `/test` is refused. A maintainer has to make that change from a branch in this repository.
 
 ## Getting Started
