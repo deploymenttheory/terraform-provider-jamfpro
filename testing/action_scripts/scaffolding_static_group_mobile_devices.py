@@ -58,6 +58,7 @@ def create_mobile_device_config(device_name, site_id, site_name):
         <serial_number>{uuid.uuid4()}</serial_number>
         <udid>{uuid.uuid4()}</udid>
         <asset_tag/>
+        <managed>true</managed>
         <site>
             <id>{site_id}</id>
             <name>{site_name}</name>
