@@ -130,11 +130,11 @@ func ResourceJamfProWebhooks() *schema.Resource {
 			"authentication_type": {
 				Type:        schema.TypeString,
 				Optional:    true,
-				Default:     "None",
-				Description: "The type of authentication required for the webhook (e.g., BASIC 'Basic Authentication', HEADER for 'Header Authentication').",
+				Default:     "NONE",
+				Description: "The type of authentication required for the webhook (NONE, BASIC for 'Basic Authentication', HEADER for 'Header Authentication'). Defaults to NONE.",
 				ValidateFunc: func(val any, key string) (warns []string, errs []error) {
 					v := val.(string)
-					validAuthTypes := []string{"BASIC", "HEADER"}
+					validAuthTypes := []string{"NONE", "BASIC", "HEADER"}
 
 					for _, validType := range validAuthTypes {
 						if v == validType {
