@@ -379,7 +379,7 @@ because their membership is derived from `criteria`.
 
 ## `jamfpro_user_group`: replaced by `jamfpro_smart_user_group` and `jamfpro_static_user_group`
 
-`jamfpro_user_group` managed both kinds of user group through its `is_smart` argument. It is deprecated. Each kind now has its own resource and data source:
+`jamfpro_user_group` managed both kinds of user group through its `is_smart` argument. It was deprecated in the last 0.x releases and is removed in 1.0.0. Each kind now has its own resource and data source:
 
 | `jamfpro_user_group` with | Use                         | Arguments that move across                                                                        |
 | ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -389,6 +389,8 @@ because their membership is derived from `criteria`.
 The new resources have no `is_smart` argument. Everything else keeps its name and meaning.
 
 Follow the [recommended workflow](#recommended-workflow-import--removed) above: add the new resource, import the existing group into it by its Jamf Pro ID, and remove the old resource from state with a `removed` block so the group is not deleted.
+
+Do this on a 0.x release that has the new resources, before you upgrade to 1.0.0. From 1.0.0 the provider no longer has `jamfpro_user_group`. If you have already upgraded and Terraform reports an error for one that is still in state, take it out of state with `terraform state rm` and import the group into the new resource.
 
 ```hcl
 resource "jamfpro_static_user_group" "example" {
