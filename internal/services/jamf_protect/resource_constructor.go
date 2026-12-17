@@ -5,18 +5,18 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_protect"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 type ProtectResources struct {
-	Registration *jamfpro.ResourceJamfProtectRegistration
-	Settings     *jamfpro.ResourceJamfProtectSettings
+	Registration *jamf_protect.RequestJamfProtectRegistration
+	Settings     *jamf_protect.RequestJamfProtectSettings
 }
 
 // construct creates a new instance of Jamf Protect registration and settings based on the provided schema.
 func construct(d *schema.ResourceData) (*ProtectResources, error) {
-	registration := &jamfpro.ResourceJamfProtectRegistration{
+	registration := &jamf_protect.RequestJamfProtectRegistration{
 		ProtectURL: d.Get("protect_url").(string),
 		ClientID:   d.Get("client_id").(string),
 		Password:   d.Get("password").(string),
@@ -29,7 +29,7 @@ func construct(d *schema.ResourceData) (*ProtectResources, error) {
 
 	log.Printf("[DEBUG] Constructed Jamf Protect Registration JSON:\n%s\n", string(registrationJSON))
 
-	settings := &jamfpro.ResourceJamfProtectSettings{
+	settings := &jamf_protect.RequestJamfProtectSettings{
 		AutoInstall: d.Get("auto_install").(bool),
 	}
 

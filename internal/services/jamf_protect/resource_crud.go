@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_protect"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -14,7 +14,7 @@ import (
 
 // create initializes the Jamf Protect integration by creating a new resource.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -23,7 +23,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.CreateJamfProtectIntegration(*resource.Registration, resource.Settings.AutoInstall)
+		_, _, apiErr := client.JamfProAPI.JamfProtect.CreateIntegrationV1(ctx, resource.Registration, resource.Settings.AutoInstall)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -41,15 +41,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read retrieves the current state of the Jamf Protect integration.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_jamf_protect_singleton")
 
-	var response *jamfpro.ResponseJamfProtectSettings
+	var response *jamf_protect.ResourceJamfProtectSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetJamfProtectSettings()
+		response, _, apiErr = client.JamfProAPI.JamfProtect.GetSettingsV1(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -75,7 +75,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update modifies the existing Jamf Protect integration settings.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -84,7 +84,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateJamfProtectSettings(*resource.Settings)
+		_, _, apiErr := client.JamfProAPI.JamfProtect.UpdateSettingsV1(ctx, resource.Settings)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -100,11 +100,11 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete removes the Jamf Protect integration.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		apiErr := client.DeleteJamfProtectIntegration()
+		_, apiErr := client.JamfProAPI.JamfProtect.DeleteIntegrationV1(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

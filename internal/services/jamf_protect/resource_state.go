@@ -1,13 +1,13 @@
 package jamf_protect
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_protect"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the current settings of the Jamf Protect integration.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResponseJamfProtectSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *jamf_protect.ResourceJamfProtectSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	settings := map[string]any{
