@@ -88,13 +88,19 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	case id != 0:
 		getFunc = func() (*jamf_connect.ResourceJamfConnectConfigProfile, error) {
 			resource, _, err := client.JamfProAPI.JamfConnect.GetConfigProfileByIDV1(ctx, id)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get Jamf Connect profile by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = strconv.Itoa(id)
 	case name != "":
 		getFunc = func() (*jamf_connect.ResourceJamfConnectConfigProfile, error) {
 			resource, _, err := client.JamfProAPI.JamfConnect.GetConfigProfileByNameV1(ctx, name)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get Jamf Connect profile by name: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = name
 	default:
