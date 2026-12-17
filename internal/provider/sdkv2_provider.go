@@ -89,7 +89,6 @@ import (
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_computer_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_mobile_device_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_user_group"
-	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/user_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/user_initiated_enrollment_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/volume_purchasing_locations"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/webhook"
@@ -475,7 +474,6 @@ func Provider() *schema.Provider {
 			"jamfpro_static_user_group":                         static_user_group.DataSourceJamfProStaticUserGroups(),
 			"jamfpro_restricted_software":                       restricted_software.DataSourceJamfProRestrictedSoftwares(),
 			"jamfpro_group":                                     group.DataSourceJamfProGroups(),
-			"jamfpro_user_group":                                user_group.DataSourceJamfProUserGroups(),
 			"jamfpro_volume_purchasing_locations":               volume_purchasing_locations.DataSourceJamfProVolumePurchasingLocations(),
 			"jamfpro_webhook":                                   webhook.DataSourceJamfProWebhooks(),
 		},
@@ -547,7 +545,6 @@ func Provider() *schema.Provider {
 			"jamfpro_static_user_group":                           static_user_group.ResourceJamfProStaticUserGroups(),
 			"jamfpro_restricted_software":                         restricted_software.ResourceJamfProRestrictedSoftwares(),
 			"jamfpro_user_initiated_enrollment_settings":          user_initiated_enrollment_settings.ResourceJamfProUserInitatedEnrollmentSettings(),
-			"jamfpro_user_group":                                  user_group.ResourceJamfProUserGroups(),
 			"jamfpro_volume_purchasing_locations":                 volume_purchasing_locations.ResourceJamfProVolumePurchasingLocations(),
 			"jamfpro_webhook":                                     webhook.ResourceJamfProWebhooks(),
 		},
