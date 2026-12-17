@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/static_user_groups"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -126,8 +126,8 @@ func TestOperationReadAndReapply(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, payload.UserAdditions, 2)
 	require.Len(t, payload.UserDeletions, 2)
-	response := &jamfpro.ResourceUserGroup{ID: 42, Name: "set-test", Users: []jamfpro.UserGroupSubsetUserItem{{ID: 4}, {ID: 5}}}
-	response.Site = sharedschemas.ConstructSharedResourceSite(-1)
+	response := &static_user_groups.ResourceStaticUserGroup{ID: 42, Name: "set-test", Users: []static_user_groups.UserItem{{ID: 4}, {ID: 5}}}
+	response.Site = sharedschemas.ConstructSharedResourceSiteV2(-1)
 	require.Empty(t, updateState(data, response))
 	require.Equal(t, 2, data.Get("user_additions").(*schema.Set).Len())
 	require.Equal(t, 2, data.Get("user_deletions").(*schema.Set).Len())
@@ -162,16 +162,16 @@ func TestOperationIdentityExcludesComputedFields(t *testing.T) {
 }
 
 func TestOperationUpdatesPreserveMembershipAndFilterAlreadyAppliedCommands(t *testing.T) {
-	payload := &jamfpro.ResourceUserGroup{
-		UserAdditions: []jamfpro.UserGroupSubsetUserItem{{ID: 1}, {Username: "bravo"}, {ID: 3}},
-		UserDeletions: []jamfpro.UserGroupSubsetUserItem{{ID: 1}, {ID: 9}},
+	payload := &static_user_groups.RequestStaticUserGroup{
+		UserAdditions: []static_user_groups.UserItem{{ID: 1}, {Username: "bravo"}, {ID: 3}},
+		UserDeletions: []static_user_groups.UserItem{{ID: 1}, {ID: 9}},
 	}
-	members := []jamfpro.UserGroupSubsetUserItem{{ID: 1}, {ID: 2, Username: "bravo"}}
+	members := []static_user_groups.UserItem{{ID: 1}, {ID: 2, Username: "bravo"}}
 	preserveOperationMembership(payload, members)
 	require.Equal(t, members, payload.Users)
-	require.Equal(t, []jamfpro.UserGroupSubsetUserItem{{ID: 3}}, payload.UserAdditions)
-	require.Equal(t, []jamfpro.UserGroupSubsetUserItem{{ID: 1}}, payload.UserDeletions)
-	preserveOperationMembership(payload, []jamfpro.UserGroupSubsetUserItem{{ID: 2}, {ID: 3}})
+	require.Equal(t, []static_user_groups.UserItem{{ID: 3}}, payload.UserAdditions)
+	require.Equal(t, []static_user_groups.UserItem{{ID: 1}}, payload.UserDeletions)
+	preserveOperationMembership(payload, []static_user_groups.UserItem{{ID: 2}, {ID: 3}})
 	require.Empty(t, payload.UserAdditions)
 	require.Empty(t, payload.UserDeletions)
 }

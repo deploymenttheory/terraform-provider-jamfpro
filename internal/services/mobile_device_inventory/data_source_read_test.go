@@ -3,7 +3,7 @@ package mobile_device_inventory
 import (
 	"testing"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_devices"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
 )
@@ -11,24 +11,24 @@ import (
 func TestSetMobileDeviceInventoryData_ExtensionAttributes(t *testing.T) {
 	d := schema.TestResourceDataRaw(t, DataSourceJamfProMobileDeviceInventory().Schema, map[string]interface{}{})
 
-	device := &jamfpro.ResourceMobileDeviceInventory{
-		MobileDeviceId: "123",
-		ExtensionAttributes: []jamfpro.SharedResourceExtensionAttributeValue{
+	device := &mobile_devices.ResourceMobileDeviceDetail{
+		MobileDeviceID: "123",
+		ExtensionAttributes: []mobile_devices.MobileDeviceSubsetExtensionAttribute{
 			{
-				DisplayName: "Multiple Values",
-				Value:       []string{"value1", "value2", "value3"},
+				Name:  "Multiple Values",
+				Value: []string{"value1", "value2", "value3"},
 			},
 			{
-				DisplayName: "Single Value",
-				Value:       []string{"single"},
+				Name:  "Single Value",
+				Value: []string{"single"},
 			},
 			{
-				DisplayName: "Empty Values",
-				Value:       []string{},
+				Name:  "Empty Values",
+				Value: []string{},
 			},
 			{
-				DisplayName: "Nil Values",
-				Value:       nil,
+				Name:  "Nil Values",
+				Value: nil,
 			},
 		},
 	}
@@ -70,9 +70,9 @@ func TestSetMobileDeviceInventoryData_ExtensionAttributes(t *testing.T) {
 func TestSetMobileDeviceInventoryData_NoExtensionAttributes(t *testing.T) {
 	d := schema.TestResourceDataRaw(t, DataSourceJamfProMobileDeviceInventory().Schema, map[string]interface{}{})
 
-	device := &jamfpro.ResourceMobileDeviceInventory{
-		MobileDeviceId:      "123",
-		ExtensionAttributes: []jamfpro.SharedResourceExtensionAttributeValue{},
+	device := &mobile_devices.ResourceMobileDeviceDetail{
+		MobileDeviceID:      "123",
+		ExtensionAttributes: []mobile_devices.MobileDeviceSubsetExtensionAttribute{},
 	}
 
 	diags := setMobileDeviceInventoryData(d, device)

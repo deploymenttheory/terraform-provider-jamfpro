@@ -3,7 +3,8 @@ package cloud_distribution_point
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -41,16 +42,16 @@ func (r *cloudDistributionPointFrameworkResource) Configure(_ context.Context, r
 		return
 	}
 
-	client, ok := req.ProviderData.(*jamfpro.Client)
+	providerClients, ok := req.ProviderData.(*clients.Clients)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			"Expected *jamfpro.Client. Please report this issue to the provider developers.",
+			"Expected *clients.Clients. Please report this issue to the provider developers.",
 		)
 		return
 	}
 
-	r.client = client
+	r.client = providerClients.V2
 }
 
 func (r *cloudDistributionPointFrameworkResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

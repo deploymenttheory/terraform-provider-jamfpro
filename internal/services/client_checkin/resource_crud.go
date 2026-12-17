@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/client_checkin"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/policy_properties"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -14,7 +16,7 @@ import (
 // create is responsible for initializing the Jamf Pro computer check-in configuration in Terraform.
 // Doesn't follow crud pattern as requires 2 api calls to complete operation.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := constructClientCheckInSettings(d)
@@ -23,7 +25,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateClientCheckinSettings(*resource)
+		_, _, apiErr := client.JamfProAPI.ClientCheckin.UpdateV3(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -40,7 +42,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdatePolicyProperties(*policyProperties)
+		_, _, apiErr := client.JamfProAPI.PolicyProperties.Update(ctx, policyProperties)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -58,15 +60,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro computer check-in configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_client_checkin_singleton")
 
-	var checkinResponse *jamfpro.ResourceClientCheckinSettings
+	var checkinResponse *client_checkin.ResourceClientCheckinSettings
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		checkinResponse, apiErr = client.GetClientCheckinSettings()
+		checkinResponse, _, apiErr = client.JamfProAPI.ClientCheckin.GetV3(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -79,10 +81,10 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 
 	diags = append(diags, updateState(d, checkinResponse)...)
 
-	var policyResponse *jamfpro.ResourcePolicyProperties
+	var policyResponse *policy_properties.ResourcePolicyProperties
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		policyResponse, apiErr = client.GetPolicyProperties()
+		policyResponse, _, apiErr = client.JamfProAPI.PolicyProperties.Get(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -113,7 +115,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 // update is responsible for updating the Jamf Pro computer check-in configuration.
 // Doesn't follow crud pattern as requires 2 api calls to complete operation.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	checkinConfig, err := constructClientCheckInSettings(d)
@@ -122,7 +124,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateClientCheckinSettings(*checkinConfig)
+		_, _, apiErr := client.JamfProAPI.ClientCheckin.UpdateV3(ctx, checkinConfig)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -140,7 +142,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-			_, apiErr := client.UpdatePolicyProperties(*policyProperties)
+			_, _, apiErr := client.JamfProAPI.PolicyProperties.Update(ctx, policyProperties)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}

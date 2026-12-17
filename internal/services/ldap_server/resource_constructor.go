@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/ldap_servers"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct constructs a ResourceLDAPServers object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceLDAPServers, error) {
-	resource := &jamfpro.ResourceLDAPServers{
+func construct(d *schema.ResourceData) (*ldap_servers.RequestLDAPServer, error) {
+	resource := &ldap_servers.RequestLDAPServer{
 		Connection:       constructConnection(d),
 		MappingsForUsers: constructMappings(d),
 	}
@@ -28,8 +28,8 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceLDAPServers, error) {
 
 // Helper functions for nested structures
 
-func constructConnection(d *schema.ResourceData) jamfpro.LDAPServerSubsetConnection {
-	connection := jamfpro.LDAPServerSubsetConnection{
+func constructConnection(d *schema.ResourceData) ldap_servers.RequestConnection {
+	connection := ldap_servers.RequestConnection{
 		Name:               d.Get("name").(string),
 		Hostname:           d.Get("hostname").(string),
 		ServerType:         d.Get("server_type").(string),
@@ -45,7 +45,7 @@ func constructConnection(d *schema.ResourceData) jamfpro.LDAPServerSubsetConnect
 	// Handle account credentials
 	if v, ok := d.GetOk("account"); ok && len(v.([]any)) > 0 {
 		accountMap := v.([]any)[0].(map[string]any)
-		connection.Account = jamfpro.LDAPServerSubsetConnectionAccount{
+		connection.Account = ldap_servers.Account{
 			DistinguishedUsername: accountMap["distinguished_username"].(string),
 			Password:              accountMap["password"].(string),
 		}
@@ -54,18 +54,18 @@ func constructConnection(d *schema.ResourceData) jamfpro.LDAPServerSubsetConnect
 	return connection
 }
 
-func constructMappings(d *schema.ResourceData) jamfpro.LDAPServerContainerMapping {
-	return jamfpro.LDAPServerContainerMapping{
+func constructMappings(d *schema.ResourceData) ldap_servers.Mappings {
+	return ldap_servers.Mappings{
 		UserMappings:                constructUserMappings(d),
 		UserGroupMappings:           constructUserGroupMappings(d),
 		UserGroupMembershipMappings: constructUserGroupMembershipMappings(d),
 	}
 }
 
-func constructUserMappings(d *schema.ResourceData) jamfpro.LDAPServerSubsetMappingUsers {
+func constructUserMappings(d *schema.ResourceData) ldap_servers.UserMappings {
 	if v, ok := d.GetOk("user_mappings"); ok && len(v.([]any)) > 0 {
 		mappingMap := v.([]any)[0].(map[string]any)
-		return jamfpro.LDAPServerSubsetMappingUsers{
+		return ldap_servers.UserMappings{
 			MapObjectClassToAnyOrAll: mappingMap["map_object_class_to_any_or_all"].(string),
 			ObjectClasses:            mappingMap["object_classes"].(string),
 			SearchBase:               mappingMap["search_base"].(string),
@@ -83,13 +83,13 @@ func constructUserMappings(d *schema.ResourceData) jamfpro.LDAPServerSubsetMappi
 			MapUserUUID:              mappingMap["map_user_uuid"].(string),
 		}
 	}
-	return jamfpro.LDAPServerSubsetMappingUsers{}
+	return ldap_servers.UserMappings{}
 }
 
-func constructUserGroupMappings(d *schema.ResourceData) jamfpro.LDAPServerSubsetMappingUserGroups {
+func constructUserGroupMappings(d *schema.ResourceData) ldap_servers.UserGroupMappings {
 	if v, ok := d.GetOk("user_group_mappings"); ok && len(v.([]any)) > 0 {
 		mappingMap := v.([]any)[0].(map[string]any)
-		return jamfpro.LDAPServerSubsetMappingUserGroups{
+		return ldap_servers.UserGroupMappings{
 			MapObjectClassToAnyOrAll: mappingMap["map_object_class_to_any_or_all"].(string),
 			ObjectClasses:            mappingMap["object_classes"].(string),
 			SearchBase:               mappingMap["search_base"].(string),
@@ -99,13 +99,13 @@ func constructUserGroupMappings(d *schema.ResourceData) jamfpro.LDAPServerSubset
 			MapGroupUUID:             mappingMap["map_group_uuid"].(string),
 		}
 	}
-	return jamfpro.LDAPServerSubsetMappingUserGroups{}
+	return ldap_servers.UserGroupMappings{}
 }
 
-func constructUserGroupMembershipMappings(d *schema.ResourceData) jamfpro.LDAPServerSubsetMappingUserGroupMemberships {
+func constructUserGroupMembershipMappings(d *schema.ResourceData) ldap_servers.UserGroupMembershipMappings {
 	if v, ok := d.GetOk("user_group_membership_mappings"); ok && len(v.([]any)) > 0 {
 		mappingMap := v.([]any)[0].(map[string]any)
-		return jamfpro.LDAPServerSubsetMappingUserGroupMemberships{
+		return ldap_servers.UserGroupMembershipMappings{
 			UserGroupMembershipStoredIn:   mappingMap["user_group_membership_stored_in"].(string),
 			MapGroupMembershipToUserField: mappingMap["map_group_membership_to_user_field"].(string),
 			AppendToUsername:              mappingMap["append_to_username"].(string),
@@ -124,5 +124,5 @@ func constructUserGroupMembershipMappings(d *schema.ResourceData) jamfpro.LDAPSe
 			MembershipScopingOptimization:                    mappingMap["membership_scoping_optimization"].(bool),
 		}
 	}
-	return jamfpro.LDAPServerSubsetMappingUserGroupMemberships{}
+	return ldap_servers.UserGroupMembershipMappings{}
 }
