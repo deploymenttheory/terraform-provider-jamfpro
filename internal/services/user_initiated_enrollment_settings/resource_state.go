@@ -15,6 +15,8 @@ import (
 )
 
 // updateState updates the Terraform state with the latest enrollment settings from the Jamf Pro API
+//
+//nolint:gocyclo // one branch per settings block, unchanged by the SDK move
 func updateState(d *schema.ResourceData, enrollment *enrollment.ResourceEnrollment, messages []enrollment.ResourceEnrollmentLanguage, accessGroups []enrollment.ResourceAccountDrivenUserEnrollmentAccessGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 	log.Printf("[DEBUG] updateState: Starting state update from API data.")

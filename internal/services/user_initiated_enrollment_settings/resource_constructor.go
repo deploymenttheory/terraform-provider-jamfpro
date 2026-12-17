@@ -88,7 +88,7 @@ func constructEnrollmentSettings(d *schema.ResourceData, current *enrollment.Res
 					resource.SignQuickAdd = quickAddMap["sign_quickadd_package"].(bool)
 
 					if resource.SignQuickAdd {
-						resource.DeveloperCertificateIdentity = &enrollment.ResourceEnrollmentCertificate{
+						resource.DeveloperCertificateIdentity = &enrollment.ResourceEnrollmentCertificate{ //nolint:staticcheck // still in the provider schema
 							Filename:         quickAddMap["filename"].(string),
 							IdentityKeystore: quickAddMap["identity_keystore"].(string),
 							KeystorePassword: quickAddMap["keystore_password"].(string),
