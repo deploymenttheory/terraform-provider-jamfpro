@@ -113,7 +113,15 @@ func validateRecoveryLockPasswordType(_ context.Context, diff *schema.ResourceDi
 		// Note: rotate_recovery_lock_password can be either true or false for RANDOM
 	case "MANUAL":
 		// Scenario 3: Manual password without rotation
-		if !passwordOk || password.(string) == "" {
+		// Jamf Pro never returns the password, so an existing (for example imported)
+		// MANUAL prestage has none in state. Require it on create, when switching
+		// to MANUAL, and when the password changes.
+		alreadyManual := diff.Id() != "" &&
+			!diff.HasChange("enable_recovery_lock") &&
+			!diff.HasChange("recovery_lock_password_type")
+		passwordNotManaged := !diff.NewValueKnown("recovery_lock_password") ||
+			(alreadyManual && !diff.HasChange("recovery_lock_password"))
+		if (!passwordOk || password.(string) == "") && !passwordNotManaged {
 			return fmt.Errorf("%w: in 'jamfpro_computer_prestage_enrollment.%s': 'recovery_lock_password' must be set and non-empty when 'recovery_lock_password_type' is 'MANUAL'", commonerrors.ErrInvalidConfig, resourceName)
 		}
 		if rotateOk && rotate.(bool) {
