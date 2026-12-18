@@ -141,8 +141,8 @@ func ResourceJamfProSMTPServer() *schema.Resource {
 						"client_id": {
 							Type:             schema.TypeString,
 							Required:         true,
-							Description:      "Google client ID for Gmail",
-							ValidateDiagFunc: validateGUID(),
+							Description:      "Google OAuth client ID for Gmail, in the format 012345678901-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com.",
+							ValidateDiagFunc: validateClientID(),
 						},
 						"client_secret": {
 							Type:        schema.TypeString,
