@@ -56,7 +56,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostic
 	})
 
 	if err != nil {
-		diag.FromErr(err)
+		return append(diags, diag.FromErr(err)...)
 	}
 
 	return append(diags, updateState(d, response)...)
