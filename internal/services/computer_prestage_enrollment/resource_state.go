@@ -1,13 +1,13 @@
 package computer_prestage_enrollment
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_prestages"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Computer Prestage Enrollment information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerPrestage) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *computer_prestages.ResourceComputerPrestage) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	prestageAttributes := map[string]any{
@@ -53,7 +53,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerPrestage)
 		"profile_url":                             resp.ProfileUrl,
 	}
 
-	if locationInformation := resp.LocationInformation; locationInformation != (jamfpro.ComputerPrestageSubsetLocationInformation{}) {
+	if locationInformation := resp.LocationInformation; locationInformation != (computer_prestages.LocationInformation{}) {
 		prestageAttributes["location_information"] = []any{
 			map[string]any{
 				"id":            locationInformation.ID,
@@ -70,7 +70,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerPrestage)
 		}
 	}
 
-	if purchasingInformation := resp.PurchasingInformation; purchasingInformation != (jamfpro.ComputerPrestageSubsetPurchasingInformation{}) {
+	if purchasingInformation := resp.PurchasingInformation; purchasingInformation != (computer_prestages.PurchasingInformation{}) {
 		prestageAttributes["purchasing_information"] = []any{
 			map[string]any{
 				"id":                 purchasingInformation.ID,
@@ -91,7 +91,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerPrestage)
 		}
 	}
 
-	if accountSettings := resp.AccountSettings; accountSettings != (jamfpro.ComputerPrestageSubsetAccountSettings{}) {
+	if accountSettings := resp.AccountSettings; accountSettings != nil && *accountSettings != (computer_prestages.AccountSettings{}) {
 		prestageAttributes["account_settings"] = []any{
 			map[string]any{
 				"id":                          accountSettings.ID,
@@ -135,7 +135,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerPrestage)
 }
 
 // skipSetupItems converts the ComputerPrestageSubsetSkipSetupItems struct to a map
-func skipSetupItems(skipSetupItems jamfpro.ComputerPrestageSubsetSkipSetupItems) map[string]any {
+func skipSetupItems(skipSetupItems *computer_prestages.SkipSetupItems) map[string]any {
 	return map[string]any{
 		"biometric":                   *skipSetupItems.Biometric,
 		"terms_of_address":            *skipSetupItems.TermsOfAddress,

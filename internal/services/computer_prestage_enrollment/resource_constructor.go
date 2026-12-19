@@ -4,34 +4,34 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_prestages"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/constructors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/redact"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputerPrestage, error) {
+func construct(d *schema.ResourceData, isUpdate bool) (*computer_prestages.ResourceComputerPrestage, error) {
 
-	resource := &jamfpro.ResourceComputerPrestage{
+	resource := &computer_prestages.ResourceComputerPrestage{
 		DisplayName:                        d.Get("display_name").(string),
-		Mandatory:                          jamfpro.BoolPtr(d.Get("mandatory").(bool)),
-		MDMRemovable:                       jamfpro.BoolPtr(d.Get("mdm_removable").(bool)),
+		Mandatory:                          new(d.Get("mandatory").(bool)),
+		MDMRemovable:                       new(d.Get("mdm_removable").(bool)),
 		SupportPhoneNumber:                 d.Get("support_phone_number").(string),
 		SupportEmailAddress:                d.Get("support_email_address").(string),
 		Department:                         d.Get("department").(string),
-		DefaultPrestage:                    jamfpro.BoolPtr(d.Get("default_prestage").(bool)),
+		DefaultPrestage:                    new(d.Get("default_prestage").(bool)),
 		EnrollmentSiteId:                   constructors.GetHCLStringOrDefaultInteger(d, "enrollment_site_id"),
-		KeepExistingSiteMembership:         jamfpro.BoolPtr(d.Get("keep_existing_site_membership").(bool)),
-		KeepExistingLocationInformation:    jamfpro.BoolPtr(d.Get("keep_existing_location_information").(bool)),
-		RequireAuthentication:              jamfpro.BoolPtr(d.Get("require_authentication").(bool)),
+		KeepExistingSiteMembership:         new(d.Get("keep_existing_site_membership").(bool)),
+		KeepExistingLocationInformation:    new(d.Get("keep_existing_location_information").(bool)),
+		RequireAuthentication:              new(d.Get("require_authentication").(bool)),
 		AuthenticationPrompt:               d.Get("authentication_prompt").(string),
-		PreventActivationLock:              jamfpro.BoolPtr(d.Get("prevent_activation_lock").(bool)),
-		EnableDeviceBasedActivationLock:    jamfpro.BoolPtr(d.Get("enable_device_based_activation_lock").(bool)),
+		PreventActivationLock:              new(d.Get("prevent_activation_lock").(bool)),
+		EnableDeviceBasedActivationLock:    new(d.Get("enable_device_based_activation_lock").(bool)),
 		DeviceEnrollmentProgramInstanceId:  d.Get("device_enrollment_program_instance_id").(string),
-		EnableRecoveryLock:                 jamfpro.BoolPtr(d.Get("enable_recovery_lock").(bool)),
+		EnableRecoveryLock:                 new(d.Get("enable_recovery_lock").(bool)),
 		RecoveryLockPasswordType:           d.Get("recovery_lock_password_type").(string),
 		RecoveryLockPassword:               d.Get("recovery_lock_password").(string),
-		RotateRecoveryLockPassword:         jamfpro.BoolPtr(d.Get("rotate_recovery_lock_password").(bool)),
+		RotateRecoveryLockPassword:         new(d.Get("rotate_recovery_lock_password").(bool)),
 		PrestageMinimumOsTargetVersionType: d.Get("prestage_minimum_os_target_version_type").(string),
 		MinimumOsSpecificVersion:           d.Get("minimum_os_specific_version").(string),
 		ProfileUuid:                        d.Get("profile_uuid").(string),
@@ -39,8 +39,8 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputer
 		CustomPackageDistributionPointId:   constructors.GetHCLStringOrDefaultInteger(d, "custom_package_distribution_point_id"),
 		Language:                           d.Get("language").(string),
 		Region:                             d.Get("region").(string),
-		AutoAdvanceSetup:                   jamfpro.BoolPtr(d.Get("auto_advance_setup").(bool)),
-		InstallProfilesDuringSetup:         jamfpro.BoolPtr(d.Get("install_profiles_during_setup").(bool)),
+		AutoAdvanceSetup:                   new(d.Get("auto_advance_setup").(bool)),
+		InstallProfilesDuringSetup:         new(d.Get("install_profiles_during_setup").(bool)),
 		PlatformSsoAppBundleId:             d.Get("platform_sso_app_bundle_id").(string),
 	}
 
@@ -54,7 +54,7 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputer
 
 	if rawConfig := d.GetRawConfig(); !rawConfig.IsNull() {
 		if raw := rawConfig.GetAttr("platform_sso_enabled"); !raw.IsNull() {
-			resource.PssoEnabled = jamfpro.BoolPtr(d.Get("platform_sso_enabled").(bool))
+			resource.PssoEnabled = new(d.Get("platform_sso_enabled").(bool))
 		}
 	}
 
@@ -103,10 +103,10 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputer
 	}
 
 	if v, ok := d.GetOk("onboarding_items"); ok {
-		onboardingItems := make([]jamfpro.OnboardingItem, len(v.([]any)))
+		onboardingItems := make([]computer_prestages.OnboardingItem, len(v.([]any)))
 		for i, item := range v.([]any) {
 			itemMap := item.(map[string]any)
-			onboardingItems[i] = jamfpro.OnboardingItem{
+			onboardingItems[i] = computer_prestages.OnboardingItem{
 				SelfServiceEntityType: itemMap["self_service_entity_type"].(string),
 				ID:                    itemMap["id"].(string),
 				EntityId:              itemMap["entity_id"].(string),
@@ -117,7 +117,13 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputer
 	}
 
 	// Serialize and pretty-print the inventory collection object as JSON for logging
-	resourceJSON, err := redact.SerializeAndRedactJSON(resource, []string{"AccountSettings.AdminPassword", "AccountSettings.AdminUsername"})
+	// redact copies only the top-level struct, so copy AccountSettings too or the real credentials get redacted.
+	logged := *resource
+	if logged.AccountSettings != nil {
+		accountSettings := *logged.AccountSettings
+		logged.AccountSettings = &accountSettings
+	}
+	resourceJSON, err := redact.SerializeAndRedactJSON(&logged, []string{"AccountSettings.AdminPassword", "AccountSettings.AdminUsername"})
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal Jamf Pro Computer Prestage to JSON: %w", err)
 	}
@@ -128,44 +134,44 @@ func construct(d *schema.ResourceData, isUpdate bool) (*jamfpro.ResourceComputer
 }
 
 // constructSkipSetupItems constructs the SkipSetupItems subset of a Computer Prestage resource.
-func constructSkipSetupItems(data map[string]any) jamfpro.ComputerPrestageSubsetSkipSetupItems {
-	return jamfpro.ComputerPrestageSubsetSkipSetupItems{
-		Biometric:                 jamfpro.BoolPtr(data["biometric"].(bool)),
-		TermsOfAddress:            jamfpro.BoolPtr(data["terms_of_address"].(bool)),
-		FileVault:                 jamfpro.BoolPtr(data["file_vault"].(bool)),
-		ICloudDiagnostics:         jamfpro.BoolPtr(data["icloud_diagnostics"].(bool)),
-		Diagnostics:               jamfpro.BoolPtr(data["diagnostics"].(bool)),
-		Accessibility:             jamfpro.BoolPtr(data["accessibility"].(bool)),
-		AppleID:                   jamfpro.BoolPtr(data["apple_id"].(bool)),
-		ScreenTime:                jamfpro.BoolPtr(data["screen_time"].(bool)),
-		Siri:                      jamfpro.BoolPtr(data["siri"].(bool)),
-		DisplayTone:               jamfpro.BoolPtr(data["display_tone"].(bool)),
-		Restore:                   jamfpro.BoolPtr(data["restore"].(bool)),
-		Appearance:                jamfpro.BoolPtr(data["appearance"].(bool)),
-		Privacy:                   jamfpro.BoolPtr(data["privacy"].(bool)),
-		Payment:                   jamfpro.BoolPtr(data["payment"].(bool)),
-		Registration:              jamfpro.BoolPtr(data["registration"].(bool)),
-		TOS:                       jamfpro.BoolPtr(data["tos"].(bool)),
-		ICloudStorage:             jamfpro.BoolPtr(data["icloud_storage"].(bool)),
-		Location:                  jamfpro.BoolPtr(data["location"].(bool)),
-		Intelligence:              jamfpro.BoolPtr(data["intelligence"].(bool)),
-		EnableLockdownMode:        jamfpro.BoolPtr(data["enable_lockdown_mode"].(bool)),
-		Welcome:                   jamfpro.BoolPtr(data["welcome"].(bool)),
-		Wallpaper:                 jamfpro.BoolPtr(data["wallpaper"].(bool)),
-		SoftwareUpdate:            jamfpro.BoolPtr(data["software_update"].(bool)),
-		AdditionalPrivacySettings: jamfpro.BoolPtr(data["additional_privacy_settings"].(bool)),
-		OSShowcase:                jamfpro.BoolPtr(data["os_showcase"].(bool)),
+func constructSkipSetupItems(data map[string]any) *computer_prestages.SkipSetupItems {
+	return &computer_prestages.SkipSetupItems{
+		Biometric:                 new(data["biometric"].(bool)),
+		TermsOfAddress:            new(data["terms_of_address"].(bool)),
+		FileVault:                 new(data["file_vault"].(bool)),
+		ICloudDiagnostics:         new(data["icloud_diagnostics"].(bool)),
+		Diagnostics:               new(data["diagnostics"].(bool)),
+		Accessibility:             new(data["accessibility"].(bool)),
+		AppleID:                   new(data["apple_id"].(bool)),
+		ScreenTime:                new(data["screen_time"].(bool)),
+		Siri:                      new(data["siri"].(bool)),
+		DisplayTone:               new(data["display_tone"].(bool)),
+		Restore:                   new(data["restore"].(bool)),
+		Appearance:                new(data["appearance"].(bool)),
+		Privacy:                   new(data["privacy"].(bool)),
+		Payment:                   new(data["payment"].(bool)),
+		Registration:              new(data["registration"].(bool)),
+		TOS:                       new(data["tos"].(bool)),
+		ICloudStorage:             new(data["icloud_storage"].(bool)),
+		Location:                  new(data["location"].(bool)),
+		Intelligence:              new(data["intelligence"].(bool)),
+		EnableLockdownMode:        new(data["enable_lockdown_mode"].(bool)),
+		Welcome:                   new(data["welcome"].(bool)),
+		Wallpaper:                 new(data["wallpaper"].(bool)),
+		SoftwareUpdate:            new(data["software_update"].(bool)),
+		AdditionalPrivacySettings: new(data["additional_privacy_settings"].(bool)),
+		OSShowcase:                new(data["os_showcase"].(bool)),
 	}
 }
 
 // constructLocationInformation constructs the LocationInformation subset of a Computer Prestage resource.
-func constructLocationInformation(data map[string]any, isUpdate bool) jamfpro.ComputerPrestageSubsetLocationInformation {
+func constructLocationInformation(data map[string]any, isUpdate bool) computer_prestages.LocationInformation {
 	d := &schema.ResourceData{}
 	for k, v := range data {
 		d.Set(k, v)
 	}
 
-	return jamfpro.ComputerPrestageSubsetLocationInformation{
+	return computer_prestages.LocationInformation{
 		ID:           "-1",
 		Username:     data["username"].(string),
 		Realname:     data["realname"].(string),
@@ -179,16 +185,16 @@ func constructLocationInformation(data map[string]any, isUpdate bool) jamfpro.Co
 }
 
 // constructPurchasingInformation constructs the PurchasingInformation subset of a Computer Prestage resource.
-func constructPurchasingInformation(data map[string]any, isUpdate bool) jamfpro.ComputerPrestageSubsetPurchasingInformation {
+func constructPurchasingInformation(data map[string]any, isUpdate bool) computer_prestages.PurchasingInformation {
 	d := &schema.ResourceData{}
 	for k, v := range data {
 		d.Set(k, v)
 	}
 
-	return jamfpro.ComputerPrestageSubsetPurchasingInformation{
+	return computer_prestages.PurchasingInformation{
 		ID:                "-1",
-		Leased:            jamfpro.BoolPtr(data["leased"].(bool)),
-		Purchased:         jamfpro.BoolPtr(data["purchased"].(bool)),
+		Leased:            new(data["leased"].(bool)),
+		Purchased:         new(data["purchased"].(bool)),
 		AppleCareId:       data["apple_care_id"].(string),
 		PONumber:          data["po_number"].(string),
 		Vendor:            data["vendor"].(string),
@@ -203,20 +209,27 @@ func constructPurchasingInformation(data map[string]any, isUpdate bool) jamfpro.
 }
 
 // constructAccountSettings constructs the AccountSettings subset of a Computer Prestage resource.
-func constructAccountSettings(data map[string]any, isUpdate bool) jamfpro.ComputerPrestageSubsetAccountSettings {
-	return jamfpro.ComputerPrestageSubsetAccountSettings{
+func constructAccountSettings(data map[string]any, isUpdate bool) *computer_prestages.AccountSettings {
+	// The SDK accepts only CUSTOM, DEVICE_OWNER or no value, so UNKNOWN
+	// ("leave it unconfigured") is sent as no value.
+	prefillType := data["prefill_type"].(string)
+	if prefillType == "UNKNOWN" {
+		prefillType = ""
+	}
+
+	return &computer_prestages.AccountSettings{
 		ID:                                      "-1",
-		PayloadConfigured:                       jamfpro.BoolPtr(data["payload_configured"].(bool)),
-		LocalAdminAccountEnabled:                jamfpro.BoolPtr(data["local_admin_account_enabled"].(bool)),
+		PayloadConfigured:                       new(data["payload_configured"].(bool)),
+		LocalAdminAccountEnabled:                new(data["local_admin_account_enabled"].(bool)),
 		AdminUsername:                           data["admin_username"].(string),
 		AdminPassword:                           data["admin_password"].(string),
-		HiddenAdminAccount:                      jamfpro.BoolPtr(data["hidden_admin_account"].(bool)),
-		LocalUserManaged:                        jamfpro.BoolPtr(data["local_user_managed"].(bool)),
+		HiddenAdminAccount:                      new(data["hidden_admin_account"].(bool)),
+		LocalUserManaged:                        new(data["local_user_managed"].(bool)),
 		UserAccountType:                         data["user_account_type"].(string),
-		PrefillPrimaryAccountInfoFeatureEnabled: jamfpro.BoolPtr(data["prefill_primary_account_info_feature_enabled"].(bool)),
-		PrefillType:                             data["prefill_type"].(string),
+		PrefillPrimaryAccountInfoFeatureEnabled: new(data["prefill_primary_account_info_feature_enabled"].(bool)),
+		PrefillType:                             prefillType,
 		PrefillAccountFullName:                  data["prefill_account_full_name"].(string),
 		PrefillAccountUserName:                  data["prefill_account_user_name"].(string),
-		PreventPrefillInfoFromModification:      jamfpro.BoolPtr(data["prevent_prefill_info_from_modification"].(bool)),
+		PreventPrefillInfoFromModification:      new(data["prevent_prefill_info_from_modification"].(bool)),
 	}
 }
