@@ -18,7 +18,6 @@ import (
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account_driven_user_enrollment_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account_group"
-	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/activation_code"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/advanced_computer_search"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/advanced_mobile_device_search"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/advanced_user_search"
@@ -482,7 +481,6 @@ func Provider() *schema.Provider {
 			"jamfpro_account":                                     account.ResourceJamfProAccounts(),
 			"jamfpro_account_driven_user_enrollment_settings":     account_driven_user_enrollment_settings.ResourceJamfProAccountDrivenUserEnrollmentSettings(),
 			"jamfpro_account_group":                               account_group.ResourceJamfProAccountGroups(),
-			"jamfpro_activation_code":                             activation_code.ResourceJamfProActivationCode(),
 			"jamfpro_advanced_computer_search":                    advanced_computer_search.ResourceJamfProAdvancedComputerSearches(),
 			"jamfpro_advanced_mobile_device_search":               advanced_mobile_device_search.ResourceJamfProAdvancedMobileDeviceSearches(),
 			"jamfpro_advanced_user_search":                        advanced_user_search.ResourceJamfProAdvancedUserSearches(),
