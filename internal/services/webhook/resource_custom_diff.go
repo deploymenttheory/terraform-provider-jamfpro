@@ -26,18 +26,18 @@ func mainCustomDiffFunc(ctx context.Context, diff *schema.ResourceDiff, i any) e
 func validateAuthenticationRequirements(_ context.Context, diff *schema.ResourceDiff, _ any) error {
 	resourceName := diff.Get("name").(string)
 	authType, ok := diff.GetOk("authentication_type")
-	if !ok || authType.(string) != "Basic Authentication" {
+	if !ok || authType.(string) != "BASIC" {
 		return nil
 	}
 
-	username, usernameOk := diff.GetOk("username")
-	password, passwordOk := diff.GetOk("password")
-
-	if !usernameOk || username == "" {
-		return fmt.Errorf("%w: in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'Basic Authentication', 'username' must be provided", errors.ErrInvalidConfig, resourceName)
-	}
-	if !passwordOk || password == "" {
-		return fmt.Errorf("%w: in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'Basic Authentication', 'password' must be provided", errors.ErrInvalidConfig, resourceName)
+	// A value from another resource or a variable may be unknown at plan time; check it at apply.
+	for _, field := range []string{"username", "password"} {
+		if !diff.NewValueKnown(field) {
+			continue
+		}
+		if value, ok := diff.GetOk(field); !ok || value == "" {
+			return fmt.Errorf("%w: in 'jamfpro_webhook.%s': when 'authentication_type' is set to 'BASIC', '%s' must be provided", errors.ErrInvalidConfig, resourceName, field)
+		}
 	}
 
 	return nil
