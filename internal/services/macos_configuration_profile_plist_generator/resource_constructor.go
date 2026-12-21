@@ -4,7 +4,6 @@ package macos_configuration_profile_plist_generator
 import (
 	"encoding/xml"
 	"fmt"
-	"html"
 	"log"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
@@ -33,7 +32,7 @@ func constructJamfProMacOSConfigurationProfilesPlistGenerator(d *schema.Resource
 			Level:              d.Get("level").(string),
 			UUID:               d.Get("uuid").(string),
 			RedeployOnUpdate:   d.Get("redeploy_on_update").(string),
-			Payloads:           html.EscapeString(plistXML),
+			Payloads:           plistXML,
 		},
 	}
 

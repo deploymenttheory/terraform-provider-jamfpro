@@ -44,6 +44,10 @@ func updateState(d *schema.ResourceData, resp *macos_configuration_profiles.Reso
 
 	d.Set("category_id", resp.General.Category.ID)
 
+	// Jamf normally returns a scope; without one, state gets an empty scope instead of a nil pointer panic.
+	if resp.Scope == nil {
+		resp.Scope = &macos_configuration_profiles.SubsetScope{}
+	}
 	if scopeData, err := setScope(resp); err != nil {
 		diags = append(diags, diag.FromErr(err)...)
 	} else if err := d.Set("scope", []any{scopeData}); err != nil {
