@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
 	classic_computer_groups "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
@@ -174,11 +173,8 @@ func testPlan(t *testing.T, definition schema.Schema, data smartComputerGroupV3R
 	return plan
 }
 
-// TODO(sdk-v2): client.APIError in go-sdk-jamfpro-v2 v0.18.0 has no Errors list, so the refusal stays on the old type.
 func refusal() error {
-	return &apiresponse.APIError{StatusCode: 400, Errors: []apiresponse.Errors{{
-		Code: "INVALID_FIELD", Description: "The operator has is not valid for extension attribute Notes",
-	}}}
+	return apiError(400, "INVALID_FIELD", "The operator has is not valid for extension attribute Notes")
 }
 
 func TestCreateRecordsGroupAndTimeouts(t *testing.T) {

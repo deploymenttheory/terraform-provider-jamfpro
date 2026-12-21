@@ -37,7 +37,8 @@ func TestDataSourceReadsEmptyCriteriaByIDAndName(t *testing.T) {
 				Criteria: types.ListNull(schemahelpers.ObjectType),
 			}
 			if byName {
-				model.ID, model.Name = types.StringNull(), types.StringValue("empty")
+				// Other case: Jamf Pro names are case-insensitively unique.
+				model.ID, model.Name = types.StringNull(), types.StringValue("EMPTY")
 			}
 			config := tfsdk.State{Schema: definition.Schema}
 			require.False(t, config.Set(context.Background(), &model).HasError())

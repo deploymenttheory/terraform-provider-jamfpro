@@ -2,27 +2,24 @@ package smart_computer_group_v3
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 )
 
-// TODO(sdk-v2): client.APIError in go-sdk-jamfpro-v2 v0.18.0 has no Errors list (code and description per detail).
-func apiError(err error) *apiresponse.APIError {
-	if err == nil {
-		return nil
-	}
-	var result *apiresponse.APIError
-	if errors.As(err, &result) {
-		return result
-	}
-	return nil
+// errorBody is the body of a Jamf Pro API 400. It has no top-level code or
+// message, so the SDK keeps the raw body in client.APIError.Message.
+type errorBody struct {
+	Errors []struct {
+		Code        string `json:"code"`
+		Description string `json:"description"`
+	} `json:"errors"`
 }
 
 var (
@@ -36,11 +33,15 @@ func isNotFound(err error) bool {
 }
 
 func modernWriteRefused(err error) bool {
-	apiErr := apiError(err)
-	if apiErr == nil || apiErr.StatusCode != http.StatusBadRequest {
+	var apiErr *client.APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
 		return false
 	}
-	for _, detail := range apiErr.Errors {
+	var body errorBody
+	if json.Unmarshal([]byte(apiErr.Message), &body) != nil {
+		return false
+	}
+	for _, detail := range body.Errors {
 		criterionRefused := strings.Contains(detail.Description, "The criterion ")
 		operatorRefused := strings.Contains(detail.Description, "The operator ")
 		if strings.EqualFold(detail.Code, "INVALID_FIELD") && strings.Contains(detail.Description, "is not valid") &&

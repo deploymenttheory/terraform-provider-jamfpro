@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -36,7 +37,7 @@ func (d *smartComputerGroupV3DataSource) Read(
 			return
 		}
 		name := data.Name.ValueString()
-		i := slices.IndexFunc(list.Results, func(g computer_groups.ResourceSmartGroupV3) bool { return g.Name == name })
+		i := slices.IndexFunc(list.Results, func(g computer_groups.ResourceSmartGroupV3) bool { return strings.EqualFold(g.Name, name) })
 		if i < 0 {
 			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3",
 				fmt.Sprintf("smart computer group with name %q not found", name))
