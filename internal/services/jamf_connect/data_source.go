@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_connect"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -72,7 +72,7 @@ func DataSourceJamfConnectConfigProfile() *schema.Resource {
 
 // dataSourceRead fetches Jamf Connect profile details
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 
 	id := d.Get("profile_id").(int)
 	name := d.Get("profile_name").(string)
@@ -81,25 +81,33 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("please provide either 'profile_id' or 'profile_name', not both")
 	}
 
-	var getFunc func() (*jamfpro.ResourceJamfConnectConfigProfile, error)
+	var getFunc func() (*jamf_connect.ResourceJamfConnectConfigProfile, error)
 	var identifier string
 
 	switch {
 	case id != 0:
-		getFunc = func() (*jamfpro.ResourceJamfConnectConfigProfile, error) {
-			return client.GetJamfConnectConfigProfileByID(id)
+		getFunc = func() (*jamf_connect.ResourceJamfConnectConfigProfile, error) {
+			resource, _, err := client.JamfProAPI.JamfConnect.GetConfigProfileByIDV1(ctx, id)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get Jamf Connect profile by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = strconv.Itoa(id)
 	case name != "":
-		getFunc = func() (*jamfpro.ResourceJamfConnectConfigProfile, error) {
-			return client.GetJamfConnectConfigProfileByName(name)
+		getFunc = func() (*jamf_connect.ResourceJamfConnectConfigProfile, error) {
+			resource, _, err := client.JamfProAPI.JamfConnect.GetConfigProfileByNameV1(ctx, name)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get Jamf Connect profile by name: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = name
 	default:
 		return diag.Errorf("either 'profile_id' or 'profile_name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceJamfConnectConfigProfile
+	var resource *jamf_connect.ResourceJamfConnectConfigProfile
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 		resource, apiErr = getFunc()
