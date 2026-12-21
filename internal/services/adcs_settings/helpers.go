@@ -65,7 +65,7 @@ func buildCertificatePayload(filename, data, password types.String, certType str
 
 	certificate := &adcs_settings.ResourceAdcsCert{
 		Filename: filenameVal,
-		Data:     []string{dataVal},
+		Data:     dataVal,
 	}
 
 	if passwordVal != "" {
