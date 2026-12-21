@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/managed_software_updates"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -13,7 +14,7 @@ import (
 
 // create is responsible for initializing the Jamf Pro Managed Software Update Feature Toggle configuration in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := constructManagedSoftwareUpdateFeatureToggle(d)
@@ -22,7 +23,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateManagedSoftwareUpdateFeatureToggle(resource)
+		_, _, apiErr := client.JamfProAPI.ManagedSoftwareUpdates.UpdateFeatureToggle(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -40,13 +41,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Managed Software Update Feature Toggle configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	var response *jamfpro.ResourceManagedSoftwareUpdateFeatureToggle
+	var response *managed_software_updates.RequestFeatureToggle
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetManagedSoftwareUpdateFeatureToggle()
+		response, _, apiErr = client.JamfProAPI.ManagedSoftwareUpdates.GetFeatureToggle(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -72,7 +73,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro Managed Software Update Feature Toggle configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	response, err := constructManagedSoftwareUpdateFeatureToggle(d)
@@ -81,7 +82,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateManagedSoftwareUpdateFeatureToggle(response)
+		_, _, apiErr := client.JamfProAPI.ManagedSoftwareUpdates.UpdateFeatureToggle(ctx, response)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

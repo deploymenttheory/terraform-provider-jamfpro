@@ -4,9 +4,11 @@ package network_segment
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/network_segments"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -48,16 +50,22 @@ func DataSourceJamfProNetworkSegments() *schema.Resource {
 // Returns:
 // - diag.Diagnostics: Returns any diagnostics (errors or warnings) encountered during the function's execution.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	var diags diag.Diagnostics
 	resourceID := d.Get("id").(string)
 
-	var resource *jamfpro.ResourceNetworkSegment
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		//nolint:err113
+		return diag.FromErr(fmt.Errorf("invalid Jamf Pro Network Segment ID '%s': %w", resourceID, err))
+	}
 
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
+	var resource *network_segments.ResourceNetworkSegment
+
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		resource, apiErr = client.GetNetworkSegmentByID(resourceID)
+		resource, _, apiErr = client.ClassicAPI.NetworkSegments.GetByID(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

@@ -6,30 +6,30 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/mobile_device_groups"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProStaticMobileDeviceGroup constructs a ResourceMobileDeviceGroup object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceGroup, error) {
-	resource := &jamfpro.ResourceMobileDeviceGroup{
+func construct(d *schema.ResourceData) (*mobile_device_groups.RequestMobileDeviceGroup, error) {
+	resource := &mobile_device_groups.RequestMobileDeviceGroup{
 		Name:    d.Get("name").(string),
 		IsSmart: false,
 	}
 
-	resource.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
+	resource.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
 
 	if resourceConfig := d.GetRawConfig(); !resourceConfig.IsNull() {
 		if raw := resourceConfig.GetAttr("assigned_mobile_device_ids"); !raw.IsNull() {
 			assignedMobileDevices := d.Get("assigned_mobile_device_ids").(*schema.Set).List()
-			mobile_devices := []jamfpro.MobileDeviceGroupSubsetDeviceItem{}
+			mobile_devices := make([]mobile_device_groups.MobileDeviceSubsetItem, 0, len(assignedMobileDevices))
 			for _, id := range assignedMobileDevices {
-				mobile_devices = append(mobile_devices, jamfpro.MobileDeviceGroupSubsetDeviceItem{
+				mobile_devices = append(mobile_devices, mobile_device_groups.MobileDeviceSubsetItem{
 					ID: id.(int),
 				})
 			}
-			resource.MobileDevices = &mobile_devices
+			resource.MobileDevices = mobile_devices
 		}
 	}
 

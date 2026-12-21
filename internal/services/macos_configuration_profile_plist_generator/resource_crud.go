@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -20,7 +21,7 @@ import (
 // 3. Updates the Terraform state with the ID of the newly created configuration profile.
 // 4. Initiates a read operation to synchronize the Terraform state with the actual state in Jamf Pro.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 
 	// Lock the mutex to ensure only one profile plist create can run this function at a time
@@ -55,7 +56,7 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorCreate(ctx context.C
 // 2. Updates the Terraform state with the fetched data to ensure it accurately reflects the current state in Jamf Pro.
 // 3. Handles any discrepancies, such as the configuration profile being deleted outside of Terraform, to keep the Terraform state synchronized.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorRead(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	resourceID := d.Id()
 	var diags diag.Diagnostics
 
@@ -88,7 +89,7 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorReadNoCleanup(ctx co
 
 // resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate is responsible for updating an existing Jamf Pro config profile on the remote system.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
@@ -114,7 +115,7 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate(ctx context.C
 
 // resourceJamfProMacOSConfigurationProfilesPlistGeneratorDelete is responsible for deleting a Jamf Pro config profile.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorDelete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V1
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 	var err error

@@ -3,13 +3,13 @@ package user
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/users"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // mapUsersListItem maps a list endpoint item (id + name only) into the item model,
 // leaving every other field null.
-func mapUsersListItem(item jamfpro.UsersListItem) UserItemModel {
+func mapUsersListItem(item users.UserItem) UserItemModel {
 	return UserItemModel{
 		ID:                  types.StringValue(strconv.Itoa(item.ID)),
 		Name:                types.StringValue(item.Name),
@@ -28,7 +28,7 @@ func mapUsersListItem(item jamfpro.UsersListItem) UserItemModel {
 }
 
 // mapResourceUser maps a full user resource into the item model, including nested subsets.
-func mapResourceUser(resource *jamfpro.ResourceUser) UserItemModel {
+func mapResourceUser(resource *users.ResourceUser) UserItemModel {
 	item := UserItemModel{
 		ID:                types.StringValue(strconv.Itoa(resource.ID)),
 		Name:              types.StringValue(resource.Name),
@@ -74,7 +74,7 @@ func mapResourceUser(resource *jamfpro.ResourceUser) UserItemModel {
 }
 
 // mapLinkItems maps a slice of linked object references into item models.
-func mapLinkItems(links []jamfpro.UserSubsetLinksListItem) []UserLinkItemModel {
+func mapLinkItems(links []users.UserSubsetLinksListItem) []UserLinkItemModel {
 	result := make([]UserLinkItemModel, 0, len(links))
 	for _, link := range links {
 		result = append(result, UserLinkItemModel{

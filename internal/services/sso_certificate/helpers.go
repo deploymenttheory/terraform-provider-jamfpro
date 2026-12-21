@@ -3,12 +3,12 @@ package sso_certificate
 import (
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_certificate"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // setKeystoreData sets the keystore data in the resource data
-func setKeystoreData(d *schema.ResourceData, keystore jamfpro.ResourceSSOCertKeystore) error {
+func setKeystoreData(d *schema.ResourceData, keystore sso_certificate.ResourceSSOCertKeystore) error {
 	if err := d.Set("keystore", []any{
 		map[string]any{
 			"key":                 keystore.Key,
@@ -24,7 +24,7 @@ func setKeystoreData(d *schema.ResourceData, keystore jamfpro.ResourceSSOCertKey
 }
 
 // setKeystoreDetails sets the keystore details in the resource data
-func setKeystoreDetails(d *schema.ResourceData, details *jamfpro.ResourceSSOKeystoreDetails) error {
+func setKeystoreDetails(d *schema.ResourceData, details *sso_certificate.ResourceSSOKeystoreDetails) error {
 	if err := d.Set("keystore_details", []any{
 		map[string]any{
 			"keys":          details.Keys,
@@ -40,7 +40,7 @@ func setKeystoreDetails(d *schema.ResourceData, details *jamfpro.ResourceSSOKeys
 }
 
 // flattenCertKeys flattens the cert keys into a slice of interfaces
-func flattenCertKeys(keys []jamfpro.ResourceCertKey) []any {
+func flattenCertKeys(keys []sso_certificate.ResourceCertKey) []any {
 	var result []any
 	for _, key := range keys {
 		result = append(result, map[string]any{

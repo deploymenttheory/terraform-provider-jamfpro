@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -13,7 +14,7 @@ import (
 
 // dataSourceRead fetches the details of a macOS configuration profile.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	id := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -22,25 +23,37 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("please provide either 'id' or 'name', not both")
 	}
 
-	var getFunc func() (*jamfpro.ResourceMacOSConfigurationProfile, error)
+	var getFunc func() (*macos_configuration_profiles.Resource, error)
 	var identifier string
 
 	switch {
 	case id != "":
-		getFunc = func() (*jamfpro.ResourceMacOSConfigurationProfile, error) {
-			return client.GetMacOSConfigurationProfileByID(id)
+		intID, err := strconv.Atoi(id)
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		getFunc = func() (*macos_configuration_profiles.Resource, error) {
+			resource, _, err := client.ClassicAPI.MacOSConfigurationProfiles.GetByID(ctx, intID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get macOS configuration profile by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = id
 	case name != "":
-		getFunc = func() (*jamfpro.ResourceMacOSConfigurationProfile, error) {
-			return client.GetMacOSConfigurationProfileByName(name)
+		getFunc = func() (*macos_configuration_profiles.Resource, error) {
+			resource, _, err := client.ClassicAPI.MacOSConfigurationProfiles.GetByName(ctx, name)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get macOS configuration profile by name: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = name
 	default:
 		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceMacOSConfigurationProfile
+	var resource *macos_configuration_profiles.Resource
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 		resource, apiErr = getFunc()

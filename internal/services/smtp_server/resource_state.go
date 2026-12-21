@@ -1,12 +1,12 @@
 package smtp_server
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smtp_server"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceSMTPServer) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *smtp_server.ResourceSMTPServer) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	settings := map[string]any{

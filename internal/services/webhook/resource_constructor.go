@@ -3,14 +3,14 @@ package webhook
 import (
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/webhooks"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/redact"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProWebhook constructs a ResourceWebhook object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceWebhook, error) {
-	resource := &jamfpro.ResourceWebhook{
+func construct(d *schema.ResourceData) (*webhooks.RequestWebhook, error) {
+	resource := &webhooks.RequestWebhook{
 		Name:                        d.Get("name").(string),
 		Enabled:                     d.Get("enabled").(bool),
 		URL:                         d.Get("url").(string),
@@ -29,7 +29,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceWebhook, error) {
 	displayFieldsHcl := d.Get("display_fields").([]any)
 	if len(displayFieldsHcl) > 0 {
 		for _, v := range displayFieldsHcl {
-			resource.DisplayFields = append(resource.DisplayFields, jamfpro.DisplayField{Name: v.(string)})
+			resource.DisplayFields = append(resource.DisplayFields, webhooks.DisplayField{Name: v.(string)})
 		}
 	}
 

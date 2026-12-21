@@ -9,13 +9,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/engage"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct constructs a ResourceEngageSettings object from the provided schema data
-func construct(d *schema.ResourceData) (*jamfpro.ResourceEngageSettings, error) {
-	resource := &jamfpro.ResourceEngageSettings{
+func construct(d *schema.ResourceData) (*engage.ResourceEngageSettings, error) {
+	resource := &engage.ResourceEngageSettings{
 		IsEnabled: d.Get("is_enabled").(bool),
 	}
 

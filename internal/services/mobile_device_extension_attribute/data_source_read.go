@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_extension_attributes"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -23,14 +24,14 @@ import (
 // Returns:
 // - diag.Diagnostics: Returns any diagnostics (errors or warnings) encountered during the function's execution.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Get("id").(string)
 
-	var resource *jamfpro.ResourceMobileDeviceExtensionAttribute
+	var resource *mobile_device_extension_attributes.ResourceMobileDeviceExtensionAttribute
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		resource, apiErr = client.GetMobileDeviceExtensionAttributeByID(resourceID)
+		resource, _, apiErr = client.JamfProAPI.MobileDeviceExtensionAttributes.GetByIDV1(ctx, resourceID)
 		if apiErr != nil {
 
 			return retry.RetryableError(apiErr)

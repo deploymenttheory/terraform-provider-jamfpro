@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/mobile_device_configuration_profiles"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -20,18 +21,18 @@ import (
 // 3. Updates the Terraform state with the ID of the newly created configuration profile.
 // 4. Initiates a read operation to synchronize the Terraform state with the actual state in Jamf Pro.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	resource, err := constructJamfProMobileDeviceConfigurationProfilePlist(d, "create", meta)
+	resource, err := constructJamfProMobileDeviceConfigurationProfilePlist(ctx, d, "create", meta)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Mobile Device Configuration Profile: %w", err))
 	}
 
-	var creationResponse *jamfpro.ResponseMobileDeviceConfigurationProfileCreateAndUpdate
+	var creationResponse *mobile_device_configuration_profiles.CreateUpdateResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		creationResponse, apiErr = client.CreateMobileDeviceConfigurationProfile(resource)
+		creationResponse, _, apiErr = client.ClassicAPI.MobileDeviceConfigurationProfiles.Create(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -53,14 +54,19 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // 2. Updates the Terraform state with the fetched data to ensure it accurately reflects the current state in Jamf Pro.
 // 3. Handles any discrepancies, such as the configuration profile being deleted outside of Terraform, to keep the Terraform state synchronized.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
-	var response *jamfpro.ResourceMobileDeviceConfigurationProfile
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("failed to parse Jamf Pro Mobile Device Configuration Profile ID '%s': %w", resourceID, err))
+	}
+
+	var response *mobile_device_configuration_profiles.Resource
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetMobileDeviceConfigurationProfileByID(resourceID)
+		response, _, apiErr = client.ClassicAPI.MobileDeviceConfigurationProfiles.GetByID(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -86,17 +92,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Mobile Device Configuration Profile on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 
-	resource, err := constructJamfProMobileDeviceConfigurationProfilePlist(d, "update", meta)
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("failed to parse Jamf Pro Mobile Device Configuration Profile ID '%s': %w", resourceID, err))
+	}
+
+	resource, err := constructJamfProMobileDeviceConfigurationProfilePlist(ctx, d, "update", meta)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Mobile Device Configuration Profile for update: %w", err))
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateMobileDeviceConfigurationProfileByID(resourceID, resource)
+		_, _, apiErr := client.ClassicAPI.MobileDeviceConfigurationProfiles.UpdateByID(ctx, id, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -112,10 +123,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // delete is responsible for deleting a Jamf Pro Mobile Device Configuration Profile.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteMobileDeviceConfigurationProfileByID,
+		meta.(*clients.Clients).V2.ClassicAPI.MobileDeviceConfigurationProfiles.DeleteByID,
 	)
 }

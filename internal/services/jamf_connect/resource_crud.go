@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_connect"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -15,7 +16,7 @@ import (
 // create doesn't follow standard crud pattern as this config is pre-existing in Jamf Pro and we must
 // reference the resource by it's pre-existing UUID to update the the jamf connect update config.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -25,10 +26,11 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	configProfileUUID := d.Get("config_profile_uuid").(string)
 
-	var updatedProfile *jamfpro.ResourceJamfConnectConfigProfile
+	var updatedProfile *jamf_connect.ResourceJamfConnectConfigProfile
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		updatedProfile, apiErr = client.UpdateJamfConnectConfigProfileByConfigProfileUUID(
+		updatedProfile, _, apiErr = client.JamfProAPI.JamfConnect.UpdateConfigProfileByUUIDV1(
+			ctx,
 			configProfileUUID,
 			resource,
 		)
@@ -49,15 +51,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Jamf Connect configuration.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	uuid := d.Id()
 
-	var targetProfile *jamfpro.ResourceJamfConnectConfigProfile
+	var targetProfile *jamf_connect.ResourceJamfConnectConfigProfile
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr := client.GetJamfConnectConfigProfiles(nil)
+		response, _, apiErr := client.JamfProAPI.JamfConnect.ListConfigProfilesV1(ctx, nil)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -95,7 +97,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro Jamf Connect configuration.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -105,10 +107,11 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	configProfileUUID := d.Get("config_profile_uuid").(string)
 
-	var updatedProfile *jamfpro.ResourceJamfConnectConfigProfile
+	var updatedProfile *jamf_connect.ResourceJamfConnectConfigProfile
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		updatedProfile, apiErr = client.UpdateJamfConnectConfigProfileByConfigProfileUUID(
+		updatedProfile, _, apiErr = client.JamfProAPI.JamfConnect.UpdateConfigProfileByUUIDV1(
+			ctx,
 			configProfileUUID,
 			resource,
 		)

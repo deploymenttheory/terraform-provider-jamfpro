@@ -3,9 +3,9 @@ package jamf_protect_plan
 import (
 	"context"
 	"fmt"
-	"net/url"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_protect"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -13,7 +13,7 @@ import (
 
 // dataSourceRead fetches Jamf Protect Plan details
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	planID := d.Get("id").(string)
 	planName := d.Get("name").(string)
@@ -22,14 +22,14 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(fmt.Errorf("%w", ErrProvideEitherIDOrName))
 	}
 
-	var resource *jamfpro.ResourceJamfProtectPlan
+	var resource *jamf_protect.ResourceJamfProtectPlan
 	var identifier string
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
-		params := url.Values{}
-		var plansList *jamfpro.ResponseJamfProtectPlansList
+		params := map[string]string{}
+		var plansList *jamf_protect.ListResponseJamfProtectPlans
 		var apiErr error
-		plansList, apiErr = client.GetJamfProtectPlans(params)
+		plansList, _, apiErr = client.JamfProAPI.JamfProtect.ListPlansV1(ctx, params)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

@@ -3,7 +3,7 @@ package allowed_file_extension
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -15,24 +15,24 @@ import (
 // create is responsible for creating a new AllowedFileExtension in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateAllowedFileExtension,
+		meta.(*clients.Clients).V2.ClassicAPI.AllowedFileExtensions.Create,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of an Allowed File Extension Resource from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetAllowedFileExtensionByID,
+		meta.(*clients.Clients).V2.ClassicAPI.AllowedFileExtensions.GetByID,
 		updateState,
 	)
 }
@@ -61,10 +61,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // This function will delete the resource based on its ID from the Terraform state.
 // If the resource cannot be found by ID, it will attempt to delete by the 'extension' attribute.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteAllowedFileExtensionByID,
+		meta.(*clients.Clients).V2.ClassicAPI.AllowedFileExtensions.DeleteByID,
 	)
 }

@@ -2,13 +2,13 @@
 package department
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/departments"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Department information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceDepartment) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *departments.ResourceDepartment) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", resp.ID); err != nil {

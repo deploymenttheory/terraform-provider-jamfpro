@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_integrations"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -23,16 +24,16 @@ import (
 // Returns:
 // - diag.Diagnostics: Returns any diagnostics (errors or warnings) encountered during the function's execution.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	var diags diag.Diagnostics
 	resourceID := d.Get("id").(string)
 
-	var resource *jamfpro.ResourceApiIntegration
+	var resource *api_integrations.ResourceApiIntegration
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		resource, apiErr = client.GetApiIntegrationByID(resourceID)
+		resource, _, apiErr = client.JamfProAPI.ApiIntegrations.GetByIDV1(ctx, resourceID)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -50,11 +51,11 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	d.SetId(resourceID)
 
-	var resourceClientSecret *jamfpro.ResourceClientCredentials
+	var resourceClientSecret *api_integrations.ResourceClientCredentials
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		resourceClientSecret, apiErr = client.RefreshClientCredentialsByApiRoleID(resourceID)
+		resourceClientSecret, _, apiErr = client.JamfProAPI.ApiIntegrations.RefreshClientCredentialsByIDV1(ctx, resourceID)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

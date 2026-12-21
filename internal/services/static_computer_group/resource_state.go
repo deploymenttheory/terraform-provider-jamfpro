@@ -1,13 +1,13 @@
 package static_computer_group
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Computer Group information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerGroup) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *computer_groups.ResourceComputerGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("name", resp.Name); err != nil {
@@ -21,7 +21,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceComputerGroup) di
 
 	var assignments []any
 	if resp.Computers != nil {
-		for _, comp := range *resp.Computers {
+		for _, comp := range resp.Computers {
 			assignments = append(assignments, comp.ID)
 		}
 

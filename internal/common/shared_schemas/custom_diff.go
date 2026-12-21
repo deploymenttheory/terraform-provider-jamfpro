@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -18,10 +18,11 @@ var (
 // ValidateScopeDirectoryServiceUserGroupNames validates user group names when the scope
 // resource is nested at the root level (e.g. scope.0.limitations...).
 func ValidateScopeDirectoryServiceUserGroupNames(ctx context.Context, d *schema.ResourceDiff, meta any) error {
-	client, ok := meta.(*jamfpro.Client)
+	providerClients, ok := meta.(*clients.Clients)
 	if !ok {
 		return fmt.Errorf("%w", errJamfClientNotConfigured)
 	}
+	client := providerClients.V1
 
 	validationTargets := []struct {
 		description string
