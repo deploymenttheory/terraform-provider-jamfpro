@@ -411,3 +411,21 @@ removed {
   }
 }
 ```
+
+## `jamfpro_activation_code`: removed
+
+`jamfpro_activation_code` is removed in 1.0.0. Jamf has deprecated the Classic API activation code endpoint it used, and names no replacement.
+
+Destroying this resource never changed anything in Jamf Pro, so nothing is lost. Before you upgrade to 1.0.0, delete the resource from your configuration and take it out of state without destroying it:
+
+```hcl
+removed {
+  from = jamfpro_activation_code.example
+
+  lifecycle {
+    destroy = false
+  }
+}
+```
+
+If you have already upgraded and Terraform reports an error for one that is still in state, take it out with `terraform state rm`.
