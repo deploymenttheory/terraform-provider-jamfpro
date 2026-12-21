@@ -3,13 +3,13 @@ package jamf_connect
 import (
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_connect"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Jamf Connect configuration profile information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceJamfConnectConfigProfile) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *jamf_connect.ResourceJamfConnectConfigProfile) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	profileData := map[string]any{
