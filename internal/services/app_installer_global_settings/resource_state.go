@@ -1,14 +1,13 @@
 package app_installer_global_settings
 
 import (
-	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/app_installers"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Client Check-In information from the Jamf Pro API.
-// TODO(sdk-v2): ResponseJamfAppCatalogGlobalSettings (wrapper with EndUserExperienceSettings) is missing in go-sdk-jamfpro-v2 v0.18.0
-func updateState(d *schema.ResourceData, resp *jamfpro.ResponseJamfAppCatalogGlobalSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *app_installers.ResourceGlobalSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 	settings := resp.EndUserExperienceSettings
 
