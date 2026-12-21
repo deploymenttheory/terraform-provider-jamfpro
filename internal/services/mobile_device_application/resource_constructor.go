@@ -89,19 +89,18 @@ func construct(d *schema.ResourceData) (*mobile_device_applications.Resource, er
 		resource.SelfService = selfService
 	}
 
+	// Always send both elements, empty when not configured, so removing a block clears it in Jamf.
+	resource.VPP = &mobile_device_applications.SubsetVPP{}
 	if v, ok := d.GetOk("vpp"); ok && len(v.([]any)) > 0 {
 		vppMap := v.([]any)[0].(map[string]any)
-		resource.VPP = &mobile_device_applications.SubsetVPP{
-			AssignVPPDeviceBasedLicenses: new(vppMap["assign_vpp_device_based_licenses"].(bool)),
-			VPPAdminAccountID:            vppMap["vpp_admin_account_id"].(int),
-		}
+		resource.VPP.AssignVPPDeviceBasedLicenses = new(vppMap["assign_vpp_device_based_licenses"].(bool))
+		resource.VPP.VPPAdminAccountID = vppMap["vpp_admin_account_id"].(int)
 	}
 
+	resource.AppConfiguration = &mobile_device_applications.SubsetAppConfiguration{}
 	if v, ok := d.GetOk("app_configuration"); ok && len(v.([]any)) > 0 {
 		appConfigMap := v.([]any)[0].(map[string]any)
-		resource.AppConfiguration = &mobile_device_applications.SubsetAppConfiguration{
-			Preferences: appConfigMap["preferences"].(string),
-		}
+		resource.AppConfiguration.Preferences = appConfigMap["preferences"].(string)
 	}
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
