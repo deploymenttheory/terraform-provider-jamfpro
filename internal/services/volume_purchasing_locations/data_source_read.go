@@ -29,7 +29,10 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	case id != "":
 		getFunc = func() (*volume_purchasing_locations.ResourceVolumePurchasingLocation, error) {
 			resource, _, err := client.JamfProAPI.VolumePurchasingLocations.GetByIDV1(ctx, id)
-			return resource, err
+			if err != nil {
+				return nil, fmt.Errorf("failed to get volume purchasing location by ID: %w", err)
+			}
+			return resource, nil
 		}
 		identifier = id
 	case name != "":

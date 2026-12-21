@@ -2,6 +2,7 @@ package volume_purchasing_locations
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
@@ -18,7 +19,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		meta,
 		construct,
 		meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.CreateV1,
-		readNoCleanup,
+		reclaimAndRead,
 	)
 }
 
@@ -44,6 +45,16 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 	return read(ctx, d, meta, false)
 }
 
+// reclaimAndRead asks Jamf Pro to reclaim the service token after a create or
+// update, as the old SDK did, so the location takes over the token's client
+// context, then reads the location.
+func reclaimAndRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
+	if _, err := meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.ReclaimVolumePurchasingLocationByIDV1(ctx, d.Id()); err != nil {
+		return diag.FromErr(fmt.Errorf("failed to reclaim volume purchasing location (ID: %s): %w", d.Id(), err))
+	}
+	return readNoCleanup(ctx, d, meta)
+}
+
 // update is responsible for updating an existing volume purchasing location on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 	return crud.UpdateV2(
@@ -52,7 +63,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		meta,
 		construct,
 		meta.(*clients.Clients).V2.JamfProAPI.VolumePurchasingLocations.UpdateByIDV1,
-		readNoCleanup,
+		reclaimAndRead,
 	)
 }
 
