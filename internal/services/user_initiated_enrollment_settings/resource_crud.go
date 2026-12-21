@@ -7,7 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	enrollment_api "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	enrollmentlock "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/enrollment_lock"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
@@ -28,10 +29,10 @@ func applyEnrollmentSettings(ctx context.Context, d *schema.ResourceData, client
 	enrollmentlock.Mu.Lock()
 	defer enrollmentlock.Mu.Unlock()
 
-	var current *jamfpro.ResourceEnrollment
+	var current *enrollment_api.ResourceEnrollment
 	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		var apiErr error
-		current, apiErr = client.GetEnrollment()
+		current, _, apiErr = client.JamfProAPI.Enrollment.GetV4(ctx)
 		if apiErr != nil {
 			log.Printf("[ERROR] Failed attempt to get current jamf pro enrollment settings: %v", apiErr)
 			return retry.RetryableError(apiErr)
@@ -48,7 +49,7 @@ func applyEnrollmentSettings(ctx context.Context, d *schema.ResourceData, client
 	}
 
 	err = retry.RetryContext(ctx, timeout, func() *retry.RetryError {
-		_, apiErr := client.UpdateEnrollment(enrollmentSettings)
+		_, _, apiErr := client.JamfProAPI.Enrollment.UpdateV4(ctx, enrollmentSettings)
 		if apiErr != nil {
 			log.Printf("[ERROR] Failed attempt to update enrollment settings: %v", apiErr)
 			return retry.RetryableError(apiErr)
@@ -66,7 +67,7 @@ func applyEnrollmentSettings(ctx context.Context, d *schema.ResourceData, client
 // and ldap groups. It performs multiple api calls and therefore doesn't follow the function pattern
 // of simpler resource types.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	// Step 1: Update main enrollment settings (API doesn't have a true "create" operation)
@@ -75,7 +76,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	// Step 2: Create language messaging configurations
-	messagingList, err := constructEnrollmentMessaging(d, client)
+	messagingList, err := constructEnrollmentMessaging(ctx, d, client)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct enrollment messaging: %w", err))
 	}
@@ -89,7 +90,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-			_, apiErr := client.UpdateEnrollmentMessageByLanguageID(languageCode, message)
+			_, _, apiErr := client.JamfProAPI.Enrollment.UpdateLanguageMessageV3(ctx, languageCode, message)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -112,7 +113,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		group := accessGroups[i]
 		if group.ID == "1" {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-				_, apiErr := client.UpdateAccountDrivenUserEnrollmentAccessGroupByID(group.ID, group)
+				_, _, apiErr := client.JamfProAPI.Enrollment.UpdateAccessGroupByIDV3(ctx, group.ID, group)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -121,7 +122,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		} else {
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-				_, apiErr := client.CreateAccountDrivenUserEnrollmentAccessGroup(group)
+				_, _, apiErr := client.JamfProAPI.Enrollment.CreateAccessGroupV3(ctx, group)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -144,14 +145,14 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read handles reading the current state of the user initiated enrollment settings from Jamf Pro
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	// --- Step 1: Read base enrollment configuration ---
-	var enrollment *jamfpro.ResourceEnrollment
+	var enrollment *enrollment_api.ResourceEnrollment
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		enrollment, apiErr = client.GetEnrollment()
+		enrollment, _, apiErr = client.JamfProAPI.Enrollment.GetV4(ctx)
 		if apiErr != nil {
 			log.Printf("[ERROR] Failed attempt to get jamf pro User-initiated enrollment config: %v", apiErr)
 			return retry.RetryableError(apiErr)
@@ -165,14 +166,14 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 	// --- Step 2: Get all configured enrollment messages from API ---
 	log.Print("[DEBUG] Fetching all configured enrollment language messages from Jamf Pro.")
 
-	var enrollmentMessages []jamfpro.ResourceEnrollmentLanguage
+	var enrollmentMessages []enrollment_api.ResourceEnrollmentLanguage
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
-		var apiErr error
-		enrollmentMessages, apiErr = client.GetEnrollmentMessages()
+		messageList, _, apiErr := client.JamfProAPI.Enrollment.ListLanguageMessagesV3(ctx)
 		if apiErr != nil {
 			log.Printf("[ERROR] Failed to fetch enrollment messages: %v. Retrying...", apiErr)
 			return retry.RetryableError(apiErr)
 		}
+		enrollmentMessages = messageList.Results
 		return nil
 	})
 
@@ -182,17 +183,17 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 			Summary:  "Failed to retrieve enrollment language messages from API",
 			Detail:   fmt.Sprintf("Could not fetch language messages. Error: %v", err),
 		})
-		enrollmentMessages = []jamfpro.ResourceEnrollmentLanguage{}
+		enrollmentMessages = []enrollment_api.ResourceEnrollmentLanguage{}
 	} else {
 		log.Printf("[DEBUG] Successfully fetched %d configured enrollment language messages.", len(enrollmentMessages))
 	}
 
 	// --- Step 3: Get all directory service group enrollment settings ---
-	var accessGroupsList []jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup
-	var currentGroups *jamfpro.ResponseAccountDrivenUserEnrollmentAccessGroupsList
+	var accessGroupsList []enrollment_api.ResourceAccountDrivenUserEnrollmentAccessGroup
+	var currentGroups *enrollment_api.ListResponseAccessGroups
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		currentGroups, apiErr = client.GetAccountDrivenUserEnrollmentAccessGroups(nil)
+		currentGroups, _, apiErr = client.JamfProAPI.Enrollment.ListAccessGroupsV3(ctx, nil)
 		if apiErr != nil {
 			log.Printf("[ERROR] Failed to fetch directory service groups: %v. Retrying...", apiErr)
 			return retry.RetryableError(apiErr)
@@ -234,7 +235,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 // all other language settings. It then reapplies as needed. The http method is PUT.
 // It then follows the same flow for LDAP Directory Service Groups.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	// Step 1: Update main enrollment settings
@@ -247,14 +248,14 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		log.Print("[DEBUG] Detected change in 'messaging'. Fetching current messages for cleanup.")
 
 		// Step 2.1: Fetch currently configured enrollment messages
-		var configuredMessages []jamfpro.ResourceEnrollmentLanguage
+		var configuredMessages []enrollment_api.ResourceEnrollmentLanguage
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
-			var apiErr error
-			configuredMessages, apiErr = client.GetEnrollmentMessages()
+			messageList, _, apiErr := client.JamfProAPI.Enrollment.ListLanguageMessagesV3(ctx)
 			if apiErr != nil {
 				log.Printf("[ERROR] Failed to fetch existing language messages: %v. Retrying...", apiErr)
 				return retry.RetryableError(apiErr)
 			}
+			configuredMessages = messageList.Results
 			return nil
 		})
 
@@ -272,7 +273,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			log.Printf("[DEBUG] Deleting enrollment language message for code: %s", languageCode)
 
 			deleteErr := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				apiErr := client.DeleteEnrollmentMessageByLanguageID(languageCode)
+				_, apiErr := client.JamfProAPI.Enrollment.DeleteLanguageMessageV3(ctx, languageCode)
 				if apiErr != nil {
 					if strings.Contains(apiErr.Error(), "404") {
 						log.Printf("[WARN] Language '%s' already deleted or not found (404). Skipping.", languageCode)
@@ -291,7 +292,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		// Step 2.3: Reconstruct and reapply updated messaging config
-		messagingList, err := constructEnrollmentMessaging(d, client)
+		messagingList, err := constructEnrollmentMessaging(ctx, d, client)
 		if err != nil {
 			return diag.FromErr(fmt.Errorf("failed to construct enrollment messaging: %w", err))
 		}
@@ -304,7 +305,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 			log.Printf("[DEBUG] Creating/updating language configuration for '%s' (%s)", message.Name, message.LanguageCode)
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.UpdateEnrollmentMessageByLanguageID(message.LanguageCode, message)
+				_, _, apiErr := client.JamfProAPI.Enrollment.UpdateLanguageMessageV3(ctx, message.LanguageCode, message)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -323,10 +324,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 		// 3.1: Delete all existing directory service group settings
 		log.Print("[DEBUG] Fetching current directory service groups to delete them.")
-		var currentGroups *jamfpro.ResponseAccountDrivenUserEnrollmentAccessGroupsList
+		var currentGroups *enrollment_api.ListResponseAccessGroups
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 			var apiErr error
-			currentGroups, apiErr = client.GetAccountDrivenUserEnrollmentAccessGroups(nil)
+			currentGroups, _, apiErr = client.JamfProAPI.Enrollment.ListAccessGroupsV3(ctx, nil)
 			if apiErr != nil {
 				log.Printf("[WARN] Error fetching current directory service groups for deletion: %v. Retrying...", apiErr)
 				return retry.RetryableError(apiErr)
@@ -360,7 +361,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 				}
 
 				err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					apiErr := client.DeleteAccountDrivenUserEnrollmentAccessGroupByID(groupID)
+					_, apiErr := client.JamfProAPI.Enrollment.DeleteAccessGroupByIDV3(ctx, groupID)
 					if apiErr != nil {
 						if strings.Contains(apiErr.Error(), "404") {
 							log.Printf("[WARN] Directory service group with ID '%s' returned 404 Not Found. Assuming already deleted.", groupID)
@@ -405,7 +406,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			log.Printf("[DEBUG] Creating directory service group: Name=%s, LDAP ID=%s, Group ID=%s", group.Name, group.LdapServerID, group.GroupID)
 
 			err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.CreateAccountDrivenUserEnrollmentAccessGroup(group)
+				_, _, apiErr := client.JamfProAPI.Enrollment.CreateAccessGroupV3(ctx, group)
 				if apiErr != nil {
 					log.Printf("[ERROR] Failed attempt to create directory service group for group '%s': %v", group.Name, apiErr)
 					return retry.RetryableError(apiErr)
@@ -433,7 +434,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		for _, group := range groupsToUpdate {
 			if group.ID == "1" {
 				err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					_, apiErr := client.UpdateAccountDrivenUserEnrollmentAccessGroupByID(group.ID, group)
+					_, _, apiErr := client.JamfProAPI.Enrollment.UpdateAccessGroupByIDV3(ctx, group.ID, group)
 					if apiErr != nil {
 						log.Printf("[ERROR] Failed attempt to update directory service group for group '%s': %v", group.Name, apiErr)
 						return retry.RetryableError(apiErr)
@@ -465,13 +466,13 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // delete handles cleanup of specific sub-configurations in Jamf Pro
 // before removing the resource from Terraform state.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*clients.Clients).V1
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	log.Printf("[DEBUG] Starting deletion cleanup for resource %s.", ResourceIDSingleton)
 
 	// --- Step 1: Delete language messaging (except for English) ---
 	log.Print("[DEBUG] Fetching configured language messages to delete from Jamf Pro.")
-	configuredMessages, err := client.GetEnrollmentMessages()
+	configuredMessages, _, err := client.JamfProAPI.Enrollment.ListLanguageMessagesV3(ctx)
 	if err != nil {
 		diags = append(diags, diag.Diagnostic{
 			Severity: diag.Warning,
@@ -479,7 +480,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			Detail:   fmt.Sprintf("Skipping language cleanup. Error: %v", err),
 		})
 	} else {
-		for _, msg := range configuredMessages {
+		for _, msg := range configuredMessages.Results {
 			if msg.LanguageCode == "en" {
 				log.Print("[DEBUG] Skipping built-in English language message.")
 				continue
@@ -489,7 +490,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			log.Printf("[DEBUG] Deleting enrollment language message for code: %s", languageCode)
 
 			deleteErr := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-				apiErr := client.DeleteEnrollmentMessageByLanguageID(languageCode)
+				_, apiErr := client.JamfProAPI.Enrollment.DeleteLanguageMessageV3(ctx, languageCode)
 				if apiErr != nil {
 					if strings.Contains(apiErr.Error(), "404") {
 						log.Printf("[WARN] Language code '%s' already deleted or not found (404). Skipping.", languageCode)
@@ -514,10 +515,10 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// --- Step 2: Delete directory service group enrollment settings ---
 	log.Print("[DEBUG] Attempting to fetch and delete all directory service group enrollment settings (skipping ID '1').") // Updated log message
-	var accessGroups *jamfpro.ResponseAccountDrivenUserEnrollmentAccessGroupsList
+	var accessGroups *enrollment_api.ListResponseAccessGroups
 	fetchErr := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
 		var apiErr error
-		accessGroups, apiErr = client.GetAccountDrivenUserEnrollmentAccessGroups(nil)
+		accessGroups, _, apiErr = client.JamfProAPI.Enrollment.ListAccessGroupsV3(ctx, nil)
 		if apiErr != nil {
 			if strings.Contains(apiErr.Error(), "404") {
 				log.Printf("[WARN] Received 404 fetching directory service groups. Assuming none exist.")
@@ -549,7 +550,7 @@ func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 			log.Printf("[DEBUG] Deleting directory service group: API ID=%s, Name=%s", groupID, group.Name)
 			deleteErr := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-				apiErr := client.DeleteAccountDrivenUserEnrollmentAccessGroupByID(groupID)
+				_, apiErr := client.JamfProAPI.Enrollment.DeleteAccessGroupByIDV3(ctx, groupID)
 				if apiErr != nil {
 					if strings.Contains(apiErr.Error(), "404") {
 						log.Printf("[WARN] Group ID '%s' (404). Already gone.", groupID)
