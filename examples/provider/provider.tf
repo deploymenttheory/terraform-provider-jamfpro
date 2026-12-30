@@ -20,7 +20,6 @@ provider "jamfpro" {
   enable_client_sdk_logs               = var.enable_client_sdk_logs
   client_sdk_log_export_path           = var.client_sdk_log_export_path
   hide_sensitive_data                  = var.jamfpro_hide_sensitive_data
-  jamfpro_load_balancer_lock           = var.jamfpro_jamf_load_balancer_lock
   token_refresh_buffer_period_seconds  = var.jamfpro_token_refresh_buffer_period_seconds
   mandatory_request_delay_milliseconds = var.jamfpro_mandatory_request_delay_milliseconds
 }
@@ -101,11 +100,6 @@ variable "jamfpro_custom_cookies" {
     value = string
   }))
   default = []
-}
-
-variable "jamfpro_jamf_load_balancer_lock" {
-  description = "Programatically determines all available web app members in the load balancer and locks all instances of httpclient to the app for faster executions."
-  default     = true
 }
 
 variable "jamfpro_token_refresh_buffer_period_seconds" {

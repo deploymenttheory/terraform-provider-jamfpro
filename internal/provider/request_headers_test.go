@@ -77,8 +77,8 @@ func headerTestConfig(baseURL string) map[string]any {
 	return map[string]any{ // #nosec G101 -- Dummy credentials accepted only by the local httptest OAuth server.
 		"jamfpro_instance_fqdn": baseURL + "/proxypath/", "auth_method": "oauth2", "auth_provider": "direct",
 		"client_id": "test-client", "client_secret": "test-client-secret", "hide_sensitive_data": true,
-		"enable_client_sdk_logs": false, "jamfpro_load_balancer_lock": false,
-		"token_refresh_buffer_period_seconds": 0, "mandatory_request_delay_milliseconds": 0,
+		"enable_client_sdk_logs":              false,
+		"token_refresh_buffer_period_seconds": 1, "mandatory_request_delay_milliseconds": 0,
 		"bearer_token_header": "X-Jamf-Token",
 		"custom_headers": []any{
 			map[string]any{"name": "Authorization", "value": "Basic proxy-credentials"},
@@ -88,8 +88,6 @@ func headerTestConfig(baseURL string) map[string]any {
 }
 
 func TestProviderRequestHeadersAndTokenRefresh(t *testing.T) {
-	// TODO(sdk-v2): go-sdk-jamfpro-v2 always sends the bearer token in Authorization, so Configure rejects bearer_token_header.
-	t.Skip("bearer_token_header is not supported by go-sdk-jamfpro-v2 yet")
 	for _, framework := range []bool{false, true} {
 		t.Run(map[bool]string{false: "SDKv2", true: "Framework"}[framework], func(t *testing.T) {
 			var tokens atomic.Int32
@@ -108,7 +106,7 @@ func TestProviderRequestHeadersAndTokenRefresh(t *testing.T) {
 						t.Error("OAuth form changed")
 					}
 					token := fmt.Sprintf("token-%d", tokens.Add(1))
-					if err := json.NewEncoder(w).Encode(map[string]any{"access_token": token, "expires_in": 1, "token_type": "Bearer"}); err != nil {
+					if err := json.NewEncoder(w).Encode(map[string]any{"access_token": token, "expires_in": 3, "token_type": "Bearer"}); err != nil {
 						t.Error(err)
 					}
 					return
@@ -124,37 +122,11 @@ func TestProviderRequestHeadersAndTokenRefresh(t *testing.T) {
 			providerClients, failed := configureHeaderTestProvider(t, framework, headerTestConfig(server.URL))
 			require.False(t, failed, "provider configuration failed")
 			require.Equal(t, int32(1), tokens.Load())
-			time.Sleep(1100 * time.Millisecond)
-			version, err := providerClients.V1.GetJamfProVersion()
+			time.Sleep(2100 * time.Millisecond)
+			version, _, err := providerClients.V2.JamfProAPI.JamfProVersion.GetV1(context.Background())
 			require.NoError(t, err)
 			require.Equal(t, "11.33.3", *version.Version)
 			require.Equal(t, int32(2), tokens.Load(), "the header must use the automatically refreshed token")
-		})
-	}
-}
-
-// Both SDK clients must reach resources while packages move from one SDK to the other.
-func TestProviderHandsOutBothClients(t *testing.T) {
-	for _, framework := range []bool{false, true} {
-		t.Run(map[bool]string{false: "SDKv2", true: "Framework"}[framework], func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-				w.Header().Set("Content-Type", "application/json")
-				body := any(map[string]string{"version": "11.33.3"})
-				if req.URL.Path == "/proxypath/api/v1/oauth/token" {
-					body = map[string]any{"access_token": "token", "expires_in": 60, "token_type": "Bearer"}
-				}
-				if err := json.NewEncoder(w).Encode(body); err != nil {
-					t.Error(err)
-				}
-			}))
-			defer server.Close()
-			config := headerTestConfig(server.URL)
-			config["bearer_token_header"] = nil
-			config["custom_headers"] = []any{}
-			providerClients, failed := configureHeaderTestProvider(t, framework, config)
-			require.False(t, failed, "provider configuration failed")
-			require.NotNil(t, providerClients.V1)
-			require.NotNil(t, providerClients.V2)
 		})
 	}
 }
@@ -244,4 +216,22 @@ func TestProviderRejectsInvalidHeadersBeforeAuthentication(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRequestHeaderTransportBlocksCrossOriginRedirect(t *testing.T) {
+	var foreignCalls atomic.Int32
+	foreign := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { foreignCalls.Add(1) }))
+	defer foreign.Close()
+	origin := httptest.NewServer(http.RedirectHandler(foreign.URL, http.StatusFound))
+	defer origin.Close()
+	transport, err := newRequestHeaderTransport([]customHeaderModel{{Name: "X-Key", Value: "secret"}}, "", "oauth2", origin.URL)
+	require.NoError(t, err)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, origin.URL, nil)
+	require.NoError(t, err)
+	resp, err := (&http.Client{Transport: transport}).Do(req)
+	if resp != nil {
+		require.NoError(t, resp.Body.Close())
+	}
+	require.ErrorIs(t, err, errCrossOriginHeaderRedirect)
+	require.Zero(t, foreignCalls.Load())
 }

@@ -22,7 +22,7 @@ func ValidateScopeDirectoryServiceUserGroupNames(ctx context.Context, d *schema.
 	if !ok {
 		return fmt.Errorf("%w", errJamfClientNotConfigured)
 	}
-	client := providerClients.V1
+	client := providerClients.V2
 
 	validationTargets := []struct {
 		description string
@@ -68,7 +68,7 @@ func ValidateScopeDirectoryServiceUserGroupNames(ctx context.Context, d *schema.
 			var cached bool
 			exists, cached = checked[trimmed]
 			if !cached {
-				resp, err := client.GetLdapGroupsV1(trimmed)
+				resp, _, err := client.JamfProAPI.Ldap.GetLdapGroupsV1(ctx, map[string]string{"q": trimmed})
 				if err != nil {
 					return fmt.Errorf("failed to validate directory service user group %q: %w", trimmed, err)
 				}
