@@ -2,25 +2,24 @@ package smart_computer_group_v3
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 )
 
-func apiError(err error) *apiresponse.APIError {
-	if err == nil {
-		return nil
-	}
-	var result *apiresponse.APIError
-	if errors.As(err, &result) {
-		return result
-	}
-	return nil
+// errorBody is the body of a Jamf Pro API 400. It has no top-level code or
+// message, so the SDK keeps the raw body in client.APIError.Message.
+type errorBody struct {
+	Errors []struct {
+		Code        string `json:"code"`
+		Description string `json:"description"`
+	} `json:"errors"`
 }
 
 var (
@@ -29,16 +28,20 @@ var (
 )
 
 func isNotFound(err error) bool {
-	apiErr := apiError(err)
-	return apiErr != nil && (apiErr.StatusCode == http.StatusNotFound || apiErr.StatusCode == http.StatusGone)
+	var apiErr *client.APIError
+	return errors.As(err, &apiErr) && (apiErr.StatusCode == http.StatusNotFound || apiErr.StatusCode == http.StatusGone)
 }
 
 func modernWriteRefused(err error) bool {
-	apiErr := apiError(err)
-	if apiErr == nil || apiErr.StatusCode != http.StatusBadRequest {
+	var apiErr *client.APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
 		return false
 	}
-	for _, detail := range apiErr.Errors {
+	var body errorBody
+	if json.Unmarshal([]byte(apiErr.Message), &body) != nil {
+		return false
+	}
+	for _, detail := range body.Errors {
 		criterionRefused := strings.Contains(detail.Description, "The criterion ")
 		operatorRefused := strings.Contains(detail.Description, "The operator ")
 		if strings.EqualFold(detail.Code, "INVALID_FIELD") && strings.Contains(detail.Description, "is not valid") &&
@@ -50,12 +53,12 @@ func modernWriteRefused(err error) bool {
 }
 
 func (r *smartComputerGroupV3FrameworkResource) createGroup(
-	ctx context.Context, input *jamfpro.ResourceSmartComputerGroupV3,
+	ctx context.Context, input *computer_groups.RequestSmartGroupV3,
 ) (string, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return "", false, fmt.Errorf("create smart computer group: %w", err)
 	}
-	created, modernErr := r.client.CreateSmartComputerGroupV3WithContext(ctx, *input)
+	created, _, modernErr := r.client.CreateSmartV3(ctx, input)
 	if modernErr == nil {
 		if created == nil || !positiveID.MatchString(created.ID) {
 			return "", false, errMissingGroupID
@@ -72,7 +75,7 @@ func (r *smartComputerGroupV3FrameworkResource) createGroup(
 	if err := ctx.Err(); err != nil {
 		return "", true, fmt.Errorf("create smart computer group through Classic: %w", err)
 	}
-	result, err := r.client.CreateComputerGroupWithContext(ctx, classic)
+	result, _, err := r.classic.Create(ctx, classic)
 	if err != nil {
 		return "", true, fmt.Errorf("v3 refused the criteria (%w); Classic create failed: %w", modernErr, err)
 	}
@@ -83,12 +86,12 @@ func (r *smartComputerGroupV3FrameworkResource) createGroup(
 }
 
 func (r *smartComputerGroupV3FrameworkResource) updateGroup(
-	ctx context.Context, id string, input *jamfpro.ResourceSmartComputerGroupV3,
+	ctx context.Context, id string, input *computer_groups.RequestSmartGroupV3,
 ) (bool, error) {
 	if err := ctx.Err(); err != nil {
 		return false, fmt.Errorf("update smart computer group: %w", err)
 	}
-	_, modernErr := r.client.UpdateSmartComputerGroupByIDV3WithContext(ctx, id, *input)
+	_, _, modernErr := r.client.UpdateSmartByIDV3(ctx, id, input)
 	if modernErr == nil {
 		return false, nil
 	}
@@ -102,7 +105,11 @@ func (r *smartComputerGroupV3FrameworkResource) updateGroup(
 	if err := ctx.Err(); err != nil {
 		return true, fmt.Errorf("update smart computer group through Classic: %w", err)
 	}
-	if _, err := r.client.UpdateComputerGroupByIDWithContext(ctx, id, classic); err != nil {
+	classicID, err := strconv.Atoi(id)
+	if err != nil {
+		return true, fmt.Errorf("parse group ID: %w", err)
+	}
+	if _, _, err := r.classic.UpdateByID(ctx, classicID, classic); err != nil {
 		return true, fmt.Errorf("v3 refused the criteria (%w); Classic update failed: %w", modernErr, err)
 	}
 	return true, nil
