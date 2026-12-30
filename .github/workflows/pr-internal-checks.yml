@@ -4,7 +4,8 @@ run-name: "Internal checks for #${{ github.event.issue.number || inputs.pr }}"
 # Checks that use the sandbox secrets. Nothing starts them by itself. Someone
 # with write access comments on the pull request:
 #
-# - `/test` runs them.
+# - `/test` runs them. `/test --no-smoke` leaves out the smoke tests, the ones
+#   that run only because shared code changed.
 # - `/bypass` marks them as passed without running them.
 #
 # On a pull request from a fork both need the full commit the maintainer
@@ -50,6 +51,7 @@ jobs:
       sha: ${{ steps.check.outputs.sha }}
       fork: ${{ steps.check.outputs.fork }}
       action: ${{ steps.check.outputs.action }}
+      no_smoke: ${{ steps.check.outputs.no_smoke }}
     steps:
       # With no ref this is the default branch, not the pull request.
       - name: Check out the test scripts
@@ -87,11 +89,13 @@ jobs:
               exit 1
             fi
 
-            if [[ ! "$BODY" =~ ^/(test|bypass)([[:space:]]+([0-9a-f]{40}))?[[:space:]]*$ ]]; then
-              reject "Comment only \`/test\` or \`/bypass\`. On a pull request from a fork, add the full 40-character commit you read."
+            if [[ ! "$BODY" =~ ^/(test|bypass)([[:space:]]+([0-9a-f]{40}))?([[:space:]]+--no-smoke)?[[:space:]]*$ ||
+              ("${BASH_REMATCH[1]}" == "bypass" && -n "${BASH_REMATCH[4]}") ]]; then
+              reject "Comment only \`/test\`, \`/test --no-smoke\` or \`/bypass\`. On a pull request from a fork, add the full 40-character commit you read after \`/test\` or \`/bypass\`."
             fi
             action="${BASH_REMATCH[1]}"
             wanted="${BASH_REMATCH[3]}"
+            no_smoke="${BASH_REMATCH[4]:+true}"
           else
             # GitHub only lets someone with write access start this by hand.
             if [[ ! "$PR" =~ ^[1-9][0-9]*$ || ! "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -99,6 +103,7 @@ jobs:
             fi
             action="test"
             wanted="$INPUT_SHA"
+            no_smoke=""
           fi
 
           read -r head fork < <(gh api "repos/$REPO/pulls/$PR" \
@@ -134,6 +139,7 @@ jobs:
             echo "sha=$head"
             echo "fork=$fork"
             echo "action=$action"
+            echo "no_smoke=$no_smoke"
           } >>"$GITHUB_OUTPUT"
 
       # This run belongs to the default branch, so the pull request does not
@@ -187,6 +193,7 @@ jobs:
       pr: ${{ needs.gate.outputs.pr }}
       sha: ${{ needs.gate.outputs.sha }}
       fork: ${{ needs.gate.outputs.fork == 'true' }}
+      no_smoke: ${{ needs.gate.outputs.no_smoke == 'true' }}
     # Passed by name so the job that runs pull request code gets no other
     # secret. The called job names an environment, and an environment secret
     # of the same name takes precedence over the value passed here.
@@ -218,6 +225,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TESTED: ${{ needs.integration.outputs.tested }}
           SKIPPED: ${{ needs.integration.outputs.skipped }}
+          SMOKE_SKIPPED: ${{ needs.integration.outputs.smoke_skipped }}
         run: |
           count() { tr ',' '\n' <<<"$1" | grep -c . || true; }
 
@@ -238,8 +246,11 @@ jobs:
             else
               description="Passed: $(count "$TESTED") tested, $(count "$SKIPPED") with no test project"
             fi
+            if [[ -n "$SMOKE_SKIPPED" ]]; then
+              description+=", smoke tests skipped"
+            fi
             body="Internal checks passed for \`$SHA\`: $RUN_URL"
-            if [[ -z "$TESTED" ]]; then
+            if [[ -z "$TESTED" && -z "$SMOKE_SKIPPED" ]]; then
               body+=$'\n\n'"Nothing was tested: the change maps to no test project."
             fi
           fi
@@ -248,6 +259,9 @@ jobs:
           fi
           if [[ -n "$SKIPPED" ]]; then
             body+=$'\n\n'"Not tested, no test project: ${SKIPPED//,/, }."
+          fi
+          if [[ -n "$SMOKE_SKIPPED" ]]; then
+            body+=$'\n\n'"Smoke tests skipped with \`--no-smoke\`: ${SMOKE_SKIPPED//,/, }."
           fi
           gh api "repos/$REPO/statuses/$SHA" \
             -f state="$state" \
