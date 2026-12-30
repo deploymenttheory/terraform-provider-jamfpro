@@ -26,11 +26,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	imagePath, err := constructImageUpload(d)
 	if err == nil && imagePath != "" {
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
+			// #nosec G304 -- the path is the image file named in the user's Terraform configuration.
 			file, err := os.Open(imagePath)
 			if err != nil {
 				return retry.NonRetryableError(fmt.Errorf("failed to open image file: %w", err))
 			}
-			defer file.Close()
+			defer func() { _ = file.Close() }()
 			info, err := file.Stat()
 			if err != nil {
 				return retry.NonRetryableError(fmt.Errorf("failed to stat image file: %w", err))
@@ -341,11 +342,12 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		imagePath, err := constructImageUpload(d)
 		if err == nil && imagePath != "" {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
+				// #nosec G304 -- the path is the image file named in the user's Terraform configuration.
 				file, err := os.Open(imagePath)
 				if err != nil {
 					return retry.NonRetryableError(fmt.Errorf("failed to open image file: %w", err))
 				}
-				defer file.Close()
+				defer func() { _ = file.Close() }()
 				info, err := file.Stat()
 				if err != nil {
 					return retry.NonRetryableError(fmt.Errorf("failed to stat image file: %w", err))
