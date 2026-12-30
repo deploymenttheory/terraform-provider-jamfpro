@@ -3,16 +3,16 @@ package file_share_distribution_point
 import (
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/file_share_distribution_points"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/redact"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct constructs a ResourceFileShareDistributionPoint object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceFileShareDistributionPoint, error) {
-	resource := &jamfpro.ResourceFileShareDistributionPoint{
+func construct(d *schema.ResourceData) (*file_share_distribution_points.RequestFileShareDistributionPoint, error) {
+	resource := &file_share_distribution_points.RequestFileShareDistributionPoint{
 		Name:                     d.Get("name").(string),
-		IP_Address:               d.Get("ip_address").(string),
+		IPAddressAlt:             d.Get("ip_address").(string),
 		IsMaster:                 d.Get("is_master").(bool),
 		FailoverPoint:            d.Get("failover_point").(string),
 		ConnectionType:           d.Get("connection_type").(string),
