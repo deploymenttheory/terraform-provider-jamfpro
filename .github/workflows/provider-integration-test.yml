@@ -24,6 +24,11 @@ on:
         description: 'Whether the pull request comes from a fork'
         type: boolean
         required: true
+      no_smoke:
+        description: 'Leave out the targets that run only because shared code changed'
+        type: boolean
+        required: false
+        default: false
     secrets:
       TESTING_CLIENT_ID:
         required: false
@@ -38,6 +43,9 @@ on:
       skipped:
         description: 'Targets that have no test project, comma-separated'
         value: ${{ jobs.plan.outputs.skipped }}
+      smoke_skipped:
+        description: 'Smoke test targets left out by no_smoke, comma-separated'
+        value: ${{ jobs.plan.outputs.smoke_skipped }}
 
 # One run on the sandbox at a time, for a run started by hand. When this
 # workflow is called, the calling job in pr-internal-checks.yml holds the
@@ -63,6 +71,7 @@ jobs:
     outputs:
       tested: ${{ steps.set-targets.outputs.tested }}
       skipped: ${{ steps.set-targets.outputs.skipped }}
+      smoke_skipped: ${{ steps.set-targets.outputs.smoke_skipped }}
       targets: ${{ steps.set-targets.outputs.targets }}
       smoke: ${{ steps.set-targets.outputs.smoke }}
 
@@ -115,6 +124,8 @@ jobs:
       - name: Set Test Targets Var
         id: set-targets
         working-directory: .
+        env:
+          NO_SMOKE: ${{ inputs.no_smoke }}
         run: |
           # Nothing to test: the build job still builds the provider.
           if [ "$TARGETS" = "compileonly" ]; then
@@ -132,9 +143,16 @@ jobs:
           else
             targets="all"
           fi
+          # Done here and not in generate_test_targets.py, because that script
+          # is the pull request's own copy and may predate the flag.
+          smoke_skipped=""
+          if [ "$NO_SMOKE" = "true" ] && [ -f smoke.txt ]; then
+            smoke_skipped="$(cat smoke.txt)"
+            targets="$(echo "$targets" | tr ',' '\n' | grep -vxFf <(tr ',' '\n' < smoke.txt) | paste -sd, -)"
+          fi
           # The names come from file paths in the pull request and are used in
           # paths and commands below.
-          case "$targets" in
+          case "$targets$smoke_skipped" in
             *[!a-z0-9_,]*)
               echo "::error::Test targets must be lowercase letters, digits and underscores, separated by commas with no spaces."
               exit 1
@@ -170,6 +188,7 @@ jobs:
           {
             echo "tested=$tested"
             echo "skipped=$skipped"
+            echo "smoke_skipped=$smoke_skipped"
             echo "targets=$matrix"
             echo "smoke=$smoke"
           } >> "$GITHUB_OUTPUT"

@@ -23,6 +23,7 @@ Each test folder should contain Terraform modules that will be executed automati
 
 Tests are run by the `provider-integration-test.yml` GitHub workflow on:
 - A pull request, when a maintainer comments `/test` on it (see `pr-internal-checks.yml`). Nothing runs by itself. `/bypass` marks the internal checks as passed without running them
+- `/test --no-smoke` runs the same tests without the smoke tests, the targets added only because shared code changed. The reply names what was left out. On a fork, the flag goes after the commit. It does nothing on a commit whose `generate_test_targets.py` does not write `smoke.txt`
 - A pull request from a fork, when a maintainer who has read the code comments `/test` and the full commit on it. `/bypass` needs the full commit there too
 - Manual workflow dispatch
 
