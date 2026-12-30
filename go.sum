@@ -85,8 +85,8 @@ github.com/deploymenttheory/go-api-http-client-integrations v0.1.1 h1:zyUAeD0rEX
 github.com/deploymenttheory/go-api-http-client-integrations v0.1.1/go.mod h1:uzwptZvVRKbnjbsxLVLymB8Kk85GkY7QukNKQvNjVNw=
 github.com/deploymenttheory/go-api-sdk-jamfpro v1.54.1 h1:JmJ9mEoCq4OkfyV8PJSu3OhXWziTwouaGmvFNkamFBA=
 github.com/deploymenttheory/go-api-sdk-jamfpro v1.54.1/go.mod h1:aQFkCkRJ7edi0n0CxBo6hneSv+mpe6kKs3MbY2y3kis=
-github.com/deploymenttheory/go-sdk-jamfpro-v2 v0.19.0 h1:FgyJF2YFr/SOlig1cHx8uvQmT48B+PquHCUZFpqMtD0=
-github.com/deploymenttheory/go-sdk-jamfpro-v2 v0.19.0/go.mod h1:CdlD/YfGZKnmpHY+iW1681qkpdGEifNUCZMtxCZEPrI=
+github.com/deploymenttheory/go-sdk-jamfpro-v2 v0.19.1-0.20261230120413-7c66df9e8437 h1:OQsC3buKraZOfX/zC51JTHyVGwdlGFskb52THdelxQU=
+github.com/deploymenttheory/go-sdk-jamfpro-v2 v0.19.1-0.20261230120413-7c66df9e8437/go.mod h1:CdlD/YfGZKnmpHY+iW1681qkpdGEifNUCZMtxCZEPrI=
 github.com/emirpasic/gods v1.18.1 h1:FXtiHYKDGKCW2KzwZKx0iC0PQmdlorYgdFG9jPXJ1Bc=
 github.com/emirpasic/gods v1.18.1/go.mod h1:8tpGGwCnJ5H4r6BWwaV6OrWmMoPhUl5jm/FMNAnJvWQ=
 github.com/fatih/color v1.13.0/go.mod h1:kLAiJbzzSOZDVNGyDpeOxJ47H46qBXwg5ILebYFFOfk=
