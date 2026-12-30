@@ -3,7 +3,7 @@ package adcs_settings
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -56,7 +56,7 @@ func (r *adcsSettingsFrameworkResource) Configure(_ context.Context, req resourc
 		return
 	}
 
-	r.client = providerClients.V1
+	r.client = providerClients.V2
 }
 
 func (r *adcsSettingsFrameworkResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

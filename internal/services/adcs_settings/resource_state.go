@@ -1,12 +1,12 @@
 package adcs_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/adcs_settings"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func state(data *adcsSettingsResourceModel, resp *jamfpro.ResponseAdcsSettingsV1) diag.Diagnostics {
+func state(data *adcsSettingsResourceModel, resp *adcs_settings.ResponseAdcsSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	data.ID = types.StringValue(resp.ID)

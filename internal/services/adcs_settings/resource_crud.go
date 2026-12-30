@@ -33,7 +33,7 @@ func (r *adcsSettingsFrameworkResource) Create(ctx context.Context, req resource
 		return
 	}
 
-	created, err := r.client.CreateAdcsSettingsV1(payload)
+	created, _, err := r.client.JamfProAPI.AdcsSettings.CreateV1(ctx, payload)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Creating AD CS Settings",
@@ -91,7 +91,7 @@ func (r *adcsSettingsFrameworkResource) Read(ctx context.Context, req resource.R
 	}
 	defer cancel()
 
-	settings, err := r.client.GetAdcsSettingsByIDV1(object.ID.ValueString())
+	settings, _, err := r.client.JamfProAPI.AdcsSettings.GetByIDV1(ctx, object.ID.ValueString())
 	if err != nil {
 		if isNotFoundError(err) {
 			tflog.Warn(ctx, fmt.Sprintf("AD CS settings %s not found, removing from state", object.ID.ValueString()))
@@ -148,7 +148,7 @@ func (r *adcsSettingsFrameworkResource) Update(ctx context.Context, req resource
 		return
 	}
 
-	if err := r.client.UpdateAdcsSettingsByIDV1(stateModel.ID.ValueString(), payload); err != nil {
+	if _, err := r.client.JamfProAPI.AdcsSettings.UpdateByIDV1(ctx, stateModel.ID.ValueString(), payload); err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating AD CS Settings",
 			fmt.Sprintf("Could not update AD CS settings ID %s: %s", stateModel.ID.ValueString(), err),
@@ -190,7 +190,7 @@ func (r *adcsSettingsFrameworkResource) Delete(ctx context.Context, req resource
 	}
 	defer cancel()
 
-	err := r.client.DeleteAdcsSettingsByIDV1(object.ID.ValueString())
+	_, err := r.client.JamfProAPI.AdcsSettings.DeleteByIDV1(ctx, object.ID.ValueString())
 	if err != nil {
 		if isNotFoundError(err) {
 			tflog.Warn(ctx, fmt.Sprintf("AD CS settings %s already removed", object.ID.ValueString()))
