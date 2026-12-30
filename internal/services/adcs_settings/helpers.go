@@ -55,7 +55,8 @@ func buildCertificatePayload(filename, data, password types.String, certType str
 		return nil, certDiags
 	}
 
-	if _, err := base64.StdEncoding.DecodeString(dataVal); err != nil {
+	decoded, err := base64.StdEncoding.DecodeString(dataVal)
+	if err != nil {
 		certDiags.AddError(
 			fmt.Sprintf("Invalid %s certificate data", certType),
 			fmt.Sprintf("The provided %s certificate data is not valid base64: %v", certType, err),
@@ -65,7 +66,8 @@ func buildCertificatePayload(filename, data, password types.String, certType str
 
 	certificate := &adcs_settings.ResourceAdcsCert{
 		Filename: filenameVal,
-		Data:     dataVal,
+		// Encoded again to drop any line breaks in the configured value.
+		Data: base64.StdEncoding.EncodeToString(decoded),
 	}
 
 	if passwordVal != "" {
