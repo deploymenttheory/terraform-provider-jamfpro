@@ -69,11 +69,11 @@ func ResourceJamfProMacOSOnboardingSettings() *schema.Resource {
 						"self_service_entity_type": {
 							Type:        schema.TypeString,
 							Required:    true,
-							Description: "Type of Self Service entity. Supported values are 'OS_X_POLICY', 'OS_X_MAC_APP', 'OS_X_CONFIG_PROFILE'",
+							Description: "Type of Self Service entity. Supported values are 'OS_X_POLICY', 'OS_X_MAC_APP', 'OS_X_CONFIGURATION_PROFILE'",
 							ValidateFunc: validation.StringInSlice([]string{
 								"OS_X_POLICY",
 								"OS_X_MAC_APP",
-								"OS_X_CONFIG_PROFILE",
+								"OS_X_CONFIGURATION_PROFILE",
 							}, false),
 						},
 						"priority": {

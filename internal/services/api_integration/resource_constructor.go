@@ -16,8 +16,12 @@ import (
 func construct(d *schema.ResourceData) (*api_integrations.RequestApiIntegration, error) {
 	resource := &api_integrations.RequestApiIntegration{
 		DisplayName:                d.Get("display_name").(string),
-		Enabled:                    d.Get("enabled").(bool),
 		AccessTokenLifetimeSeconds: d.Get("access_token_lifetime_seconds").(int),
+	}
+
+	// False is left out, as the provider always has.
+	if d.Get("enabled").(bool) {
+		resource.Enabled = new(true)
 	}
 
 	if v, ok := d.GetOk("authorization_scopes"); ok {

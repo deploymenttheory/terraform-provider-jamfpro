@@ -15,7 +15,7 @@ resource "jamfpro_macos_onboarding_settings" "example" {
 
   onboarding_items {
     entity_id                = "3"
-    self_service_entity_type = "OS_X_CONFIG_PROFILE"
+    self_service_entity_type = "OS_X_CONFIGURATION_PROFILE"
     priority                 = 3
   }
 }

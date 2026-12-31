@@ -26,7 +26,7 @@ resource "jamfpro_macos_onboarding_settings" "example" {
 
   onboarding_items {
     entity_id                = "3"
-    self_service_entity_type = "OS_X_CONFIG_PROFILE"
+    self_service_entity_type = "OS_X_CONFIGURATION_PROFILE"
     priority                 = 3
   }
 }
@@ -55,7 +55,7 @@ Required:
 
 - `entity_id` (String) ID of the Self Service entity (policy, app, or configuration profile)
 - `priority` (Number) Priority order for the onboarding item (lower numbers appear first)
-- `self_service_entity_type` (String) Type of Self Service entity. Supported values are 'OS_X_POLICY', 'OS_X_MAC_APP', 'OS_X_CONFIG_PROFILE'
+- `self_service_entity_type` (String) Type of Self Service entity. Supported values are 'OS_X_POLICY', 'OS_X_MAC_APP', 'OS_X_CONFIGURATION_PROFILE'
 
 Read-Only:
 
