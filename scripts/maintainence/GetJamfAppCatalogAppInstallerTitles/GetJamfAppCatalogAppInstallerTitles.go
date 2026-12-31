@@ -1,21 +1,22 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"os"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
 )
 
 func main() {
-	client, err := jamfpro.BuildClientWithEnv()
+	client, err := jamfpro.NewClientFromEnv()
 	if err != nil {
 		log.Fatalf("Failed to initialize Jamf Pro client: %v", err)
 	}
 
-	appInstallers, err := client.GetJamfAppCatalogAppInstallerTitles(nil)
+	appInstallers, _, err := client.JamfProAPI.AppInstallers.ListTitlesV1(context.Background(), nil)
 	if err != nil {
 		log.Fatalf("Error fetching Jamf App Catalog App Installer list: %v", err)
 	}

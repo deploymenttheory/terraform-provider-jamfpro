@@ -43,7 +43,6 @@ provider "jamfpro" {
   client_secret                        = var.jamfpro_client_secret
   token_refresh_buffer_period_seconds  = 5
   hide_sensitive_data                  = true
-  jamfpro_load_balancer_lock           = true
   mandatory_request_delay_milliseconds = 100
 }
 

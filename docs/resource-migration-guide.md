@@ -429,3 +429,11 @@ removed {
 ```
 
 If you have already upgraded and Terraform reports an error for one that is still in state, take it out with `terraform state rm`.
+
+## Provider setting `jamfpro_load_balancer_lock`: removed
+
+`jamfpro_load_balancer_lock` is removed in 1.0.0. Delete it from your `provider "jamfpro"` block when you upgrade. If it is still there, Terraform stops with an "Unsupported argument" error. Provider settings are not kept in state, so there is nothing to migrate.
+
+The provider now keeps the session cookies Jamf Cloud returns, so the requests each of its API clients makes during a run normally stay on one web app member. The lock also picked the same web app member on every run, and that no longer happens: a plan straight after an apply can reach a member that does not have the change yet. Jamf Cloud can take up to 60 seconds to copy a change across.
+
+The lock also cut the default timeout for most resources from 75 seconds to 15. It is now always 75 seconds.

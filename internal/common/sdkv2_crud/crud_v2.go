@@ -13,9 +13,14 @@ import (
 	"resty.dev/v3"
 )
 
-// The V2 helpers are the go-sdk-jamfpro-v2 twins of the helpers in crud.go, for
-// packages that have moved to the new SDK. When the old SDK is removed, the old
-// helpers go and these lose the V2 suffix.
+// payoadConstructorFunc defines a function type that builds an SDK payload from ResourceData
+type payoadConstructorFunc[T any] func(*schema.ResourceData) (*T, error)
+
+// providerStateFunc defines a function type for updating Terraform state from SDK response
+type providerStateFunc[resourceType any] func(d *schema.ResourceData, resource *resourceType) diag.Diagnostics
+
+// providerReadFunc defines a function type for reading resource state
+type providerReadFunc func(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics
 
 // sdkID is the type an SDK call takes for a resource ID: string in the Jamf Pro API, int in the Classic API.
 type sdkID interface{ string | int }
@@ -32,8 +37,8 @@ type sdkGetFuncV2[idType sdkID, responseType any] func(ctx context.Context, reso
 // sdkDeleteFuncV2 defines a function type for SDK delete operations
 type sdkDeleteFuncV2[idType sdkID] func(ctx context.Context, resourceID idType) (*resty.Response, error)
 
-// CreateV2 is Create for go-sdk-jamfpro-v2 calls: it passes ctx, drops the
-// *resty.Response and converts the resource ID to the type the call takes.
+// CreateV2 builds the payload, creates the resource with retries, sets its ID and reads it back.
+// It converts the resource ID to the type the call takes.
 func CreateV2[sdkPayloadType any, sdkResponseType any](
 	ctx context.Context,
 	d *schema.ResourceData,
@@ -76,8 +81,8 @@ func CreateV2[sdkPayloadType any, sdkResponseType any](
 	return append(diags, reader(ctx, d, meta)...)
 }
 
-// UpdateV2 is Update for go-sdk-jamfpro-v2 calls: it passes ctx, drops the
-// *resty.Response and converts the resource ID to the type the call takes.
+// UpdateV2 builds the payload, updates the resource with retries and reads it back.
+// It converts the resource ID to the type the call takes.
 func UpdateV2[idType sdkID, sdkPayloadType any, sdkResponseType any](
 	ctx context.Context,
 	d *schema.ResourceData,
@@ -117,8 +122,8 @@ func UpdateV2[idType sdkID, sdkPayloadType any, sdkResponseType any](
 	return reader(ctx, d, meta)
 }
 
-// ReadV2 is Read for go-sdk-jamfpro-v2 calls: it passes ctx, drops the
-// *resty.Response and converts the resource ID to the type the call takes.
+// ReadV2 reads the resource with retries and writes it to state.
+// It converts the resource ID to the type the call takes.
 func ReadV2[idType sdkID, sdkResponseType any](
 	ctx context.Context,
 	d *schema.ResourceData,
@@ -153,8 +158,8 @@ func ReadV2[idType sdkID, sdkResponseType any](
 	return append(diags, providerStateFunc(d, response)...)
 }
 
-// DeleteV2 is Delete for go-sdk-jamfpro-v2 calls: it passes ctx, drops the
-// *resty.Response and converts the resource ID to the type the call takes.
+// DeleteV2 deletes the resource with retries.
+// It converts the resource ID to the type the call takes.
 func DeleteV2[idType sdkID](ctx context.Context, d *schema.ResourceData, meta any, serverOutcomeFunc sdkDeleteFuncV2[idType]) diag.Diagnostics {
 	var diags diag.Diagnostics
 	resourceID := d.Id()

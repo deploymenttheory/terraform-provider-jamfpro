@@ -34,7 +34,6 @@ provider "jamfpro" {
   enable_client_sdk_logs               = var.enable_client_sdk_logs
   client_sdk_log_export_path           = var.client_sdk_log_export_path
   hide_sensitive_data                  = var.jamfpro_hide_sensitive_data
-  jamfpro_load_balancer_lock           = var.jamfpro_jamf_load_balancer_lock
   token_refresh_buffer_period_seconds  = var.jamfpro_token_refresh_buffer_period_seconds
   mandatory_request_delay_milliseconds = var.jamfpro_mandatory_request_delay_milliseconds
 }
@@ -117,11 +116,6 @@ variable "jamfpro_custom_cookies" {
   default = []
 }
 
-variable "jamfpro_jamf_load_balancer_lock" {
-  description = "Programatically determines all available web app members in the load balancer and locks all instances of httpclient to the app for faster executions."
-  default     = true
-}
-
 variable "jamfpro_token_refresh_buffer_period_seconds" {
   description = "The buffer period in seconds for token refresh."
   default     = 300
@@ -174,8 +168,6 @@ Jamf username/password authentication needs `Authorization` for its own token re
 - `enable_client_sdk_logs` (Boolean) Debug option to propagate logs from the SDK and HttpClient
 - `hide_sensitive_data` (Boolean) Define whether sensitive fields should be hidden in logs. Default to hiding sensitive data in logs
 - `jamfpro_instance_fqdn` (String) The Jamf Pro FQDN (fully qualified domain name). Required when auth_provider is 'direct'. Example: https://mycompany.jamfcloud.com
-- `jamfpro_load_balancer_lock` (Boolean) Programatically determines all available web app members in the load balancer and locks all instances of httpclient to the app for faster executions. 
-TEMP SOLUTION UNTIL JAMF PROVIDES SOLUTION
 - `mandatory_request_delay_milliseconds` (Number) A mandatory delay after each request before returning to reduce high volume of requests in a short time
 - `platform_base_url` (String) The Jamf Platform gateway base URL. Required when auth_provider is 'platform'. Example: https://us.apigw.jamf.com
 - `platform_tenant_id` (String, Sensitive) The Jamf Platform gateway tenant identifier (UUID). Required when auth_provider is 'platform'.

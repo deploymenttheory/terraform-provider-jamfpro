@@ -109,8 +109,8 @@ func GetDateOrDefaultDate(d *schema.ResourceData, key string) string {
 	return "1970-01-01"
 }
 
-// Optimistic locking (versionLock) is handled entirely by go-api-sdk-jamfpro.
+// Optimistic locking (versionLock) is handled entirely by go-sdk-jamfpro-v2.
 // The SDK reads current server state before each write and copies every
 // versionLock — the resource's own and those of its nested subsets — onto the
 // request, so resources must not set or derive those values themselves.
-// See shared_version_lock.go in the SDK.
+// See jamfpro/shared/version_locking in the SDK.

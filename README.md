@@ -20,7 +20,7 @@
 
 ## Introduction
 
-This repository hosts the Community Jamf Pro terraform Provider, built to integrate Jamf Pro's robust configuration management capabilities with Terraform's Infrastructure as Code (IaC) approach to service life cycle management. Utilizing a comprehensive JAMF Pro SDK [go-api-sdk-jamfpro](https://github.com/deploymenttheory/go-api-sdk-jamfpro), which serves as a cohesive abstraction layer over both Jamf Pro and Jamf Pro Classic APIs, this provider ensures seamless API interactions and brings a wide array of resources under Terraform's management umbrella.
+This repository hosts the Community Jamf Pro terraform Provider, built to integrate Jamf Pro's robust configuration management capabilities with Terraform's Infrastructure as Code (IaC) approach to service life cycle management. Utilizing a comprehensive JAMF Pro SDK [go-sdk-jamfpro-v2](https://github.com/deploymenttheory/go-sdk-jamfpro-v2), which serves as a cohesive abstraction layer over both Jamf Pro and Jamf Pro Classic APIs, this provider ensures seamless API interactions and brings a wide array of resources under Terraform's management umbrella.
 
 The jamfpro provider is engineered to enrich your CI/CD workflows with Jamf Pro's extensive device management functionalities, encompassing device enrollment, inventory tracking, security compliance, and streamlined software deployment.
 
@@ -114,7 +114,7 @@ Whether you're new to Terraform or looking to enhance your existing Jamf Pro man
 ## Jamf Cloud Load Balancing and Cookies
 
 - Jamf Cloud uses a load balancer to distribute traffic across multiple web app members (typically 2). When resources are manipulated on a given web app member, there is up to a 60 second time box until this resources changes are propagated and reflected onto the other web app(s). This architecture can cause issues with Terraform's http client default behaviour when multiple instances are running in parallel and also due to the speed terraform operates. This results in scenarios where it's very likely that a create by terraform, followed by a read (for stating) will frequently communicate with different web app members during a terraform run. This causes stating 'unfound' resource issues.
-- To mitigate this please use the `jamfpro_load_balancer_lock` (which enforces a single cookie across all parallel instances of Terraform operations). This feature on first run obtains all available web cookies (jpro-ingress) from Jamf Pro and selects and applies a single one to the http client for all subsequent api calls during the terraform run. This is equivalent to a sticky session.
+- The provider keeps the session cookies Jamf Cloud returns, so the requests each of its API clients makes during a run normally stay on one web app member. There is no setting for this. A later run can land on a different web app member.
 - For non Jamf Cloud customers, with load balanced configurations please use `custom_cookies` and configure a custom cookie to be used in all requests instead.
 
 ### Concurrency

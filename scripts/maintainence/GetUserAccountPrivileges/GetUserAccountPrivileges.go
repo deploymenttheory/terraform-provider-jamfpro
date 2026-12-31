@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -8,16 +9,18 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/accounts"
 )
 
 func main() {
-	client, err := jamfpro.BuildClientWithEnv()
+	ctx := context.Background()
+	client, err := jamfpro.NewClientFromEnv()
 	if err != nil {
 		log.Fatalf("Failed to initialize Jamf Pro client: %v", err)
 	}
 
-	versionInfo, err := client.GetJamfProVersion()
+	versionInfo, _, err := client.JamfProAPI.JamfProVersion.GetV1(ctx)
 	if err != nil {
 		log.Fatalf("Error getting Jamf Pro version: %v", err)
 	}
@@ -33,7 +36,7 @@ func main() {
 		log.Fatalf("Error creating directory: %v", err)
 	}
 
-	accountDetail := &jamfpro.ResourceAccount{
+	accountDetail := &accounts.RequestAccount{
 		Name:          "export_available_privileges",
 		DirectoryUser: false,
 		FullName:      "Export Available Privileges",
@@ -45,14 +48,14 @@ func main() {
 		Password:      "SecurePassword123!",
 	}
 
-	createdAccount, err := client.CreateAccount(accountDetail)
+	createdAccount, _, err := client.ClassicAPI.Accounts.Create(ctx, accountDetail)
 	if err != nil {
 		log.Fatalf("Error creating account: %v", err)
 	}
 
 	fmt.Printf("Created Full Access account with ID: %d\n", createdAccount.ID)
 
-	fullAccountDetails, err := client.GetAccountByID(fmt.Sprintf("%d", createdAccount.ID))
+	fullAccountDetails, _, err := client.ClassicAPI.Accounts.GetByID(ctx, createdAccount.ID)
 	if err != nil {
 		log.Fatalf("Error retrieving account details: %v", err)
 	}
@@ -71,7 +74,7 @@ func main() {
 
 	exportPrivilegesToJSON(fullAccountDetails.Privileges, versionDir)
 
-	err = client.DeleteAccountByID(fmt.Sprintf("%d", createdAccount.ID))
+	_, err = client.ClassicAPI.Accounts.DeleteByID(ctx, createdAccount.ID)
 	if err != nil {
 		log.Fatalf("Error deleting account: %v", err)
 	}
@@ -79,7 +82,7 @@ func main() {
 	fmt.Println("Full Access account successfully deleted. Export completed.")
 }
 
-func exportPrivilegesToJSON(privileges jamfpro.AccountSubsetPrivileges, versionDir string) {
+func exportPrivilegesToJSON(privileges accounts.PrivilegesSubset, versionDir string) {
 	exportToJSONFile(privileges.JSSObjects, filepath.Join(versionDir, "jss_objects_privileges.json"))
 	exportToJSONFile(privileges.JSSSettings, filepath.Join(versionDir, "jss_settings_privileges.json"))
 	exportToJSONFile(privileges.JSSActions, filepath.Join(versionDir, "jss_actions_privileges.json"))
