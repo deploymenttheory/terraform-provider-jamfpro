@@ -23,6 +23,7 @@ import (
 )
 
 type fakeGroupSDK struct {
+	duplicate   string
 	group       *computer_groups.ResourceSmartGroupV3
 	stale       []*computer_groups.ResourceSmartGroupV3
 	modernErr   error

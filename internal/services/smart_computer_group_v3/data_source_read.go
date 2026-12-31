@@ -3,10 +3,8 @@ package smart_computer_group_v3
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
-	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -37,13 +35,22 @@ func (d *smartComputerGroupV3DataSource) Read(
 			return
 		}
 		name := data.Name.ValueString()
-		i := slices.IndexFunc(list.Results, func(g computer_groups.ResourceSmartGroupV3) bool { return strings.EqualFold(g.Name, name) })
-		if i < 0 {
+		for _, item := range list.Results {
+			if !strings.EqualFold(item.Name, name) {
+				continue
+			}
+			if id != "" {
+				resp.Diagnostics.AddError("Error Finding Smart Computer Group V3",
+					fmt.Sprintf("multiple smart computer groups have the requested name: %q", name))
+				return
+			}
+			id = item.ID
+		}
+		if id == "" {
 			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3",
 				fmt.Sprintf("smart computer group with name %q not found", name))
 			return
 		}
-		id = list.Results[i].ID
 	}
 	group, _, err := d.client.GetSmartByIDV3(ctx, id)
 	if err != nil {

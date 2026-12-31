@@ -29,6 +29,8 @@ func newSDKv2Client(auth *jamfprov2.AuthConfig, headers httpclient.RequestHeader
 		jamfprov2.WithGlobalHeaders(headers.CustomHeaders),
 		jamfprov2.WithCustomCookies(cookies...),
 		jamfprov2.WithMandatoryRequestDelay(requestDelay),
+		// The SDK must not retry: the resources do it, until their timeout runs out.
+		jamfprov2.WithRetryCount(-1),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create the client: %w", err)

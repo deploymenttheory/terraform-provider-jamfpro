@@ -69,6 +69,8 @@ func constructJamfProMacOSConfigurationProfilePlist(ctx context.Context, d *sche
 		},
 		Scope:       &macos_configuration_profiles.SubsetScope{},
 		SelfService: &macos_configuration_profiles.SubsetSelfService{},
+		// The update branch below already matches the UUIDs and identifiers.
+		SkipUUIDPreservation: true,
 	}
 
 	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
@@ -187,7 +189,11 @@ func preMarshallingXMLPayloadEscaping(input string) string {
 
 // constructMacOSConfigurationProfileSubsetScope reads the scope map and calls helpers
 func constructMacOSConfigurationProfileSubsetScope(d *schema.ResourceData) *macos_configuration_profiles.SubsetScope {
-	scope := &macos_configuration_profiles.SubsetScope{}
+	// Empty limitations and exclusions are sent so that removing a block clears it in Jamf Pro.
+	scope := &macos_configuration_profiles.SubsetScope{
+		Limitations: &macos_configuration_profiles.SubsetLimitations{},
+		Exclusions:  &macos_configuration_profiles.SubsetExclusions{},
+	}
 
 	scopeData := d.Get("scope").([]any)[0].(map[string]any)
 

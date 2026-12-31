@@ -17,7 +17,28 @@ func (f *fakeGroupSDK) ListSmartV3(
 	_ context.Context, _ map[string]string,
 ) (*computer_groups.ListSmartV3Response, *resty.Response, error) {
 	f.events = append(f.events, "lookup name")
-	return &computer_groups.ListSmartV3Response{Results: []computer_groups.ResourceSmartGroupV3{{ID: "42", Name: f.group.Name}}}, nil, nil
+	results := []computer_groups.ResourceSmartGroupV3{{ID: "42", Name: f.group.Name}}
+	if f.duplicate != "" {
+		results = append(results, computer_groups.ResourceSmartGroupV3{ID: "43", Name: f.duplicate})
+	}
+	return &computer_groups.ListSmartV3Response{Results: results}, nil, nil
+}
+
+func TestDataSourceRejectsAmbiguousName(t *testing.T) {
+	sdk := &fakeGroupSDK{group: &computer_groups.ResourceSmartGroupV3{Name: "twin"}, duplicate: "TWIN"}
+	d := &smartComputerGroupV3DataSource{client: sdk}
+	var definition datasource.SchemaResponse
+	d.Schema(context.Background(), datasource.SchemaRequest{}, &definition)
+	config := tfsdk.State{Schema: definition.Schema}
+	require.False(t, config.Set(context.Background(), &smartComputerGroupV3DataSourceModel{
+		Name: types.StringValue("twin"), Criteria: types.ListNull(schemahelpers.ObjectType),
+	}).HasError())
+	response := datasource.ReadResponse{State: tfsdk.State{Schema: definition.Schema}}
+	d.Read(context.Background(), datasource.ReadRequest{
+		Config: tfsdk.Config{Schema: definition.Schema, Raw: config.Raw},
+	}, &response)
+	require.True(t, response.Diagnostics.HasError())
+	require.Contains(t, response.Diagnostics[0].Detail(), "multiple smart computer groups")
 }
 
 func TestDataSourceReadsEmptyCriteriaByIDAndName(t *testing.T) {

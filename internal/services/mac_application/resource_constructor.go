@@ -83,6 +83,9 @@ func construct(d *schema.ResourceData) (*mac_applications.Resource, error) {
 			AssignVPPDeviceBasedLicenses: new(vppMap["assign_vpp_device_based_licenses"].(bool)),
 			VPPAdminAccountID:            vppMap["vpp_admin_account_id"].(int),
 		}
+	} else {
+		// Sent even without a vpp block: account 0 is what an update has always sent.
+		resource.VPP = &mac_applications.SubsetVPP{}
 	}
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")

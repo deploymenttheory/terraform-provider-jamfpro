@@ -3,7 +3,6 @@ package smart_mobile_device_group_v1
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
@@ -11,7 +10,21 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"resty.dev/v3"
 )
+
+// findByName lets the server match the name, unescaped, so wildcards and case behave as they always have.
+func findByName(
+	ctx context.Context,
+	list func(context.Context, map[string]string) (*mobile_device_groups.ListSmartResponse, *resty.Response, error),
+	name string,
+) ([]mobile_device_groups.ResourceSmartMobileDeviceGroup, error) {
+	result, _, err := list(ctx, map[string]string{"filter": fmt.Sprintf("groupName==\"%s\"", name)})
+	if err != nil {
+		return nil, err
+	}
+	return result.Results, nil
+}
 
 // Read fetches the smart mobile device group data from Jamf Pro.
 func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -48,7 +61,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 		resource = fetchedResource
 	case name != "":
 		tflog.Debug(ctx, fmt.Sprintf("Looking up Smart Mobile Device Group by name: %s", name))
-		list, _, err := d.client.JamfProAPI.MobileDeviceGroups.ListSmartV1(ctx, nil) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
+		matches, err := findByName(ctx, d.client.JamfProAPI.MobileDeviceGroups.ListSmartV1, name) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Finding Smart Mobile Device Group",
@@ -56,17 +69,14 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 			)
 			return
 		}
-		idx := slices.IndexFunc(list.Results, func(g mobile_device_groups.ResourceSmartMobileDeviceGroup) bool {
-			return g.Name == name
-		})
-		if idx < 0 {
+		if len(matches) == 0 {
 			resp.Diagnostics.AddError(
 				"Resource Not Found",
 				fmt.Sprintf("Smart Mobile Device Group with name '%s' was not found", name),
 			)
 			return
 		}
-		resourceID = list.Results[idx].ID
+		resourceID = matches[0].ID
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
 		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {

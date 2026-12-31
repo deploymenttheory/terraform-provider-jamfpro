@@ -39,9 +39,10 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	switch {
 	case name != "" && (groupType == "COMPUTER" || groupType == "MOBILE"):
+		// The name is not re-checked: the server filter decides, so "*" wildcards work.
 		resource, apiErr = findGroup(ctx, client.JamfProAPI.Groups,
 			map[string]string{"filter": fmt.Sprintf(`groupName=="%s"`, name)},
-			func(g groups.ResourceGroup) bool { return g.GroupName == name && g.GroupType == groupType })
+			func(g groups.ResourceGroup) bool { return g.GroupType == groupType })
 		lookupMethod = fmt.Sprintf("name (%s)", groupType)
 		lookupValue = name
 	case groupPlatformId != "":

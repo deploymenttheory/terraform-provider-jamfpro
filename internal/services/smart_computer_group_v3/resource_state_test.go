@@ -2,6 +2,7 @@ package smart_computer_group_v3
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
@@ -36,4 +37,20 @@ func TestStateEmptyCriteriaKeepsTypedNull(t *testing.T) {
 	require.False(t, diags.HasError())
 	require.True(t, model.Criteria.IsNull())
 	require.Equal(t, schemahelpers.ObjectType, model.Criteria.ElementType(context.Background()))
+}
+
+func TestConstructLeavesOutEmptyCriteriaAndFalseParens(t *testing.T) {
+	model := testModel(t)
+	input, diags := constructResource(context.Background(), &model)
+	require.False(t, diags.HasError())
+	body, err := json.Marshal(input)
+	require.NoError(t, err)
+	require.NotContains(t, string(body), "Paren")
+
+	model.Criteria = types.ListNull(schemahelpers.ObjectType)
+	input, diags = constructResource(context.Background(), &model)
+	require.False(t, diags.HasError())
+	body, err = json.Marshal(input)
+	require.NoError(t, err)
+	require.NotContains(t, string(body), "criteria")
 }

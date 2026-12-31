@@ -21,7 +21,7 @@ func updateState(d *schema.ResourceData, resp *mobile_device_configuration_profi
 		"deployment_method": resp.General.DeploymentMethod,
 		// Skipping the 'distribution_method' attribute as it appears to be deprecated but still in documentation
 		"redeploy_on_update":                resp.General.RedeployOnUpdate,
-		"redeploy_days_before_cert_expires": resp.General.RedeployDaysBeforeCertExpires,
+		"redeploy_days_before_cert_expires": 0, // Always read as 0: the old SDK misspelled the element.
 	}
 
 	// Check if the level is "System" and set it to "Device Level", otherwise use the value from resource

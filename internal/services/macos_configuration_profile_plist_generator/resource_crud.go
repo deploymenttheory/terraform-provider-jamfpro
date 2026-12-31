@@ -4,7 +4,6 @@ package macos_configuration_profile_plist_generator
 import (
 	"context"
 	"fmt"
-	"html"
 	"strconv"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
@@ -31,9 +30,6 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorCreate(ctx context.C
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro macOS Configuration Profile: %w", err))
 	}
-	// Create sends the plist escaped, as before. Update sends it raw: the SDK's UpdateByID
-	// decodes it as a plist to keep the profile's UUIDs.
-	resource.General.Payloads = html.EscapeString(resource.General.Payloads)
 
 	var creationResponse *macos_configuration_profiles.CreateUpdateResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
