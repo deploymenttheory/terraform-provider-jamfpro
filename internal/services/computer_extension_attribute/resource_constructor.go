@@ -12,7 +12,6 @@ import (
 // construct builds a ResourceComputerExtensionAttribute object from the provided schema data.
 func construct(d *schema.ResourceData) (*computer_extension_attributes.RequestComputerExtensionAttribute, error) {
 	enabled := d.Get("enabled").(bool)
-	// TODO(sdk-v2): CreateV1 and UpdateByIDV1 reject inputType DIRECTORY_SERVICE_ATTRIBUTE_MAPPING (the API value); the SDK only accepts LDAP
 	resource := &computer_extension_attributes.RequestComputerExtensionAttribute{
 		Name:                 d.Get("name").(string),
 		Description:          d.Get("description").(string),

@@ -129,7 +129,9 @@ func (f *fakeGroupSDK) UpdateByIDV2(
 	if f.patchErr != nil {
 		return nil, nil, f.patchErr
 	}
-	f.group.Description = input.GroupDescription
+	if input.GroupDescription != nil {
+		f.group.Description = *input.GroupDescription
+	}
 	return &groups.ResourceGroup{}, nil, nil
 }
 

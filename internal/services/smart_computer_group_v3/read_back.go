@@ -62,8 +62,8 @@ func (r *smartComputerGroupV3FrameworkResource) completeWrite(
 	if i < 0 {
 		return got, fmt.Errorf("resolve Platform identifier for description update: %w: computer group with Jamf Pro ID %s", errors.ErrNotFound, id)
 	}
-	// TODO(sdk-v2): groups.RequestUpdateGroupV2.GroupDescription in go-sdk-jamfpro-v2 v0.18.0 has omitempty, so an empty description is not sent and cannot clear the existing one.
-	update := &groups.RequestUpdateGroupV2{GroupDescription: input.Description}
+	// The pointer sends an empty description too, so it can be cleared.
+	update := &groups.RequestUpdateGroupV2{GroupDescription: &input.Description}
 	if _, _, err := r.groups.UpdateByIDV2(ctx, list.Results[i].GroupPlatformId, update); err != nil {
 		return got, fmt.Errorf("group saved but description update failed: %w", err)
 	}

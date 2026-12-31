@@ -29,7 +29,7 @@ func construct(d *schema.ResourceData) (*computer_groups.RequestComputerGroup, e
 					ID: id.(int),
 				})
 			}
-			resource.Computers = computers
+			resource.Computers = &computers
 		}
 	}
 
