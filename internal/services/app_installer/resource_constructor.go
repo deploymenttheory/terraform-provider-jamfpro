@@ -53,7 +53,7 @@ func construct(ctx context.Context, d *schema.ResourceData, client *jamfpro.Clie
 	// Construct notification settings
 	if v, ok := d.GetOk("notification_settings"); ok && len(v.([]any)) > 0 {
 		if ns, ok := v.([]any)[0].(map[string]any); ok {
-			resource.NotificationSettings = &app_installers.DeploymentSubsetNotificationSettings{
+			resource.NotificationSettings = app_installers.DeploymentSubsetNotificationSettings{
 				NotificationMessage:  ns["notification_message"].(string),
 				NotificationInterval: ns["notification_interval"].(int),
 				DeadlineMessage:      ns["deadline_message"].(string),
@@ -69,7 +69,7 @@ func construct(ctx context.Context, d *schema.ResourceData, client *jamfpro.Clie
 	// Construct self-service settings
 	if v, ok := d.GetOk("self_service_settings"); ok && len(v.([]any)) > 0 {
 		ss := v.([]any)[0].(map[string]any)
-		resource.SelfServiceSettings = &app_installers.DeploymentSubsetSelfServiceSettings{
+		resource.SelfServiceSettings = app_installers.DeploymentSubsetSelfServiceSettings{
 			IncludeInFeaturedCategory:   new(ss["include_in_featured_category"].(bool)),
 			IncludeInComplianceCategory: new(ss["include_in_compliance_category"].(bool)),
 			ForceViewDescription:        new(ss["force_view_description"].(bool)),

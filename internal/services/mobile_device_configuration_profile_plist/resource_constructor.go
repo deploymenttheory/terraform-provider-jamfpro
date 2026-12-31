@@ -49,11 +49,15 @@ func constructJamfProMobileDeviceConfigurationProfilePlist(ctx context.Context, 
 			RedeployOnUpdate: d.Get("redeploy_on_update").(string),
 			// Payloads handled below based on mode
 		},
+		// Not in the schema. Sent empty on every write, as the provider always has.
+		SelfService: &mobile_device_configuration_profiles.SubsetSelfService{
+			SecurityName: &mobile_device_configuration_profiles.SubsetSelfServiceSecurityName{},
+		},
+		// The update branch below already matches the UUIDs and identifiers.
+		SkipUUIDPreservation: true,
 	}
 
-	if v, ok := d.GetOk("redeploy_days_before_cert_expires"); ok {
-		resource.General.RedeployDaysBeforeCertExpires = v.(int)
-	}
+	// redeploy_days_before_cert_expires is not sent: it never reached Jamf Pro, the old SDK misspelled its element.
 
 	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
 	resource.General.Category = sharedschemas.ConstructSharedResourceCategoryV2(d.Get("category_id").(int))
@@ -163,7 +167,11 @@ func preMarshallingXMLPayloadEscaping(input string) string {
 
 // constructMobileDeviceConfigurationProfileSubsetScope constructs the scope using TypeSet from schema.
 func constructMobileDeviceConfigurationProfileSubsetScope(d *schema.ResourceData) *mobile_device_configuration_profiles.SubsetScope {
-	scope := &mobile_device_configuration_profiles.SubsetScope{}
+	// Empty limitations and exclusions are sent so that removing a block clears it in Jamf Pro.
+	scope := &mobile_device_configuration_profiles.SubsetScope{
+		Limitations: &mobile_device_configuration_profiles.SubsetLimitation{},
+		Exclusions:  &mobile_device_configuration_profiles.SubsetExclusion{},
+	}
 	// Get the scope data from the resource data
 	scopeData := d.Get("scope").([]any)[0].(map[string]any)
 

@@ -10,6 +10,7 @@ import (
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -17,21 +18,29 @@ import (
 	"resty.dev/v3"
 )
 
-type fakeGroupSDK struct{ err error }
-
-func (f *fakeGroupSDK) CreateSmartV1(context.Context, *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.CreateSmartResponse, *resty.Response, error) {
-	panic("unexpected create")
+type fakeGroupSDK struct {
+	err    error
+	ctxErr error
+	id     string
 }
 
-func (f *fakeGroupSDK) GetSmartByIDV1(context.Context, string) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error) {
+func (f *fakeGroupSDK) CreateSmartV1(ctx context.Context, _ *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.CreateSmartResponse, *resty.Response, error) {
+	f.ctxErr = ctx.Err()
 	return nil, nil, f.err
 }
 
-func (f *fakeGroupSDK) UpdateSmartByIDV1(context.Context, string, *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error) {
-	panic("unexpected update")
+func (f *fakeGroupSDK) GetSmartByIDV1(_ context.Context, id string) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error) {
+	f.id = id
+	return nil, nil, f.err
 }
 
-func (f *fakeGroupSDK) DeleteSmartByIDV1(context.Context, string) (*resty.Response, error) {
+func (f *fakeGroupSDK) UpdateSmartByIDV1(ctx context.Context, _ string, _ *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error) {
+	f.ctxErr = ctx.Err()
+	return nil, nil, f.err
+}
+
+func (f *fakeGroupSDK) DeleteSmartByIDV1(_ context.Context, id string) (*resty.Response, error) {
+	f.id = id
 	return nil, f.err
 }
 
@@ -71,4 +80,33 @@ func TestDeleteMissingGroup(t *testing.T) {
 	r.Delete(context.Background(), resource.DeleteRequest{State: initial}, &response)
 	require.False(t, response.Diagnostics.HasError(), "%v", response.Diagnostics)
 	require.True(t, response.State.Raw.IsNull())
+}
+
+func TestExpiredTimeoutDoesNotCancelWrites(t *testing.T) {
+	r, initial := testResource(t, 500)
+	fake := r.client.(*fakeGroupSDK)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	plan := tfsdk.Plan(initial)
+
+	fake.ctxErr = context.Canceled
+	r.Create(ctx, resource.CreateRequest{Plan: plan}, &resource.CreateResponse{State: initial})
+	require.NoError(t, fake.ctxErr)
+
+	fake.ctxErr = context.Canceled
+	r.Update(ctx, resource.UpdateRequest{Plan: plan, State: initial}, &resource.UpdateResponse{State: initial})
+	require.NoError(t, fake.ctxErr)
+}
+
+func TestReadAndDeleteEscapeID(t *testing.T) {
+	r, initial := testResource(t, 404)
+	fake := r.client.(*fakeGroupSDK)
+	require.False(t, initial.SetAttribute(context.Background(), path.Root("id"), "4/2?").HasError())
+
+	r.Read(context.Background(), resource.ReadRequest{State: initial}, &resource.ReadResponse{State: initial})
+	require.Equal(t, "4%2F2%3F", fake.id)
+
+	fake.id = ""
+	r.Delete(context.Background(), resource.DeleteRequest{State: initial}, &resource.DeleteResponse{State: initial})
+	require.Equal(t, "4%2F2%3F", fake.id)
 }

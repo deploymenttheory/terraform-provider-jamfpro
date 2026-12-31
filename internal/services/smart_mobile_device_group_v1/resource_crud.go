@@ -3,6 +3,7 @@ package smart_mobile_device_group_v1
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"time"
 
 	frameworkCrud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/framework_crud"
@@ -38,7 +39,8 @@ func (r *smartMobileDeviceGroupV1FrameworkResource) Create(ctx context.Context, 
 		return
 	}
 
-	createdGroup, _, err := r.client.CreateSmartV1(ctx, smartGroup)
+	// The create timeout has never cancelled the POST; cancelling it could orphan a created group.
+	createdGroup, _, err := r.client.CreateSmartV1(context.WithoutCancel(ctx), smartGroup)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Creating Smart Mobile Device Group",
@@ -93,7 +95,7 @@ func (r *smartMobileDeviceGroupV1FrameworkResource) Read(ctx context.Context, re
 	defer cancel()
 
 	resourceID := object.ID.ValueString()
-	smartGroup, _, err := r.client.GetSmartByIDV1(ctx, resourceID)
+	smartGroup, _, err := r.client.GetSmartByIDV1(ctx, url.PathEscape(resourceID))
 	if err != nil {
 		if frameworkCrud.IsNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -147,7 +149,8 @@ func (r *smartMobileDeviceGroupV1FrameworkResource) Update(ctx context.Context, 
 		return
 	}
 
-	_, _, err := r.client.UpdateSmartByIDV1(ctx, state.ID.ValueString(), smartGroup)
+	// Nor has the update timeout cancelled the PUT.
+	_, _, err := r.client.UpdateSmartByIDV1(context.WithoutCancel(ctx), state.ID.ValueString(), smartGroup)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Smart Mobile Device Group V1",
@@ -200,7 +203,7 @@ func (r *smartMobileDeviceGroupV1FrameworkResource) Delete(ctx context.Context, 
 	}
 	defer cancel()
 
-	_, err := r.client.DeleteSmartByIDV1(ctx, object.ID.ValueString())
+	_, err := r.client.DeleteSmartByIDV1(ctx, url.PathEscape(object.ID.ValueString()))
 
 	if err != nil && !frameworkCrud.IsNotFound(err) {
 		resp.Diagnostics.AddError(

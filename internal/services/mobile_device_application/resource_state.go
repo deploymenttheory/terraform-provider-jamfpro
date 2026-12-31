@@ -48,17 +48,18 @@ func updateState(d *schema.ResourceData, resp *mobile_device_applications.Resour
 		d.Set("ipa", ipa)
 	}
 
-	// icon is computed only, so leaving it unset would plan "known after apply" every time.
-	icon := []map[string]any{}
 	if resp.General.Icon.ID != 0 || resp.General.Icon.Name != "" || resp.General.Icon.URI != "" {
-		icon = append(icon, map[string]any{
-			"id":   resp.General.Icon.ID,
-			"name": resp.General.Icon.Name,
-			"uri":  resp.General.Icon.URI,
-		})
+		icon := []map[string]any{
+			{
+				"id":   resp.General.Icon.ID,
+				"name": resp.General.Icon.Name,
+				"uri":  resp.General.Icon.URI,
+			},
+		}
+		if err := d.Set("icon", icon); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
-	// The data source shares this function and has no icon, so the error is ignored.
-	_ = d.Set("icon", icon)
 
 	if resp.SelfService.SelfServiceDescription != "" || resp.SelfService.NotificationMessage != "" {
 		selfService := []map[string]any{
@@ -84,8 +85,7 @@ func updateState(d *schema.ResourceData, resp *mobile_device_applications.Resour
 		d.Set("self_service", selfService)
 	}
 
-	// Jamf answers -1 when the app has no VPP account.
-	if resp.VPP != nil && resp.VPP.VPPAdminAccountID > 0 {
+	if resp.VPP != nil && resp.VPP.VPPAdminAccountID != 0 {
 		vpp := []map[string]any{
 			{
 				"assign_vpp_device_based_licenses": resp.VPP.AssignVPPDeviceBasedLicenses,

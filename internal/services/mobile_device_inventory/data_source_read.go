@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_devices"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
@@ -103,13 +102,11 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *mobile_devices
 		"udid":                                  device.General.Udid,
 		"display_name":                          device.General.DisplayName,
 		"asset_tag":                             device.General.AssetTag,
-		"device_id":                             device.Hardware.DeviceID,
 		"management_id":                         device.General.ManagementID,
 		"ip_address":                            device.General.IPAddress,
 		"managed":                               device.General.Managed,
 		"supervised":                            device.General.Supervised,
 		"device_ownership_type":                 device.General.DeviceOwnershipType,
-		"enrollment_method_prestage":            cmp.Or(device.General.EnrollmentMethodPrestage, &mobile_devices.MobileDeviceSubsetEnrollmentMethodPrestage{}).ProfileName,
 		"enrollment_session_token_valid":        device.General.EnrollmentSessionTokenValid,
 		"last_enrolled_date":                    device.General.LastEnrolledDate,
 		"mdm_profile_expiration_date":           device.General.MdmProfileExpirationDate,
@@ -125,7 +122,6 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *mobile_devices
 		"cloud_backup_enabled":                  device.General.CloudBackupEnabled,
 		"device_locator_service_enabled":        device.General.DeviceLocatorServiceEnabled,
 		"do_not_disturb_enabled":                device.General.DoNotDisturbEnabled,
-		"lost_mode_enabled":                     device.Security.LostModeEnabled,
 		"itunes_store_account_active":           device.General.ItunesStoreAccountActive,
 		"languages":                             device.General.Languages,
 		"locales":                               device.General.Locales,
@@ -135,35 +131,25 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *mobile_devices
 		"exchange_device_id":                    device.General.ExchangeDeviceID,
 		"tethered":                              device.General.Tethered,
 		"username":                              device.UserAndLocation.Username,
-		"full_name":                             device.UserAndLocation.RealName,
 		"email_address":                         device.UserAndLocation.EmailAddress,
 		"phone_number":                          device.UserAndLocation.PhoneNumber,
 		"position":                              device.UserAndLocation.Position,
 		"department":                            device.UserAndLocation.Department,
 		"building":                              device.UserAndLocation.Building,
 		"room":                                  device.UserAndLocation.Room,
-		"purchased_or_leased":                   device.Purchasing.Purchased || device.Purchasing.Leased,
 		"po_number":                             device.Purchasing.PoNumber,
 		"po_date":                               device.Purchasing.PoDate,
 		"vendor":                                device.Purchasing.Vendor,
 		"purchase_price":                        device.Purchasing.PurchasePrice,
 		"purchasing_account":                    device.Purchasing.PurchasingAccount,
 		"purchasing_contact":                    device.Purchasing.PurchasingContact,
-		"warranty_expiration_date":              device.Purchasing.WarrantyExpiresDate,
 		"apple_care_id":                         device.Purchasing.AppleCareID,
-		"lease_expiration_date":                 device.Purchasing.LeaseExpiresDate,
-		"life_expectancy_years":                 device.Purchasing.LifeExpectancy,
 		"activation_lock_enabled":               device.Security.ActivationLockEnabled,
-		"data_protection":                       device.Security.DataProtected,
-		"block_encryption_capable":              device.Security.BlockLevelEncryptionCapable,
-		"file_encryption_capable":               device.Security.FileLevelEncryptionCapable,
-		"hardware_encryption_supported":         device.Security.HardwareEncryption != 0,
 		"passcode_present":                      device.Security.PasscodePresent,
 		"passcode_compliant":                    device.Security.PasscodeCompliant,
 		"passcode_compliant_with_profile":       device.Security.PasscodeCompliantWithProfile,
 		"passcode_lock_grace_period_enforced_seconds": device.Security.PasscodeLockGracePeriodEnforcedSeconds,
 		"personal_device_profile_current":             device.Security.PersonalDeviceProfileCurrent,
-		"jailbreak_status":                            strconv.FormatBool(device.Security.JailBreakDetected),
 		"cellular_technology":                         device.Network.CellularTechnology,
 		"voice_roaming_enabled":                       device.Network.VoiceRoamingEnabled,
 		"imei":                                        device.Network.Imei,
@@ -180,8 +166,25 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *mobile_devices
 		"data_roaming_enabled":                        device.Network.DataRoamingEnabled,
 		"roaming":                                     device.Network.Roaming,
 		"personal_hotspot_enabled":                    device.Network.PersonalHotspotEnabled,
-		"device_phone_number":                         device.Network.PhoneNumber,
-		"modem_firmware_version":                      device.Hardware.ModemFirmwareVersion,
+
+		// Always blank: the provider has never read the keys Jamf returns for these.
+		"device_id":                     "",
+		"enrollment_method_prestage":    "",
+		"lost_mode_enabled":             false,
+		"lost_mode_enabled_date":        "",
+		"full_name":                     "",
+		"purchased_or_leased":           false,
+		"warranty_expiration_date":      "",
+		"lease_expiration_date":         "",
+		"life_expectancy_years":         0,
+		"data_protection":               false,
+		"block_encryption_capable":      false,
+		"file_encryption_capable":       false,
+		"hardware_encryption_supported": false,
+		"jailbreak_status":              "",
+		"imei2":                         "",
+		"device_phone_number":           "",
+		"modem_firmware_version":        "",
 	}
 
 	for key, val := range attributes {
@@ -194,7 +197,7 @@ func setMobileDeviceInventoryData(d *schema.ResourceData, device *mobile_devices
 		extAttrs := make([]map[string]interface{}, len(device.ExtensionAttributes))
 		for i, attr := range device.ExtensionAttributes {
 			extAttrs[i] = map[string]interface{}{
-				"display_name": attr.Name,
+				"display_name": "", // Always blank: the provider has never read the name Jamf returns.
 				"values":       attr.Value,
 			}
 		}

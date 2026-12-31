@@ -29,7 +29,7 @@ func construct(d *schema.ResourceData) (*mobile_device_groups.RequestMobileDevic
 					ID: id.(int),
 				})
 			}
-			resource.MobileDevices = mobile_devices
+			resource.MobileDevices = &mobile_devices
 		}
 	}
 

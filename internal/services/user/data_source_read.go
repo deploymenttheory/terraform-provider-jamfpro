@@ -89,8 +89,7 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 			)
 			return
 		}
-		// TODO(sdk-v2): users.ListResponse from GetByEmail has only id and name per user; the old call returned the full user
-		items = []UserItemModel{mapUsersListItem(matches.Results[0])}
+		items = []UserItemModel{mapResourceUser(&matches.Results[0])}
 
 	case !data.ListAll.IsNull() && data.ListAll.ValueBool():
 		selector = "list_all"

@@ -25,7 +25,7 @@ const PackagesMetaTimeout time.Duration = 10 * time.Minute
 // 1. Constructs the attribute data using the provided Terraform configuration.
 // 2. Calculates initial SHA3-512 hash of the package file.
 // 3. Calculates the MD5 hash of the package file.
-// 4. Creates the package metadata in Jamf Pro, then updates it with the fields the create request cannot carry.
+// 4. Calls the API to create the package metadata in Jamf Pro.
 // 5. Uploads the package file to the Jamf Pro server.
 // 6. Verifies the uploaded package hash matches the initial hash.
 // 7. If verification fails, deletes the package from Jamf Pro.
@@ -66,26 +66,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	// Meta
 	err = retry.RetryContext(ctx, PackagesMetaTimeout, func() *retry.RetryError {
-		creationResponse, _, err := client.JamfProAPI.Packages.CreateV1(ctx, &packages.RequestPackage{
-			PackageName:          resource.PackageName,
-			FileName:             resource.FileName,
-			CategoryID:           resource.CategoryID,
-			Info:                 resource.Info,
-			Notes:                resource.Notes,
-			Priority:             resource.Priority,
-			MD5:                  resource.MD5,
-			SHA256:               resource.SHA256,
-			SHA3512:              resource.SHA3512,
-			OSRequirements:       resource.OSRequirements,
-			FillUserTemplate:     resource.FillUserTemplate,
-			FillExistingUsers:    resource.FillExistingUsers,
-			RebootRequired:       resource.RebootRequired,
-			OSInstall:            resource.OSInstall,
-			SuppressUpdates:      resource.SuppressUpdates,
-			SuppressFromDock:     resource.SuppressFromDock,
-			SuppressEula:         resource.SuppressEula,
-			SuppressRegistration: resource.SuppressRegistration,
-		})
+		creationResponse, _, err := client.JamfProAPI.Packages.CreateV1(ctx, resource)
 
 		if err != nil {
 			return retry.RetryableError(fmt.Errorf("failed to create package metadata in Jamf Pro: %w", err))
@@ -100,24 +81,6 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to make the metadata, exiting: %w", err))
-	}
-
-	// packages.RequestPackage carries only some of the fields the API takes on
-	// create (no swu, serial_number, manifest, hash_type and others), so the
-	// rest are set with an update before the file goes up.
-	err = retry.RetryContext(ctx, PackagesMetaTimeout, func() *retry.RetryError {
-		if _, _, err := client.JamfProAPI.Packages.UpdateByIDV1(ctx, packageID, resource); err != nil {
-			return retry.RetryableError(fmt.Errorf("failed to set remaining package metadata in Jamf Pro: %w", err))
-		}
-		return nil
-	})
-
-	if err != nil {
-		// Cleans up the metadata so the next run doesn't hit an error trying to remake it, duplicate names are not allowed
-		if _, cleanupErr := client.JamfProAPI.Packages.DeleteByIDV1(ctx, packageID); cleanupErr != nil {
-			return diag.FromErr(fmt.Errorf("failed to set package metadata: %w and failed to delete metadata: %w", err, cleanupErr))
-		}
-		return diag.FromErr(fmt.Errorf("failed to set metadata for Jamf Pro Package '%s': %w", resource.PackageName, err))
 	}
 
 	// Package file upload (skipped for metadata-only packages)

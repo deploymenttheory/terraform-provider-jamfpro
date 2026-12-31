@@ -4,6 +4,7 @@ package macos_configuration_profile_plist_generator
 import (
 	"encoding/xml"
 	"fmt"
+	"html"
 	"log"
 
 	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
@@ -32,8 +33,12 @@ func constructJamfProMacOSConfigurationProfilesPlistGenerator(d *schema.Resource
 			Level:              d.Get("level").(string),
 			UUID:               d.Get("uuid").(string),
 			RedeployOnUpdate:   d.Get("redeploy_on_update").(string),
-			Payloads:           plistXML,
+			Payloads:           html.EscapeString(plistXML),
 		},
+		// Sent even without a block so that removing it clears the settings in Jamf Pro.
+		SelfService: &macos_configuration_profiles.SubsetSelfService{},
+		// The payload is escaped, so the SDK cannot decode it as a plist.
+		SkipUUIDPreservation: true,
 	}
 
 	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
@@ -66,7 +71,11 @@ func constructJamfProMacOSConfigurationProfilesPlistGenerator(d *schema.Resource
 
 // constructMacOSConfigurationProfileSubsetScope reads the scope map and calls helpers
 func constructMacOSConfigurationProfileSubsetScope(d *schema.ResourceData) *macos_configuration_profiles.SubsetScope {
-	scope := &macos_configuration_profiles.SubsetScope{}
+	// Empty limitations and exclusions are sent so that removing a block clears it in Jamf Pro.
+	scope := &macos_configuration_profiles.SubsetScope{
+		Limitations: &macos_configuration_profiles.SubsetLimitations{},
+		Exclusions:  &macos_configuration_profiles.SubsetExclusions{},
+	}
 
 	// Get the scope data from the resource data
 	scopeData := d.Get("scope").([]any)[0].(map[string]any)

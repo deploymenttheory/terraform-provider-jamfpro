@@ -25,15 +25,27 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 
 	var resource *cloud_idp.ResourceCloudIdProvider
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
-		// Only the list response has the enabled field, so both lookups use it.
+		if displayName == "" {
+			// The by-id response has no enabled field, so it stays false for an id lookup.
+			details, _, apiErr := client.JamfProAPI.CloudIdp.GetByIDV1(ctx, resourceID)
+			if apiErr != nil {
+				return retry.RetryableError(apiErr)
+			}
+			resource = &cloud_idp.ResourceCloudIdProvider{
+				ID:           details.ID,
+				DisplayName:  details.DisplayName,
+				ProviderName: details.ProviderName,
+			}
+			return nil
+		}
+
 		list, _, apiErr := client.JamfProAPI.CloudIdp.ListV1(ctx, nil)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
 
 		for i, provider := range list.Results {
-			if displayName != "" && provider.DisplayName == displayName ||
-				displayName == "" && provider.ID == resourceID {
+			if provider.DisplayName == displayName {
 				resource = &list.Results[i]
 				return nil
 			}

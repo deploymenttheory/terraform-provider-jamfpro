@@ -23,6 +23,7 @@ import (
 )
 
 type fakeGroupSDK struct {
+	duplicate   string
 	group       *computer_groups.ResourceSmartGroupV3
 	stale       []*computer_groups.ResourceSmartGroupV3
 	modernErr   error
@@ -129,7 +130,9 @@ func (f *fakeGroupSDK) UpdateByIDV2(
 	if f.patchErr != nil {
 		return nil, nil, f.patchErr
 	}
-	f.group.Description = input.GroupDescription
+	if input.GroupDescription != nil {
+		f.group.Description = *input.GroupDescription
+	}
 	return &groups.ResourceGroup{}, nil, nil
 }
 

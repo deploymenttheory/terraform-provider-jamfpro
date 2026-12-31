@@ -25,7 +25,7 @@ require (
 require (
 	// Temporary: the branch of go-sdk-jamfpro-v2 pull request 267. Move to the
 	// first release that has it, before 1.0.0 is released.
-	github.com/deploymenttheory/go-sdk-jamfpro-v2 v0.19.1-0.20261230140958-a1e557ea06b6
+	github.com/deploymenttheory/go-sdk-jamfpro-v2 v0.19.1-0.20261231144103-285619b5b4fd
 	github.com/google/uuid v1.6.0
 	github.com/hashicorp/go-version v1.9.0
 	github.com/hashicorp/terraform-plugin-docs v0.25.0

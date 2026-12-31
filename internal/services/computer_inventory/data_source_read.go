@@ -72,6 +72,12 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		computer, _, err = client.JamfProAPI.ComputerInventory.GetDetailByIDV4(ctx, id)
 	}
 
+	// v4 has no plugins, fonts or lastReportedIp, so those come from v1.
+	var removed *computer_inventory.ResourceComputerInventoryRemovedInV4
+	if err == nil {
+		removed, _, err = client.JamfProAPI.ComputerInventory.GetRemovedInV4ByIDV1(ctx, id)
+	}
+
 	if err != nil {
 		if warn_if_not_found {
 			return append(diags, diag.Diagnostic{
@@ -96,7 +102,7 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(err)
 	}
 
-	if err := setGeneralSection(d, computer.General); err != nil {
+	if err := setGeneralSection(d, computer.General, removed.General.LastReportedIp); err != nil {
 		return diag.FromErr(err)
 	}
 
@@ -136,7 +142,15 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.FromErr(err)
 	}
 
+	if err := setPluginsSection(d, removed.Plugins); err != nil {
+		return diag.FromErr(err)
+	}
+
 	if err := setPackageReceiptsSection(d, computer.PackageReceipts); err != nil {
+		return diag.FromErr(err)
+	}
+
+	if err := setFontsSection(d, removed.Fonts); err != nil {
 		return diag.FromErr(err)
 	}
 
@@ -184,14 +198,14 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 }
 
 // setGeneralSection maps the 'general' section of the computer inventory response to the Terraform resource data and updates the state.
-func setGeneralSection(d *schema.ResourceData, general computer_inventory.ComputerInventorySubsetGeneralV4) error {
+func setGeneralSection(d *schema.ResourceData, general computer_inventory.ComputerInventorySubsetGeneralV4, lastReportedIP string) error {
 	// Initialize a map to hold the 'general' section attributes.
 	gen := make(map[string]any)
 
 	// Map each attribute of the 'general' section from the API response to the corresponding Terraform schema attribute.
 	gen["name"] = general.Name
 	gen["last_ip_address"] = general.LastIpAddress
-	gen["last_reported_ip"] = general.LastReportedIpV4
+	gen["last_reported_ip"] = lastReportedIP
 	gen["jamf_binary_version"] = general.JamfBinaryVersion
 	gen["platform"] = general.Platform
 	gen["barcode1"] = general.Barcode1
@@ -509,6 +523,22 @@ func setAttachmentsSection(d *schema.ResourceData, attachments []computer_invent
 	return d.Set("attachments", atts)
 }
 
+// setPluginsSection maps the 'plugins' section of the computer inventory response to the Terraform resource data and updates the state.
+func setPluginsSection(d *schema.ResourceData, plugins []computer_inventory.ComputerInventorySubsetPlugin) error {
+	pluginList := make([]any, len(plugins))
+	for i, plugin := range plugins {
+		pluginMap := make(map[string]any)
+		pluginMap["name"] = plugin.Name
+		pluginMap["version"] = plugin.Version
+		pluginMap["path"] = plugin.Path
+		pluginList[i] = pluginMap
+	}
+	if err := d.Set("plugins", pluginList); err != nil {
+		return fmt.Errorf("failed to set plugins: %w", err)
+	}
+	return nil
+}
+
 // setPackageReceiptsSection maps the 'package receipts' section of the computer inventory response to the Terraform resource data and updates the state.
 func setPackageReceiptsSection(d *schema.ResourceData, packageReceipts computer_inventory.ComputerInventorySubsetPackageReceipts) error {
 	packageReceiptMap := make(map[string]any)
@@ -516,6 +546,22 @@ func setPackageReceiptsSection(d *schema.ResourceData, packageReceipts computer_
 	packageReceiptMap["installed_by_installer_swu"] = packageReceipts.InstalledByInstallerSwu
 	packageReceiptMap["cached"] = packageReceipts.Cached
 	return d.Set("package_receipts", []any{packageReceiptMap})
+}
+
+// setFontsSection maps the 'fonts' section of the computer inventory response to the Terraform resource data and updates the state.
+func setFontsSection(d *schema.ResourceData, fonts []computer_inventory.ComputerInventorySubsetFont) error {
+	fontsList := make([]any, len(fonts))
+	for i, font := range fonts {
+		fontMap := make(map[string]any)
+		fontMap["name"] = font.Name
+		fontMap["version"] = font.Version
+		fontMap["path"] = font.Path
+		fontsList[i] = fontMap
+	}
+	if err := d.Set("fonts", fontsList); err != nil {
+		return fmt.Errorf("failed to set fonts: %w", err)
+	}
+	return nil
 }
 
 // setSecuritySection maps the 'security' section of the computer inventory response to the Terraform resource data and updates the state.
