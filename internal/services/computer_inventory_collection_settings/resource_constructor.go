@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_inventory_collection_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -28,15 +28,15 @@ var pathTypes = []pathType{
 }
 
 // construct builds the request for UpdateComputerInventoryCollectionSettings
-func construct(d *schema.ResourceData) (*jamfpro.ResourceComputerInventoryCollectionSettings, error) {
-	resource := &jamfpro.ResourceComputerInventoryCollectionSettings{}
+func construct(d *schema.ResourceData) (*computer_inventory_collection_settings.ResourceComputerInventoryCollectionSettings, error) {
+	resource := &computer_inventory_collection_settings.ResourceComputerInventoryCollectionSettings{}
 
 	if v, ok := d.GetOk("computer_inventory_collection_preferences"); ok {
 		prefsList := v.([]any)
 		if len(prefsList) > 0 {
 			prefsMap := prefsList[0].(map[string]any)
 
-			resource.ComputerInventoryCollectionPreferences = jamfpro.ComputerInventoryCollectionSettingsSubsetPreferences{
+			resource.ComputerInventoryCollectionPreferences = computer_inventory_collection_settings.SubsetPreferences{
 				MonitorApplicationUsage:                      prefsMap["monitor_application_usage"].(bool),
 				IncludePackages:                              prefsMap["include_packages"].(bool),
 				IncludeSoftwareUpdates:                       prefsMap["include_software_updates"].(bool),
@@ -66,8 +66,8 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceComputerInventoryCollec
 }
 
 // constructCustomPaths builds individual path requests for create requests
-func constructCustomPaths(d *schema.ResourceData) ([]jamfpro.ResourceComputerInventoryCollectionSettingsCustomPath, error) {
-	var paths []jamfpro.ResourceComputerInventoryCollectionSettingsCustomPath
+func constructCustomPaths(d *schema.ResourceData) ([]computer_inventory_collection_settings.RequestCustomPath, error) {
+	var paths []computer_inventory_collection_settings.RequestCustomPath
 
 	for _, pt := range pathTypes {
 		if v, ok := d.GetOk(pt.key); ok {
@@ -76,7 +76,7 @@ func constructCustomPaths(d *schema.ResourceData) ([]jamfpro.ResourceComputerInv
 				pathMap := p.(map[string]any)
 				path := pathMap["path"].(string)
 
-				customPath := jamfpro.ResourceComputerInventoryCollectionSettingsCustomPath{
+				customPath := computer_inventory_collection_settings.RequestCustomPath{
 					Scope: pt.scope,
 					Path:  path,
 				}
@@ -96,7 +96,7 @@ func constructCustomPaths(d *schema.ResourceData) ([]jamfpro.ResourceComputerInv
 }
 
 // constructPathUpdates determines which paths need to be added or removed
-func constructPathUpdates(d *schema.ResourceData) (pathsToAdd []jamfpro.ResourceComputerInventoryCollectionSettingsCustomPath, pathIDsToRemove []string) {
+func constructPathUpdates(d *schema.ResourceData) (pathsToAdd []computer_inventory_collection_settings.RequestCustomPath, pathIDsToRemove []string) {
 	for _, pt := range pathTypes {
 		if d.HasChange(pt.key) {
 			old, new := d.GetChange(pt.key)
@@ -127,7 +127,7 @@ func constructPathUpdates(d *schema.ResourceData) (pathsToAdd []jamfpro.Resource
 				log.Printf("[DEBUG] Checking new path for addition:\n  Path: %s", newPathStr)
 
 				if !containsPath(oldSet.List(), newPathStr) {
-					customPath := jamfpro.ResourceComputerInventoryCollectionSettingsCustomPath{
+					customPath := computer_inventory_collection_settings.RequestCustomPath{
 						Scope: pt.scope,
 						Path:  newPathStr,
 					}

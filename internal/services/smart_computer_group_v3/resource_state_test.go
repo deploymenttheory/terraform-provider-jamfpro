@@ -2,9 +2,10 @@ package smart_computer_group_v3
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
@@ -13,8 +14,8 @@ import (
 func TestStatePreservesIDTimeoutsAndCriterionOrder(t *testing.T) {
 	model := testModel(t)
 	timeouts := model.Timeouts
-	group := &jamfpro.ResourceSmartComputerGroupV3{
-		Name: "read", Criteria: []jamfpro.SubsetComputerSmartGroupCriteriaV3{
+	group := &computer_groups.ResourceSmartGroupV3{
+		Name: "read", Criteria: []computer_groups.CriterionV3{
 			{Name: "second", Priority: 1, AndOr: "OR"}, {Name: "first", Priority: 0, AndOr: "AND"},
 		},
 	}
@@ -32,8 +33,24 @@ func TestStatePreservesIDTimeoutsAndCriterionOrder(t *testing.T) {
 
 func TestStateEmptyCriteriaKeepsTypedNull(t *testing.T) {
 	model := smartComputerGroupV3ResourceModel{Criteria: types.ListNull(schemahelpers.ObjectType)}
-	diags := state(context.Background(), &model, &jamfpro.ResourceSmartComputerGroupV3{Name: "empty"})
+	diags := state(context.Background(), &model, &computer_groups.ResourceSmartGroupV3{Name: "empty"})
 	require.False(t, diags.HasError())
 	require.True(t, model.Criteria.IsNull())
 	require.Equal(t, schemahelpers.ObjectType, model.Criteria.ElementType(context.Background()))
+}
+
+func TestConstructLeavesOutEmptyCriteriaAndFalseParens(t *testing.T) {
+	model := testModel(t)
+	input, diags := constructResource(context.Background(), &model)
+	require.False(t, diags.HasError())
+	body, err := json.Marshal(input)
+	require.NoError(t, err)
+	require.NotContains(t, string(body), "Paren")
+
+	model.Criteria = types.ListNull(schemahelpers.ObjectType)
+	input, diags = constructResource(context.Background(), &model)
+	require.False(t, diags.HasError())
+	body, err = json.Marshal(input)
+	require.NoError(t, err)
+	require.NotContains(t, string(body), "criteria")
 }

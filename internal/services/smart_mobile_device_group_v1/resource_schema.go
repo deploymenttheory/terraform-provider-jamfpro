@@ -3,13 +3,15 @@ package smart_mobile_device_group_v1
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"resty.dev/v3"
 )
 
 const (
@@ -38,10 +40,10 @@ type smartMobileDeviceGroupV1FrameworkResource struct {
 }
 
 type smartMobileDeviceGroupV1API interface {
-	CreateSmartMobileDeviceGroupV1(jamfpro.ResourceSmartMobileDeviceGroupV1) (*jamfpro.ResponseSmartMobileDeviceGroupCreateV1, error)
-	GetSmartMobileDeviceGroupByIDV1WithContext(context.Context, string) (*jamfpro.ResourceSmartMobileDeviceGroupV1, error)
-	UpdateSmartMobileDeviceGroupByIDV1(string, jamfpro.ResourceSmartMobileDeviceGroupV1) (*jamfpro.ResourceSmartMobileDeviceGroupV1, error)
-	DeleteSmartMobileDeviceGroupByIDV1WithContext(context.Context, string) error
+	CreateSmartV1(context.Context, *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.CreateSmartResponse, *resty.Response, error)
+	GetSmartByIDV1(context.Context, string) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error)
+	UpdateSmartByIDV1(context.Context, string, *mobile_device_groups.RequestSmartMobileDeviceGroup) (*mobile_device_groups.ResourceSmartMobileDeviceGroup, *resty.Response, error)
+	DeleteSmartByIDV1(context.Context, string) (*resty.Response, error)
 }
 
 func (r *smartMobileDeviceGroupV1FrameworkResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -53,16 +55,17 @@ func (r *smartMobileDeviceGroupV1FrameworkResource) Configure(_ context.Context,
 		return
 	}
 
-	client, ok := req.ProviderData.(*jamfpro.Client)
+	providerClients, ok := req.ProviderData.(*clients.Clients)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			"Expected *jamfpro.Client, got: %T. Please report this issue to the provider developers.",
+			"Expected *clients.Clients, got: %T. Please report this issue to the provider developers.",
 		)
 		return
 	}
+	client := providerClients.V2
 
-	r.client = client
+	r.client = client.JamfProAPI.MobileDeviceGroups
 }
 
 func (r *smartMobileDeviceGroupV1FrameworkResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

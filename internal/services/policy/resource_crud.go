@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -16,12 +16,12 @@ import (
 // create is responsible for creating a new Jamf Pro Policy in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreatePolicy,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.Create,
 		readNoCleanup,
 	)
 }
@@ -29,12 +29,12 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 // Reads and states
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
 	log.Println("FUNC-read")
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetPolicyByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.GetByID,
 		updateState,
 	)
 }
@@ -71,22 +71,22 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		})
 	}
 
-	return append(diags, crud.Update(
+	return append(diags, crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdatePolicyByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.UpdateByID,
 		readNoCleanup,
 	)...)
 }
 
 // Deletes and removes from state
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeletePolicyByID,
+		meta.(*clients.Clients).V2.ClassicAPI.Policies.DeleteByID,
 	)
 }

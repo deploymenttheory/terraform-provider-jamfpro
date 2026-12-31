@@ -4,14 +4,14 @@ import (
 	"context"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smart_computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // state updates the Terraform model with the latest Smart Computer Group V2 information from the Jamf Pro API.
-func state(ctx context.Context, data *smartComputerGroupV2ResourceModel, resourceID string, resp *jamfpro.ResourceSmartComputerGroupV2) diag.Diagnostics {
+func state(ctx context.Context, data *smartComputerGroupV2ResourceModel, resourceID string, resp *smart_computer_groups.ResourceSmartGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	data.ID = types.StringValue(resourceID)
@@ -23,8 +23,8 @@ func state(ctx context.Context, data *smartComputerGroupV2ResourceModel, resourc
 		data.Description = types.StringValue(resp.Description)
 	}
 
-	if resp.SiteId != nil && *resp.SiteId != "" {
-		data.SiteID = types.StringValue(*resp.SiteId)
+	if resp.SiteId != "" {
+		data.SiteID = types.StringValue(resp.SiteId)
 	} else {
 		data.SiteID = types.StringNull()
 	}

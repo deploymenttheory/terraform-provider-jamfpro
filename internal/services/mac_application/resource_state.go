@@ -3,14 +3,14 @@ package mac_application
 import (
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/mac_applications"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest ResourceMacApplications
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMacApplications) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *mac_applications.Resource) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("name", resp.General.Name); err != nil {
@@ -88,7 +88,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMacApplications) 
 		}
 	}
 
-	if resp.VPP.VPPAdminAccountID != 0 {
+	if resp.VPP != nil && resp.VPP.VPPAdminAccountID != 0 {
 		vpp := []map[string]any{
 			{
 				"assign_vpp_device_based_licenses": resp.VPP.AssignVPPDeviceBasedLicenses,
@@ -112,7 +112,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMacApplications) 
 }
 
 // setScope converts the scope structure into a format suitable for setting in the Terraform state.
-func setScope(resp *jamfpro.ResourceMacApplications) (map[string]any, error) {
+func setScope(resp *mac_applications.Resource) (map[string]any, error) {
 	scopeData := map[string]any{
 		"all_computers": resp.Scope.AllComputers,
 		"all_jss_users": resp.Scope.AllJSSUsers,
@@ -120,27 +120,27 @@ func setScope(resp *jamfpro.ResourceMacApplications) (map[string]any, error) {
 
 	scopeData["computer_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Computers,
-		func(computer jamfpro.MacAppSubsetScopeComputer) int { return computer.ID },
+		func(computer mac_applications.ScopeComputer) int { return computer.ID },
 	)
 	scopeData["computer_group_ids"] = utils.FlattenSortIDs(
 		resp.Scope.ComputerGroups,
-		func(group jamfpro.MacAppSubsetScopeComputerGroup) int { return group.ID },
+		func(group mac_applications.ScopeComputerGroup) int { return group.ID },
 	)
 	scopeData["jss_user_ids"] = utils.FlattenSortIDs(
 		resp.Scope.JSSUsers,
-		func(user jamfpro.MacAppSubsetScopeUser) int { return user.ID },
+		func(user mac_applications.ScopeUser) int { return user.ID },
 	)
 	scopeData["jss_user_group_ids"] = utils.FlattenSortIDs(
 		resp.Scope.JSSUserGroups,
-		func(group jamfpro.MacAppSubsetScopeJSSUserGroup) int { return group.ID },
+		func(group mac_applications.ScopeJSSUserGroup) int { return group.ID },
 	)
 	scopeData["building_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Buildings,
-		func(building jamfpro.MacAppSubsetScopeBuilding) int { return building.ID },
+		func(building mac_applications.ScopeBuilding) int { return building.ID },
 	)
 	scopeData["department_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Departments,
-		func(department jamfpro.MacAppSubsetScopeDepartment) int { return department.ID },
+		func(department mac_applications.ScopeDepartment) int { return department.ID },
 	)
 
 	limitationsData, err := setLimitations(resp.Scope.Limitations)
@@ -163,13 +163,13 @@ func setScope(resp *jamfpro.ResourceMacApplications) (map[string]any, error) {
 }
 
 // setLimitations collects and formats limitations data for the Terraform state.
-func setLimitations(limitations jamfpro.MacAppScopeLimitations) ([]map[string]any, error) {
+func setLimitations(limitations mac_applications.ScopeLimitations) ([]map[string]any, error) {
 	result := map[string]any{}
 
 	if len(limitations.Users) > 0 {
 		userIDs := utils.FlattenSortIDs(
 			limitations.Users,
-			func(user jamfpro.MacAppSubsetScopeUser) int { return user.ID },
+			func(user mac_applications.ScopeUser) int { return user.ID },
 		)
 		if len(userIDs) > 0 {
 			result["users"] = userIDs
@@ -179,7 +179,7 @@ func setLimitations(limitations jamfpro.MacAppScopeLimitations) ([]map[string]an
 	if len(limitations.UserGroups) > 0 {
 		userGroupNames := utils.FlattenSortStrings(
 			limitations.UserGroups,
-			func(userGroup jamfpro.MacAppSubsetScopeUserGroup) string { return userGroup.Name },
+			func(userGroup mac_applications.ScopeUserGroup) string { return userGroup.Name },
 		)
 		if len(userGroupNames) > 0 {
 			result["directory_service_usergroup_names"] = userGroupNames
@@ -189,7 +189,7 @@ func setLimitations(limitations jamfpro.MacAppScopeLimitations) ([]map[string]an
 	if len(limitations.NetworkSegments) > 0 {
 		networkSegmentIDs := utils.FlattenSortIDs(
 			limitations.NetworkSegments,
-			func(segment jamfpro.MacAppSubsetScopeNetworkSegment) int { return segment.ID },
+			func(segment mac_applications.ScopeNetworkSegment) int { return segment.ID },
 		)
 		if len(networkSegmentIDs) > 0 {
 			result["network_segments"] = networkSegmentIDs
@@ -204,13 +204,13 @@ func setLimitations(limitations jamfpro.MacAppScopeLimitations) ([]map[string]an
 }
 
 // setExclusions collects and formats exclusion data for the Terraform state.
-func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, error) {
+func setExclusions(exclusions mac_applications.ScopeExclusions) ([]map[string]any, error) {
 	result := map[string]any{}
 
 	if len(exclusions.Computers) > 0 {
 		computerIDs := utils.FlattenSortIDs(
 			exclusions.Computers,
-			func(computer jamfpro.MacAppSubsetScopeComputer) int { return computer.ID },
+			func(computer mac_applications.ScopeComputer) int { return computer.ID },
 		)
 		if len(computerIDs) > 0 {
 			result["computer_ids"] = computerIDs
@@ -220,7 +220,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.ComputerGroups) > 0 {
 		computerGroupIDs := utils.FlattenSortIDs(
 			exclusions.ComputerGroups,
-			func(group jamfpro.MacAppSubsetScopeComputerGroup) int { return group.ID },
+			func(group mac_applications.ScopeComputerGroup) int { return group.ID },
 		)
 		if len(computerGroupIDs) > 0 {
 			result["computer_group_ids"] = computerGroupIDs
@@ -230,7 +230,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.Users) > 0 {
 		userIDs := utils.FlattenSortIDs(
 			exclusions.Users,
-			func(user jamfpro.MacAppSubsetScopeUser) int { return user.ID },
+			func(user mac_applications.ScopeUser) int { return user.ID },
 		)
 		if len(userIDs) > 0 {
 			result["users"] = userIDs
@@ -240,7 +240,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.UserGroups) > 0 {
 		userGroupNames := utils.FlattenSortStrings(
 			exclusions.UserGroups,
-			func(userGroup jamfpro.MacAppSubsetScopeUserGroup) string { return userGroup.Name },
+			func(userGroup mac_applications.ScopeUserGroup) string { return userGroup.Name },
 		)
 		if len(userGroupNames) > 0 {
 			result["directory_service_usergroup_names"] = userGroupNames
@@ -250,7 +250,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.Buildings) > 0 {
 		buildingIDs := utils.FlattenSortIDs(
 			exclusions.Buildings,
-			func(building jamfpro.MacAppSubsetScopeBuilding) int { return building.ID },
+			func(building mac_applications.ScopeBuilding) int { return building.ID },
 		)
 		if len(buildingIDs) > 0 {
 			result["building_ids"] = buildingIDs
@@ -260,7 +260,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.Departments) > 0 {
 		departmentIDs := utils.FlattenSortIDs(
 			exclusions.Departments,
-			func(department jamfpro.MacAppSubsetScopeDepartment) int { return department.ID },
+			func(department mac_applications.ScopeDepartment) int { return department.ID },
 		)
 		if len(departmentIDs) > 0 {
 			result["department_ids"] = departmentIDs
@@ -270,7 +270,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.NetworkSegments) > 0 {
 		networkSegmentIDs := utils.FlattenSortIDs(
 			exclusions.NetworkSegments,
-			func(segment jamfpro.MacAppSubsetScopeNetworkSegment) int { return segment.ID },
+			func(segment mac_applications.ScopeNetworkSegment) int { return segment.ID },
 		)
 		if len(networkSegmentIDs) > 0 {
 			result["network_segments"] = networkSegmentIDs
@@ -280,7 +280,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.JSSUsers) > 0 {
 		jssUserIDs := utils.FlattenSortIDs(
 			exclusions.JSSUsers,
-			func(user jamfpro.MacAppSubsetScopeUser) int { return user.ID },
+			func(user mac_applications.ScopeUser) int { return user.ID },
 		)
 		if len(jssUserIDs) > 0 {
 			result["jss_user_ids"] = jssUserIDs
@@ -290,7 +290,7 @@ func setExclusions(exclusions jamfpro.MacAppScopeExclusions) ([]map[string]any, 
 	if len(exclusions.JSSUserGroups) > 0 {
 		jssUserGroupIDs := utils.FlattenSortIDs(
 			exclusions.JSSUserGroups,
-			func(group jamfpro.MacAppSubsetScopeJSSUserGroup) int { return group.ID },
+			func(group mac_applications.ScopeJSSUserGroup) int { return group.ID },
 		)
 		if len(jssUserGroupIDs) > 0 {
 			result["jss_user_group_ids"] = jssUserGroupIDs

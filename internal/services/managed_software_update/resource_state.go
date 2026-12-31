@@ -4,7 +4,7 @@ package managed_software_update
 import (
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/managed_software_updates"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -14,7 +14,7 @@ import (
 // the plan detail response always echoes the concrete target device (Jamf fans a group out
 // into one plan per member at creation time), so re-deriving 'group' vs 'device' from it would
 // misclassify every group-scoped plan as device-scoped on the very next read.
-func updateState(d *schema.ResourceData, plan *jamfpro.ResponseManagedSoftwareUpdatePlan) diag.Diagnostics {
+func updateState(d *schema.ResourceData, plan *managed_software_updates.ResourcePlan) diag.Diagnostics {
 	if plan == nil {
 		return diag.Errorf("no managed software update plan found in the response")
 	}

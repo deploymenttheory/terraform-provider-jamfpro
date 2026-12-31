@@ -5,25 +5,25 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/cloud_ldap"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructCloudLdap constructs a ResourceCloudLdap object from the provided schema data
-func construct(d *schema.ResourceData) (*jamfpro.ResourceCloudLdap, error) {
-	cloudIdpCommon := jamfpro.CloudIdPCommon{
+func construct(d *schema.ResourceData) (*cloud_ldap.ResourceCloudLdap, error) {
+	cloudIdpCommon := cloud_ldap.CloudIdPCommon{
 		ID:           d.Id(),
 		ProviderName: d.Get("provider_name").(string),
 		DisplayName:  d.Get("display_name").(string),
 	}
 
-	keystore := jamfpro.CloudLdapKeystore{
+	keystore := cloud_ldap.CloudLdapKeystore{
 		Password:  d.Get("keystore_password").(string),
 		FileBytes: d.Get("keystore_file_bytes").(string),
 		FileName:  d.Get("keystore_file_name").(string),
 	}
 
-	server := jamfpro.CloudLdapServer{
+	server := cloud_ldap.CloudLdapServer{
 		Enabled:                                  d.Get("server_enabled").(bool),
 		Keystore:                                 &keystore,
 		UseWildcards:                             d.Get("use_wildcards").(bool),
@@ -36,7 +36,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceCloudLdap, error) {
 		MembershipCalculationOptimizationEnabled: d.Get("membership_calculation_optimization_enabled").(bool),
 	}
 
-	userMappings := jamfpro.CloudIdentityProviderDefaultMappingsSubsetUserMappings{
+	userMappings := cloud_ldap.CloudLdapUserMappings{
 		ObjectClassLimitation: d.Get("user_mappings_object_class_limitation").(string),
 		ObjectClasses:         d.Get("user_mappings_object_classes").(string),
 		SearchBase:            d.Get("user_mappings_search_base").(string),
@@ -54,7 +54,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceCloudLdap, error) {
 		UserUuid:              d.Get("user_mappings_uuid").(string),
 	}
 
-	groupMappings := jamfpro.CloudIdentityProviderDefaultMappingsSubsetGroupMappings{
+	groupMappings := cloud_ldap.CloudLdapGroupMappings{
 		ObjectClassLimitation: d.Get("group_mappings_object_class_limitation").(string),
 		ObjectClasses:         d.Get("group_mappings_object_classes").(string),
 		SearchBase:            d.Get("group_mappings_search_base").(string),
@@ -64,17 +64,17 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceCloudLdap, error) {
 		GroupUuid:             d.Get("group_mappings_uuid").(string),
 	}
 
-	membershipMappings := jamfpro.CloudIdentityProviderDefaultMappingsSubsetMembershipMappings{
+	membershipMappings := cloud_ldap.CloudLdapMembershipMappings{
 		GroupMembershipMapping: d.Get("group_membership_mapping").(string),
 	}
 
-	mappings := jamfpro.CloudLdapMappings{
+	mappings := cloud_ldap.CloudLdapMappings{
 		UserMappings:       userMappings,
 		GroupMappings:      groupMappings,
 		MembershipMappings: membershipMappings,
 	}
 
-	resource := &jamfpro.ResourceCloudLdap{
+	resource := &cloud_ldap.ResourceCloudLdap{
 		CloudIdPCommon: &cloudIdpCommon,
 		Server:         &server,
 		Mappings:       &mappings,

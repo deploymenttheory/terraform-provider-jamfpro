@@ -3,6 +3,7 @@ package dock_item
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	frameworkCrud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/framework_crud"
@@ -38,7 +39,7 @@ func (r *dockItemFrameworkResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 
-	createdItem, err := r.client.CreateDockItem(dockItem)
+	createdItem, _, err := r.client.ClassicAPI.DockItems.Create(ctx, dockItem)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Creating Dock Item",
@@ -92,7 +93,16 @@ func (r *dockItemFrameworkResource) Read(ctx context.Context, req resource.ReadR
 	}
 	defer cancel()
 
-	dockItem, err := r.client.GetDockItemByID(object.ID.ValueString())
+	id, err := strconv.Atoi(object.ID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error Reading Dock Item",
+			fmt.Sprintf("Invalid dock item ID %s: %s", object.ID.ValueString(), err.Error()),
+		)
+		return
+	}
+
+	dockItem, _, err := r.client.ClassicAPI.DockItems.GetByID(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Reading Dock Item",
@@ -142,7 +152,16 @@ func (r *dockItemFrameworkResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
-	_, err := r.client.UpdateDockItemByID(state.ID.ValueString(), dockItem)
+	id, err := strconv.Atoi(state.ID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error Updating Dock Item",
+			fmt.Sprintf("Invalid dock item ID %s: %s", state.ID.ValueString(), err.Error()),
+		)
+		return
+	}
+
+	_, _, err = r.client.ClassicAPI.DockItems.UpdateByID(ctx, id, dockItem)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Dock Item",
@@ -187,8 +206,16 @@ func (r *dockItemFrameworkResource) Delete(ctx context.Context, req resource.Del
 	}
 	defer cancel()
 
-	err := r.client.DeleteDockItemByID(object.ID.ValueString())
+	id, err := strconv.Atoi(object.ID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error Deleting Dock Item",
+			fmt.Sprintf("Invalid dock item ID %s: %s", object.ID.ValueString(), err.Error()),
+		)
+		return
+	}
 
+	_, err = r.client.ClassicAPI.DockItems.DeleteByID(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Deleting Dock Item",

@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/printers"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProPrinter constructs a ResourcePrinter object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourcePrinter, error) {
-	resource := &jamfpro.ResourcePrinter{
+func construct(d *schema.ResourceData) (*printers.RequestPrinter, error) {
+	resource := &printers.RequestPrinter{
 		Name:        d.Get("name").(string),
 		Category:    d.Get("category_name").(string),
 		URI:         d.Get("uri").(string),

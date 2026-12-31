@@ -1,14 +1,14 @@
 package adcs_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/adcs_settings"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
-func constructResource(data *adcsSettingsResourceModel) (*jamfpro.ResourceAdcsSettingsV1, diag.Diagnostics) {
+func constructResource(data *adcsSettingsResourceModel) (*adcs_settings.ResourceAdcsSettings, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
-	resource := &jamfpro.ResourceAdcsSettingsV1{
+	resource := &adcs_settings.ResourceAdcsSettings{
 		DisplayName: data.DisplayName.ValueString(),
 		CAName:      data.CAName.ValueString(),
 		FQDN:        data.FQDN.ValueString(),

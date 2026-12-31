@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/impact_alert_notification_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -14,8 +14,8 @@ var (
 )
 
 // constructImpactAlertNotificationSettings constructs a ResourceImpactAlertNotificationSettings object from the provided schema data
-func constructImpactAlertNotificationSettings(d *schema.ResourceData) (*jamfpro.ResourceImpactAlertNotificationSettings, error) {
-	resource := &jamfpro.ResourceImpactAlertNotificationSettings{
+func constructImpactAlertNotificationSettings(d *schema.ResourceData) (*impact_alert_notification_settings.ResourceImpactAlertNotificationSettings, error) {
+	resource := &impact_alert_notification_settings.ResourceImpactAlertNotificationSettings{
 		ScopeableObjectsAlertEnabled:             d.Get("scopeable_objects_alert_enabled").(bool),
 		ScopeableObjectsConfirmationCodeEnabled:  d.Get("scopeable_objects_confirmation_code_enabled").(bool),
 		DeployableObjectsAlertEnabled:            d.Get("deployable_objects_alert_enabled").(bool),

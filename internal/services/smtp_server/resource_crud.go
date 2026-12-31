@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smtp_server"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -12,7 +13,7 @@ import (
 )
 
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -21,7 +22,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateSMTPServerInformation(resource)
+		_, _, apiErr := client.JamfProAPI.SmtpServer.UpdateV2(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -38,15 +39,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 }
 
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	d.SetId("jamfpro_smtp_server_singleton")
 
-	var response *jamfpro.ResourceSMTPServer
+	var response *smtp_server.ResourceSMTPServer
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetSMTPServerInformation()
+		response, _, apiErr = client.JamfProAPI.SmtpServer.GetV2(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -69,7 +70,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 }
 
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	resource, err := construct(d)
@@ -78,7 +79,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateSMTPServerInformation(resource)
+		_, _, apiErr := client.JamfProAPI.SmtpServer.UpdateV2(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

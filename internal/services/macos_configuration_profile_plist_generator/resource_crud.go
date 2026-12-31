@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/macos_configuration_profiles"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -20,7 +21,7 @@ import (
 // 3. Updates the Terraform state with the ID of the newly created configuration profile.
 // 4. Initiates a read operation to synchronize the Terraform state with the actual state in Jamf Pro.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	// Lock the mutex to ensure only one profile plist create can run this function at a time
@@ -30,10 +31,10 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorCreate(ctx context.C
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro macOS Configuration Profile: %w", err))
 	}
 
-	var creationResponse *jamfpro.ResponseMacOSConfigurationProfileCreationUpdate
+	var creationResponse *macos_configuration_profiles.CreateUpdateResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		creationResponse, apiErr = client.CreateMacOSConfigurationProfile(resource)
+		creationResponse, _, apiErr = client.ClassicAPI.MacOSConfigurationProfiles.Create(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -55,14 +56,19 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorCreate(ctx context.C
 // 2. Updates the Terraform state with the fetched data to ensure it accurately reflects the current state in Jamf Pro.
 // 3. Handles any discrepancies, such as the configuration profile being deleted outside of Terraform, to keep the Terraform state synchronized.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorRead(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	resourceID := d.Id()
 	var diags diag.Diagnostics
 
-	var response *jamfpro.ResourceMacOSConfigurationProfile
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+
+	var response *macos_configuration_profiles.Resource
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetMacOSConfigurationProfileByID(resourceID)
+		response, _, apiErr = client.ClassicAPI.MacOSConfigurationProfiles.GetByID(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -88,9 +94,14 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorReadNoCleanup(ctx co
 
 // resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate is responsible for updating an existing Jamf Pro config profile on the remote system.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Id()
+
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(err)
+	}
 
 	resource, err := constructJamfProMacOSConfigurationProfilesPlistGenerator(d)
 	if err != nil {
@@ -98,7 +109,7 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate(ctx context.C
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateMacOSConfigurationProfileByID(resourceID, resource)
+		_, _, apiErr := client.ClassicAPI.MacOSConfigurationProfiles.UpdateByID(ctx, id, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -114,17 +125,22 @@ func resourceJamfProMacOSConfigurationProfilesPlistGeneratorUpdate(ctx context.C
 
 // resourceJamfProMacOSConfigurationProfilesPlistGeneratorDelete is responsible for deleting a Jamf Pro config profile.
 func resourceJamfProMacOSConfigurationProfilesPlistGeneratorDelete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Id()
 	var err error
 
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+
 	resourceName := d.Get("name").(string)
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		apiErr := client.DeleteMacOSConfigurationProfileByID(resourceID)
+		_, apiErr := client.ClassicAPI.MacOSConfigurationProfiles.DeleteByID(ctx, id)
 		if apiErr != nil {
-			apiErrByName := client.DeleteMacOSConfigurationProfileByName(resourceName)
+			_, apiErrByName := client.ClassicAPI.MacOSConfigurationProfiles.DeleteByName(ctx, resourceName)
 			if apiErrByName != nil {
 				return retry.RetryableError(apiErrByName)
 			}

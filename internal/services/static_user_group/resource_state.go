@@ -3,13 +3,13 @@ package static_user_group
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/static_user_groups"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest static user group information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceUserGroup) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *static_user_groups.ResourceStaticUserGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", strconv.Itoa(resp.ID)); err != nil {

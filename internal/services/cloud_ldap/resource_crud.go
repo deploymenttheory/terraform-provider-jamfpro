@@ -3,7 +3,7 @@ package cloud_ldap
 import (
 	"context"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -11,24 +11,24 @@ import (
 
 // create is responsible for creating a new Jamf Pro Cloud LDAP configuration in the remote system.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Create(
+	return crud.CreateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).CreateCloudIdentityProviderLdap,
+		meta.(*clients.Clients).V2.JamfProAPI.CloudLdap.CreateV2,
 		readNoCleanup,
 	)
 }
 
 // read is responsible for reading the current state of a Jamf Pro Cloud LDAP configuration from the remote system.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	return crud.Read(
+	return crud.ReadV2(
 		ctx,
 		d,
 		meta,
 		cleanup,
-		meta.(*jamfpro.Client).GetCloudIdentityProviderLdapByID,
+		meta.(*clients.Clients).V2.JamfProAPI.CloudLdap.GetByIDV2,
 		updateState,
 	)
 }
@@ -45,22 +45,22 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating an existing Jamf Pro Cloud LDAP configuration on the remote system.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Update(
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
 		construct,
-		meta.(*jamfpro.Client).UpdateCloudIdentityProviderLdap,
+		meta.(*clients.Clients).V2.JamfProAPI.CloudLdap.UpdateByIDV2,
 		readNoCleanup,
 	)
 }
 
 // delete is responsible for deleting a Jamf Pro Cloud LDAP configuration.
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteCloudIdentityProviderLdapByID,
+		meta.(*clients.Clients).V2.JamfProAPI.CloudLdap.DeleteByIDV2,
 	)
 }

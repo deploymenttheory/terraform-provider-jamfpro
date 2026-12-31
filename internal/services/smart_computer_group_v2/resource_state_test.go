@@ -2,7 +2,7 @@ package smart_computer_group_v2
 
 import (
 	"context"
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/smart_computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -21,7 +21,7 @@ func TestStateEmptyCriteriaKeepTypedNull(t *testing.T) {
 		Criteria: types.ListNull(schemahelpers.ObjectType),
 		Timeouts: timeouts.Value{Object: types.ObjectNull(map[string]attr.Type{"create": types.StringType, "read": types.StringType, "update": types.StringType, "delete": types.StringType})},
 	}
-	diags := state(ctx, &model, "42", &jamfpro.ResourceSmartComputerGroupV2{Name: "empty", SiteId: &site})
+	diags := state(ctx, &model, "42", &smart_computer_groups.ResourceSmartGroup{Name: "empty", SiteId: site})
 	require.False(t, diags.HasError(), "%v", diags)
 	require.True(t, model.Criteria.Equal(types.ListNull(schemahelpers.ObjectType)))
 	var definition resource.SchemaResponse

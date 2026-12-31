@@ -5,22 +5,22 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-func normalizedSiteID(id *string) string {
-	if id == nil || *id == "" {
+func normalizedSiteID(id string) string {
+	if id == "" {
 		return "-1"
 	}
-	return *id
+	return id
 }
 
-func orderedCriteria(criteria []jamfpro.SubsetComputerSmartGroupCriteriaV3) []jamfpro.SubsetComputerSmartGroupCriteriaV3 {
+func orderedCriteria(criteria []computer_groups.CriterionV3) []computer_groups.CriterionV3 {
 	result := slices.Clone(criteria)
-	slices.SortFunc(result, func(a, b jamfpro.SubsetComputerSmartGroupCriteriaV3) int {
+	slices.SortFunc(result, func(a, b computer_groups.CriterionV3) int {
 		if a.Priority < b.Priority {
 			return -1
 		}
@@ -36,7 +36,7 @@ func orderedCriteria(criteria []jamfpro.SubsetComputerSmartGroupCriteriaV3) []ja
 }
 
 func state(
-	ctx context.Context, data *smartComputerGroupV3ResourceModel, group *jamfpro.ResourceSmartComputerGroupV3,
+	ctx context.Context, data *smartComputerGroupV3ResourceModel, group *computer_groups.ResourceSmartGroupV3,
 ) diag.Diagnostics {
 	data.Name = types.StringValue(group.Name)
 	data.Description = types.StringValue(group.Description)
@@ -61,7 +61,7 @@ func state(
 	return diags
 }
 
-func groupReflectsWrite(got, desired *jamfpro.ResourceSmartComputerGroupV3, description bool) bool {
+func groupReflectsWrite(got *computer_groups.ResourceSmartGroupV3, desired *computer_groups.RequestSmartGroupV3, description bool) bool {
 	if got == nil || got.Name != desired.Name || normalizedSiteID(got.SiteID) != normalizedSiteID(desired.SiteID) {
 		return false
 	}

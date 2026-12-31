@@ -38,7 +38,7 @@ func (r *smartComputerGroupV2FrameworkResource) Create(ctx context.Context, req 
 		return
 	}
 
-	createdGroup, err := r.client.CreateSmartComputerGroupV2WithContext(ctx, *smartGroup)
+	createdGroup, _, err := r.client.Create(ctx, smartGroup)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Creating Smart Computer Group",
@@ -90,7 +90,7 @@ func (r *smartComputerGroupV2FrameworkResource) Read(ctx context.Context, req re
 	defer cancel()
 
 	resourceID := object.ID.ValueString()
-	smartGroup, err := r.client.GetSmartComputerGroupByIDV2WithContext(ctx, resourceID)
+	smartGroup, _, err := r.client.GetByID(ctx, resourceID)
 	if err != nil {
 		if frameworkCrud.IsNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -144,7 +144,7 @@ func (r *smartComputerGroupV2FrameworkResource) Update(ctx context.Context, req 
 		return
 	}
 
-	_, err := r.client.UpdateSmartComputerGroupByIDV2WithContext(ctx, prior.ID.ValueString(), *smartGroup)
+	_, _, err := r.client.UpdateByID(ctx, prior.ID.ValueString(), smartGroup)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Smart Computer Group V2",
@@ -193,7 +193,7 @@ func (r *smartComputerGroupV2FrameworkResource) Delete(ctx context.Context, req 
 	}
 	defer cancel()
 
-	err := r.client.DeleteSmartComputerGroupByIDV2WithContext(ctx, object.ID.ValueString())
+	_, err := r.client.DeleteByID(ctx, object.ID.ValueString())
 
 	if err != nil && !frameworkCrud.IsNotFound(err) {
 		resp.Diagnostics.AddError(

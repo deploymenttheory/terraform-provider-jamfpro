@@ -2,13 +2,13 @@
 package sso_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/sso_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the state of the SSO settings resource in Terraform
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceSsoSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *sso_settings.ResourceSsoSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	settings := map[string]any{

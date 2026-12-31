@@ -3,13 +3,13 @@ package webhook
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/webhooks"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Webhook information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceWebhook) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *webhooks.ResourceWebhook) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", strconv.Itoa(resp.ID)); err != nil {

@@ -9,14 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/deploymenttheory/go-api-http-client-integrations/jamf/jamfprointegration"
-	"github.com/deploymenttheory/go-api-http-client/httpclient"
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	jamfprov2 "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/access_management_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account_driven_user_enrollment_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/account_group"
-	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/activation_code"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/advanced_computer_search"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/advanced_mobile_device_search"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/advanced_user_search"
@@ -87,7 +85,6 @@ import (
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_computer_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_mobile_device_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/static_user_group"
-	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/user_group"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/user_initiated_enrollment_settings"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/volume_purchasing_locations"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/services/webhook"
@@ -110,7 +107,6 @@ const (
 	envVarJamfProAuthProvider         = "JAMFPRO_AUTH_PROVIDER"
 	envVarPlatformBaseURL             = "JAMFPRO_PLATFORM_BASE_URL"
 	envVarPlatformTenantID            = "JAMFPRO_PLATFORM_TENANT_ID"
-	jamfLoadBalancerCookieName        = "jpro-ingress"
 )
 
 /*
@@ -404,12 +400,6 @@ func Provider() *schema.Provider {
 					},
 				},
 			},
-			"jamfpro_load_balancer_lock": {
-				Type:        schema.TypeBool,
-				Optional:    true,
-				Default:     false,
-				Description: "Programatically determines all available web app members in the load balancer and locks all instances of httpclient to the app for faster executions. \nTEMP SOLUTION UNTIL JAMF PROVIDES SOLUTION",
-			},
 			"token_refresh_buffer_period_seconds": {
 				Type:        schema.TypeInt,
 				Optional:    true,
@@ -473,7 +463,6 @@ func Provider() *schema.Provider {
 			"jamfpro_static_user_group":                         static_user_group.DataSourceJamfProStaticUserGroups(),
 			"jamfpro_restricted_software":                       restricted_software.DataSourceJamfProRestrictedSoftwares(),
 			"jamfpro_group":                                     group.DataSourceJamfProGroups(),
-			"jamfpro_user_group":                                user_group.DataSourceJamfProUserGroups(),
 			"jamfpro_volume_purchasing_locations":               volume_purchasing_locations.DataSourceJamfProVolumePurchasingLocations(),
 			"jamfpro_webhook":                                   webhook.DataSourceJamfProWebhooks(),
 		},
@@ -482,7 +471,6 @@ func Provider() *schema.Provider {
 			"jamfpro_account":                                     account.ResourceJamfProAccounts(),
 			"jamfpro_account_driven_user_enrollment_settings":     account_driven_user_enrollment_settings.ResourceJamfProAccountDrivenUserEnrollmentSettings(),
 			"jamfpro_account_group":                               account_group.ResourceJamfProAccountGroups(),
-			"jamfpro_activation_code":                             activation_code.ResourceJamfProActivationCode(),
 			"jamfpro_advanced_computer_search":                    advanced_computer_search.ResourceJamfProAdvancedComputerSearches(),
 			"jamfpro_advanced_mobile_device_search":               advanced_mobile_device_search.ResourceJamfProAdvancedMobileDeviceSearches(),
 			"jamfpro_advanced_user_search":                        advanced_user_search.ResourceJamfProAdvancedUserSearches(),
@@ -545,7 +533,6 @@ func Provider() *schema.Provider {
 			"jamfpro_static_user_group":                           static_user_group.ResourceJamfProStaticUserGroups(),
 			"jamfpro_restricted_software":                         restricted_software.ResourceJamfProRestrictedSoftwares(),
 			"jamfpro_user_initiated_enrollment_settings":          user_initiated_enrollment_settings.ResourceJamfProUserInitatedEnrollmentSettings(),
-			"jamfpro_user_group":                                  user_group.ResourceJamfProUserGroups(),
 			"jamfpro_volume_purchasing_locations":                 volume_purchasing_locations.ResourceJamfProVolumePurchasingLocations(),
 			"jamfpro_webhook":                                     webhook.ResourceJamfProWebhooks(),
 		},
@@ -554,7 +541,6 @@ func Provider() *schema.Provider {
 	provider.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (any, diag.Diagnostics) {
 		var err error
 		var diags diag.Diagnostics
-		var jamfIntegration *jamfprointegration.Integration
 		var jamfFQDN,
 			clientId,
 			clientSecret,
@@ -596,8 +582,6 @@ func Provider() *schema.Provider {
 			return nil, append(diags, diag.FromErr(err)...)
 		}
 
-		sugaredLogger := defaultLogger.Sugar()
-
 		// Auth
 		authMethod := GetAuthMethod(d, &diags)
 		authProvider := d.Get("auth_provider").(string)
@@ -621,16 +605,11 @@ func Provider() *schema.Provider {
 			header := item.(map[string]any)
 			headers = append(headers, customHeaderModel{Name: header["name"].(string), Value: header["value"].(string)})
 		}
-		headerConfig, err := requestHeaderConfig(headers, d.Get("bearer_token_header").(string), authMethod)
-		if err != nil {
-			return nil, append(diags, diag.Diagnostic{Severity: diag.Error, Summary: "Invalid request header configuration", Detail: err.Error()})
-		}
 		baseURL := strings.TrimRight(d.Get("jamfpro_instance_fqdn").(string), "/")
 		if authProvider == "platform" {
 			baseURL = strings.TrimRight(d.Get("platform_base_url").(string), "/")
 		}
-		// Token bootstrap and SDK requests must use the same library-owned header policy.
-		bootstrapClient, err := headerConfig.HTTPClient(http.Client{}, baseURL)
+		headerTransport, err := newRequestHeaderTransport(headers, d.Get("bearer_token_header").(string), authMethod, baseURL)
 		if err != nil {
 			return nil, append(diags, diag.Diagnostic{Severity: diag.Error, Summary: "Invalid request header configuration", Detail: err.Error()})
 		}
@@ -655,16 +634,6 @@ func Provider() *schema.Provider {
 			}
 			clientId = GetClientID(d, &diags)
 			clientSecret = GetClientSecret(d, &diags)
-			jamfIntegration, err = jamfprointegration.BuildWithPlatformGatewayOAuth(
-				platformBaseURL,
-				sugaredLogger,
-				tokenRefrshBufferPeriod,
-				clientId,
-				clientSecret,
-				platformTenantID,
-				hide_sensitive_data,
-				bootstrapClient,
-			)
 
 		case "direct":
 			switch authMethod {
@@ -672,29 +641,11 @@ func Provider() *schema.Provider {
 				jamfFQDN = GetJamfFqdn(d, &diags)
 				clientId = GetClientID(d, &diags)
 				clientSecret = GetClientSecret(d, &diags)
-				jamfIntegration, err = jamfprointegration.BuildWithOAuth(
-					jamfFQDN,
-					sugaredLogger,
-					tokenRefrshBufferPeriod,
-					clientId,
-					clientSecret,
-					hide_sensitive_data,
-					bootstrapClient,
-				)
 
 			case "basic":
 				jamfFQDN = GetJamfFqdn(d, &diags)
 				basicAuthUsername = GetBasicAuthUsername(d, &diags)
 				basicAuthPassword = GetBasicAuthPassword(d, &diags)
-				jamfIntegration, err = jamfprointegration.BuildWithBasicAuth(
-					jamfFQDN,
-					sugaredLogger,
-					tokenRefrshBufferPeriod,
-					basicAuthUsername,
-					basicAuthPassword,
-					hide_sensitive_data,
-					bootstrapClient,
-				)
 
 			default:
 				return nil, append(diags, diag.Diagnostic{
@@ -713,44 +664,14 @@ func Provider() *schema.Provider {
 
 		}
 
-		if err != nil {
-			return nil, append(diags, diag.Diagnostic{
-				Severity: diag.Error,
-				Summary:  "Error building jamf integration",
-				Detail:   fmt.Sprintf("error: %v", err),
-			})
-		}
-
 		// Cookies
 		var cookiesList []*http.Cookie
-		load_balancer_lock_enabled := d.Get("jamfpro_load_balancer_lock").(bool)
 		customCookies := d.Get("custom_cookies")
-
-		if load_balancer_lock_enabled {
-			cookies, err := jamfIntegration.GetSessionCookies()
-			if err != nil {
-				return nil, append(diags, diag.Diagnostic{
-					Severity: diag.Error,
-					Summary:  "Error getting session cookies",
-					Detail:   fmt.Sprintf("error: %v", err),
-				})
-			}
-
-			cookiesList = append(cookiesList, cookies...)
-
-		}
 
 		if customCookies != nil && len(customCookies.([]any)) > 0 {
 			for _, v := range customCookies.([]any) {
 				name := v.(map[string]any)["name"]
 				value := v.(map[string]any)["value"]
-
-				if name == jamfLoadBalancerCookieName && load_balancer_lock_enabled {
-					return nil, append(diags, diag.Diagnostic{
-						Severity: diag.Error,
-						Summary:  "Cannot have load balancer lock and custom cookie of same name. (jpro-ingress)",
-					})
-				}
 
 				httpCookie := &http.Cookie{
 					Name:  name.(string),
@@ -762,8 +683,7 @@ func Provider() *schema.Provider {
 		}
 
 		// Timeout overrides for resourccs which will take longer than the default ones.
-		// Adjusts for if the load balancer lock is on.
-		timeoutOverrides := TimeoutOverrides(load_balancer_lock_enabled)
+		timeoutOverrides := TimeoutOverrides()
 
 		for k, r := range provider.ResourcesMap {
 
@@ -794,35 +714,33 @@ func Provider() *schema.Provider {
 				continue
 			}
 
-			*r.Timeouts.Create = Timeout(load_balancer_lock_enabled)
-			*r.Timeouts.Read = Timeout(load_balancer_lock_enabled)
-			*r.Timeouts.Update = Timeout(load_balancer_lock_enabled)
-			*r.Timeouts.Delete = Timeout(load_balancer_lock_enabled)
+			*r.Timeouts.Create = DefaultContextTimeout
+			*r.Timeouts.Read = DefaultContextTimeout
+			*r.Timeouts.Update = DefaultContextTimeout
+			*r.Timeouts.Delete = DefaultContextTimeout
 		}
 
-		// Packaging
-		config := httpclient.ClientConfig{
-			Integration:              jamfIntegration,
-			Sugar:                    sugaredLogger,
-			HideSensitiveData:        d.Get("hide_sensitive_data").(bool),
+		auth := &jamfprov2.AuthConfig{
+			InstanceDomain:           jamfFQDN,
+			AuthMethod:               authMethod,
+			ClientID:                 clientId,
+			ClientSecret:             clientSecret,
+			Username:                 basicAuthUsername,
+			Password:                 basicAuthPassword,
 			TokenRefreshBufferPeriod: tokenRefrshBufferPeriod,
-			CustomCookies:            cookiesList,
-			RequestHeaders:           headerConfig,
-			MandatoryRequestDelay:    time.Duration(d.Get("mandatory_request_delay_milliseconds").(int)) * time.Millisecond,
-			RetryEligiableRequests:   false, // Forced because terraform handles concurrency
-			HTTP:                     http.Client{},
+			HideSensitiveData:        hide_sensitive_data,
 		}
-
-		httpClient, err := config.Build()
+		if authProvider == "platform" {
+			auth.AuthMethod = "platform"
+			auth.InstanceDomain = strings.TrimRight(d.Get("platform_base_url").(string), "/")
+			auth.TenantID = d.Get("platform_tenant_id").(string)
+		}
+		client, err := newClient(auth, headerTransport, cookiesList, defaultLogger, time.Duration(d.Get("mandatory_request_delay_milliseconds").(int))*time.Millisecond)
 		if err != nil {
-			return nil, append(diags, diag.FromErr(err)...)
+			return nil, append(diags, diag.Diagnostic{Severity: diag.Error, Summary: "Error building Jamf Pro client", Detail: err.Error()})
 		}
 
-		jamfProSdk := jamfpro.Client{
-			HTTP: httpClient,
-		}
-
-		warning, err := CheckJamfProVersion(&jamfProSdk)
+		warning, err := CheckJamfProVersion(ctx, client)
 		if err != nil {
 			return nil, append(diags, diag.Diagnostic{
 				Severity: diag.Error,
@@ -838,7 +756,7 @@ func Provider() *schema.Provider {
 			})
 		}
 
-		return &jamfProSdk, diags
+		return &clients.Clients{V2: client}, diags
 	}
 
 	return provider

@@ -6,7 +6,10 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	classic_computer_groups "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/groups"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	commonschema "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -16,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"resty.dev/v3"
 )
 
 const (
@@ -33,28 +37,36 @@ var (
 
 type smartComputerGroupV3FrameworkResource struct {
 	client                    smartComputerGroupAPI
+	classic                   classicComputerGroupAPI
+	groups                    groupAPI
 	pollInterval              time.Duration
 	deleteConfirmationTimeout time.Duration
 }
 
 // The resource consumes only the SDK operations its lifecycle needs.
 type smartComputerGroupAPI interface {
-	GetSmartComputerGroupByIDV3WithContext(context.Context, string) (*jamfpro.ResourceSmartComputerGroupV3, error)
-	CreateSmartComputerGroupV3WithContext(
-		context.Context, jamfpro.ResourceSmartComputerGroupV3,
-	) (*jamfpro.ResponseSmartComputerGroupCreateV3, error)
-	UpdateSmartComputerGroupByIDV3WithContext(
-		context.Context, string, jamfpro.ResourceSmartComputerGroupV3,
-	) (*jamfpro.ResourceSmartComputerGroupV3, error)
-	DeleteSmartComputerGroupByIDV3WithContext(context.Context, string) error
-	CreateComputerGroupWithContext(
-		context.Context, *jamfpro.ResourceComputerGroup,
-	) (*jamfpro.ResponseComputerGroupreatedAndUpdated, error)
-	UpdateComputerGroupByIDWithContext(
-		context.Context, string, *jamfpro.ResourceComputerGroup,
-	) (*jamfpro.ResponseComputerGroupreatedAndUpdated, error)
-	GetComputerSmartGroupPlatformIDByJamfProIDWithContext(context.Context, string) (string, error)
-	UpdateGroupDescriptionByIDV2WithContext(context.Context, string, string) error
+	GetSmartByIDV3(context.Context, string) (*computer_groups.ResourceSmartGroupV3, *resty.Response, error)
+	CreateSmartV3(
+		context.Context, *computer_groups.RequestSmartGroupV3,
+	) (*computer_groups.CreateSmartResponse, *resty.Response, error)
+	UpdateSmartByIDV3(
+		context.Context, string, *computer_groups.RequestSmartGroupV3,
+	) (*computer_groups.ResourceSmartGroupV3, *resty.Response, error)
+	DeleteSmartByIDV3(context.Context, string) (*resty.Response, error)
+}
+
+type classicComputerGroupAPI interface {
+	Create(
+		context.Context, *classic_computer_groups.RequestComputerGroup,
+	) (*classic_computer_groups.CreateUpdateResponse, *resty.Response, error)
+	UpdateByID(
+		context.Context, int, *classic_computer_groups.RequestComputerGroup,
+	) (*classic_computer_groups.CreateUpdateResponse, *resty.Response, error)
+}
+
+type groupAPI interface {
+	ListV2(context.Context, map[string]string) (*groups.ListResponse, *resty.Response, error)
+	UpdateByIDV2(context.Context, string, *groups.RequestUpdateGroupV2) (*groups.ResourceGroup, *resty.Response, error)
 }
 
 // NewSmartComputerGroupV3FrameworkResource creates the Framework resource for smart computer groups v3.
@@ -77,13 +89,14 @@ func (r *smartComputerGroupV3FrameworkResource) Configure(
 	if req.ProviderData == nil {
 		return
 	}
-	client, ok := req.ProviderData.(*jamfpro.Client)
-	if !ok || client == nil {
+	providerClients, ok := req.ProviderData.(*clients.Clients)
+	if !ok || providerClients == nil {
 		resp.Diagnostics.AddError("Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *jamfpro.Client, got %T.", req.ProviderData))
+			fmt.Sprintf("Expected *clients.Clients, got %T.", req.ProviderData))
 		return
 	}
-	r.client = client
+	client := providerClients.V2
+	r.client, r.classic, r.groups = client.JamfProAPI.ComputerGroups, client.ClassicAPI.ComputerGroups, client.JamfProAPI.Groups
 }
 
 func (r *smartComputerGroupV3FrameworkResource) ImportState(

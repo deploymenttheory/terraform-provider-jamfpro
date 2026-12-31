@@ -7,8 +7,10 @@ import (
 	"testing"
 	"time"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	classic_computer_groups "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -17,113 +19,128 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
+	"resty.dev/v3"
 )
 
 type fakeGroupSDK struct {
-	group       *jamfpro.ResourceSmartComputerGroupV3
-	stale       []*jamfpro.ResourceSmartComputerGroupV3
+	duplicate   string
+	group       *computer_groups.ResourceSmartGroupV3
+	stale       []*computer_groups.ResourceSmartGroupV3
 	modernErr   error
 	patchErr    error
 	readErr     error
 	deleteErr   error
 	events      []string
-	classicBody *jamfpro.ResourceComputerGroup
+	classicBody *classic_computer_groups.RequestComputerGroup
 }
 
 var errTestPatchPermission = errors.New("description permission denied")
 
-func (f *fakeGroupSDK) GetSmartComputerGroupByIDV3WithContext(
+func asResource(input *computer_groups.RequestSmartGroupV3) *computer_groups.ResourceSmartGroupV3 {
+	return &computer_groups.ResourceSmartGroupV3{
+		Name: input.Name, Description: input.Description, SiteID: input.SiteID, Criteria: input.Criteria,
+	}
+}
+
+func (f *fakeGroupSDK) GetSmartByIDV3(
 	_ context.Context, _ string,
-) (*jamfpro.ResourceSmartComputerGroupV3, error) {
+) (*computer_groups.ResourceSmartGroupV3, *resty.Response, error) {
 	f.events = append(f.events, "read")
 	if len(f.stale) > 0 {
 		got := f.stale[0]
 		f.stale = f.stale[1:]
-		return got, nil
+		return got, nil, nil
 	}
-	return f.group, f.readErr
+	return f.group, nil, f.readErr
 }
 
-func (f *fakeGroupSDK) CreateSmartComputerGroupV3WithContext(
-	_ context.Context, input jamfpro.ResourceSmartComputerGroupV3,
-) (*jamfpro.ResponseSmartComputerGroupCreateV3, error) {
+func (f *fakeGroupSDK) CreateSmartV3(
+	_ context.Context, input *computer_groups.RequestSmartGroupV3,
+) (*computer_groups.CreateSmartResponse, *resty.Response, error) {
 	f.events = append(f.events, "v3 create")
 	if f.modernErr != nil {
-		return nil, f.modernErr
+		return nil, nil, f.modernErr
 	}
-	f.group = &input
-	return &jamfpro.ResponseSmartComputerGroupCreateV3{ID: "42"}, nil
+	f.group = asResource(input)
+	return &computer_groups.CreateSmartResponse{ID: "42"}, nil, nil
 }
 
-func (f *fakeGroupSDK) UpdateSmartComputerGroupByIDV3WithContext(
-	_ context.Context, _ string, input jamfpro.ResourceSmartComputerGroupV3,
-) (*jamfpro.ResourceSmartComputerGroupV3, error) {
+func (f *fakeGroupSDK) UpdateSmartByIDV3(
+	_ context.Context, _ string, input *computer_groups.RequestSmartGroupV3,
+) (*computer_groups.ResourceSmartGroupV3, *resty.Response, error) {
 	f.events = append(f.events, "v3 update")
 	if f.modernErr != nil {
-		return nil, f.modernErr
+		return nil, nil, f.modernErr
 	}
-	f.group = &input
-	return &input, nil
+	f.group = asResource(input)
+	return f.group, nil, nil
 }
 
-func (f *fakeGroupSDK) DeleteSmartComputerGroupByIDV3WithContext(_ context.Context, _ string) error {
+func (f *fakeGroupSDK) DeleteSmartByIDV3(_ context.Context, _ string) (*resty.Response, error) {
 	f.events = append(f.events, "v3 delete")
 	if f.deleteErr == nil {
-		f.readErr = &apiresponse.APIError{StatusCode: 404}
+		f.readErr = &client.APIError{StatusCode: 404}
 	}
-	return f.deleteErr
+	return nil, f.deleteErr
 }
 
-func (f *fakeGroupSDK) CreateComputerGroupWithContext(
-	_ context.Context, input *jamfpro.ResourceComputerGroup,
-) (*jamfpro.ResponseComputerGroupreatedAndUpdated, error) {
+func (f *fakeGroupSDK) Create(
+	_ context.Context, input *classic_computer_groups.RequestComputerGroup,
+) (*classic_computer_groups.CreateUpdateResponse, *resty.Response, error) {
 	f.events = append(f.events, "classic create")
 	f.saveClassic(input)
-	return &jamfpro.ResponseComputerGroupreatedAndUpdated{ID: 42}, nil
+	return &classic_computer_groups.CreateUpdateResponse{ID: 42}, nil, nil
 }
 
-func (f *fakeGroupSDK) UpdateComputerGroupByIDWithContext(
-	_ context.Context, _ string, input *jamfpro.ResourceComputerGroup,
-) (*jamfpro.ResponseComputerGroupreatedAndUpdated, error) {
+func (f *fakeGroupSDK) UpdateByID(
+	_ context.Context, _ int, input *classic_computer_groups.RequestComputerGroup,
+) (*classic_computer_groups.CreateUpdateResponse, *resty.Response, error) {
 	f.events = append(f.events, "classic update")
 	f.saveClassic(input)
-	return &jamfpro.ResponseComputerGroupreatedAndUpdated{ID: 42}, nil
+	return &classic_computer_groups.CreateUpdateResponse{ID: 42}, nil, nil
 }
 
-func (f *fakeGroupSDK) saveClassic(input *jamfpro.ResourceComputerGroup) {
+func (f *fakeGroupSDK) saveClassic(input *classic_computer_groups.RequestComputerGroup) {
 	f.classicBody = input
 	description := ""
 	if f.group != nil {
 		description = f.group.Description
 	}
 	site := strconv.Itoa(input.Site.ID)
-	f.group = &jamfpro.ResourceSmartComputerGroupV3{Name: input.Name, Description: description, SiteID: &site}
-	for _, criterion := range *input.Criteria.Criterion {
-		f.group.Criteria = append(f.group.Criteria, jamfpro.SubsetComputerSmartGroupCriteriaV3(criterion))
+	f.group = &computer_groups.ResourceSmartGroupV3{Name: input.Name, Description: description, SiteID: site}
+	for _, criterion := range input.Criteria.Criterion {
+		f.group.Criteria = append(f.group.Criteria, computer_groups.CriterionV3(criterion))
 	}
 }
 
-func (f *fakeGroupSDK) GetComputerSmartGroupPlatformIDByJamfProIDWithContext(_ context.Context, _ string) (string, error) {
+func (f *fakeGroupSDK) ListV2(_ context.Context, _ map[string]string) (*groups.ListResponse, *resty.Response, error) {
 	f.events = append(f.events, "platform ID")
-	return "platform-uuid", nil
+	return &groups.ListResponse{Results: []groups.ResourceGroup{
+		{GroupJamfProId: "42", GroupPlatformId: "platform-uuid", GroupType: "COMPUTER"},
+	}}, nil, nil
 }
 
-func (f *fakeGroupSDK) UpdateGroupDescriptionByIDV2WithContext(_ context.Context, id, description string) error {
+func (f *fakeGroupSDK) UpdateByIDV2(
+	_ context.Context, id string, input *groups.RequestUpdateGroupV2,
+) (*groups.ResourceGroup, *resty.Response, error) {
 	f.events = append(f.events, "description patch")
 	if id != "platform-uuid" {
 		panic("description must use the Platform ID")
 	}
 	if f.patchErr != nil {
-		return f.patchErr
+		return nil, nil, f.patchErr
 	}
-	f.group.Description = description
-	return nil
+	if input.GroupDescription != nil {
+		f.group.Description = *input.GroupDescription
+	}
+	return &groups.ResourceGroup{}, nil, nil
 }
 
 func testResource(t *testing.T, sdk *fakeGroupSDK) (*smartComputerGroupV3FrameworkResource, schema.Schema) {
 	t.Helper()
 	r := NewSmartComputerGroupV3FrameworkResource().(*smartComputerGroupV3FrameworkResource)
-	r.client, r.pollInterval, r.deleteConfirmationTimeout = sdk, time.Nanosecond, 100*time.Millisecond
+	r.client, r.classic, r.groups = sdk, sdk, sdk
+	r.pollInterval, r.deleteConfirmationTimeout = time.Nanosecond, 100*time.Millisecond
 	var response resource.SchemaResponse
 	r.Schema(context.Background(), resource.SchemaRequest{}, &response)
 	return r, response.Schema
@@ -160,9 +177,7 @@ func testPlan(t *testing.T, definition schema.Schema, data smartComputerGroupV3R
 }
 
 func refusal() error {
-	return &apiresponse.APIError{StatusCode: 400, Errors: []apiresponse.Errors{{
-		Code: "INVALID_FIELD", Description: "The operator has is not valid for extension attribute Notes",
-	}}}
+	return apiError(400, "INVALID_FIELD", "The operator has is not valid for extension attribute Notes")
 }
 
 func TestCreateRecordsGroupAndTimeouts(t *testing.T) {
@@ -183,7 +198,7 @@ func TestUpdateFallbackWaitsBeforeDescriptionPatch(t *testing.T) {
 	prior := testModel(t)
 	old, diags := constructResource(context.Background(), &prior)
 	require.False(t, diags.HasError())
-	sdk := &fakeGroupSDK{group: old, stale: []*jamfpro.ResourceSmartComputerGroupV3{old}, modernErr: refusal()}
+	sdk := &fakeGroupSDK{group: asResource(old), stale: []*computer_groups.ResourceSmartGroupV3{asResource(old)}, modernErr: refusal()}
 	r, definition := testResource(t, sdk)
 	plan := prior
 	plan.Name, plan.Description = types.StringValue("renamed"), types.StringValue("")
@@ -196,7 +211,7 @@ func TestUpdateFallbackWaitsBeforeDescriptionPatch(t *testing.T) {
 	require.Equal(t, []string{"v3 update", "classic update", "read", "read", "platform ID", "description patch", "read"}, sdk.events)
 	require.Equal(t, "renamed", sdk.classicBody.Name)
 	require.Equal(t, -1, sdk.classicBody.Site.ID)
-	require.Len(t, *sdk.classicBody.Criteria.Criterion, 1)
+	require.Len(t, sdk.classicBody.Criteria.Criterion, 1)
 	require.Nil(t, sdk.classicBody.Computers)
 	var got smartComputerGroupV3ResourceModel
 	require.False(t, response.State.Get(context.Background(), &got).HasError())
@@ -219,7 +234,7 @@ func TestCreateFallbackPatchFailureRetainsID(t *testing.T) {
 func TestReadMissingGroupAndPermissionErrors(t *testing.T) {
 	for _, code := range []int{404, 403} {
 		t.Run(strconv.Itoa(code), func(t *testing.T) {
-			sdk := &fakeGroupSDK{readErr: &apiresponse.APIError{StatusCode: code}}
+			sdk := &fakeGroupSDK{readErr: &client.APIError{StatusCode: code}}
 			r, definition := testResource(t, sdk)
 			before := testPlan(t, definition, testModel(t))
 			initial := tfsdk.State{Schema: definition, Raw: before.Raw}
@@ -232,7 +247,7 @@ func TestReadMissingGroupAndPermissionErrors(t *testing.T) {
 }
 
 func TestDeleteAlreadyMissingGroup(t *testing.T) {
-	sdk := &fakeGroupSDK{deleteErr: &apiresponse.APIError{StatusCode: 404}}
+	sdk := &fakeGroupSDK{deleteErr: &client.APIError{StatusCode: 404}}
 	r, definition := testResource(t, sdk)
 	before := testPlan(t, definition, testModel(t))
 	initial := tfsdk.State{Schema: definition, Raw: before.Raw}

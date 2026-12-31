@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/managed_software_updates"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
@@ -14,7 +15,7 @@ import (
 // checkAndEnableManagedSoftwareUpdateFeatureToggle checks the status of the Managed Software Update
 // Feature Toggle and enables it if it's not already enabled.
 func checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx context.Context, client *jamfpro.Client) error {
-	status, err := client.GetManagedSoftwareUpdateFeatureToggle()
+	status, _, err := client.JamfProAPI.ManagedSoftwareUpdates.GetFeatureToggle(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to fetch Managed Software Update Feature Toggle status: %w", err)
 	}
@@ -26,7 +27,7 @@ func checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx context.Context, clien
 	}
 
 	// Enable the feature toggle
-	_, err = client.UpdateManagedSoftwareUpdateFeatureToggle(&jamfpro.ResourceManagedSoftwareUpdateFeatureToggle{Toggle: true})
+	_, _, err = client.JamfProAPI.ManagedSoftwareUpdates.UpdateFeatureToggle(ctx, &managed_software_updates.RequestFeatureToggle{Toggle: true})
 	if err != nil {
 		return fmt.Errorf("failed to enable Managed Software Update Feature Toggle: %w", err)
 	}
@@ -35,7 +36,7 @@ func checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx context.Context, clien
 	var retryInterval = 2 * time.Second
 
 	return retry.RetryContext(ctx, time.Duration(maxRetries)*retryInterval, func() *retry.RetryError {
-		status, err := client.GetManagedSoftwareUpdateFeatureToggle()
+		status, _, err := client.JamfProAPI.ManagedSoftwareUpdates.GetFeatureToggle(ctx)
 		if err != nil {
 			return retry.RetryableError(fmt.Errorf("failed to fetch Managed Software Update Feature Toggle status: %w", err))
 		}

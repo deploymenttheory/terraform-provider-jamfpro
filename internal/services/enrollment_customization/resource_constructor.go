@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment_customization_preview"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment_customizations"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/images"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -54,14 +55,14 @@ func constructImageUpload(d *schema.ResourceData) (string, error) {
 }
 
 // constructBaseResource creates a ResourceEnrollmentCustomization struct from Terraform configuration
-func constructBaseResource(d *schema.ResourceData) (*jamfpro.ResourceEnrollmentCustomization, error) {
+func constructBaseResource(d *schema.ResourceData) (*enrollment_customizations.ResourceEnrollmentCustomization, error) {
 	brandingSettingsList := d.Get("branding_settings").([]any)
 	if len(brandingSettingsList) == 0 {
 		return nil, fmt.Errorf("%w: branding_settings is required", errors.ErrInvalidConfig)
 	}
 	brandingSettingsData := brandingSettingsList[0].(map[string]any)
 
-	brandingSettings := jamfpro.EnrollmentCustomizationSubsetBrandingSettings{
+	brandingSettings := enrollment_customizations.SubsetBrandingSettings{
 		TextColor:       brandingSettingsData["text_color"].(string),
 		ButtonColor:     brandingSettingsData["button_color"].(string),
 		ButtonTextColor: brandingSettingsData["button_text_color"].(string),
@@ -69,7 +70,7 @@ func constructBaseResource(d *schema.ResourceData) (*jamfpro.ResourceEnrollmentC
 		IconUrl:         brandingSettingsData["icon_url"].(string),
 	}
 
-	resource := &jamfpro.ResourceEnrollmentCustomization{
+	resource := &enrollment_customizations.ResourceEnrollmentCustomization{
 		SiteID:           d.Get("site_id").(string),
 		DisplayName:      d.Get("display_name").(string),
 		Description:      d.Get("description").(string),
@@ -88,8 +89,8 @@ func constructBaseResource(d *schema.ResourceData) (*jamfpro.ResourceEnrollmentC
 }
 
 // constructTextPane creates a ResourceEnrollmentCustomizationTextPane struct from Terraform configuration
-func constructTextPane(data map[string]any) (*jamfpro.ResourceEnrollmentCustomizationTextPane, error) {
-	textPane := &jamfpro.ResourceEnrollmentCustomizationTextPane{
+func constructTextPane(data map[string]any) (*enrollment_customization_preview.ResourceTextPanel, error) {
+	textPane := &enrollment_customization_preview.ResourceTextPanel{
 		Type:               "text",
 		DisplayName:        data["display_name"].(string),
 		Rank:               data["rank"].(int),
@@ -104,8 +105,8 @@ func constructTextPane(data map[string]any) (*jamfpro.ResourceEnrollmentCustomiz
 }
 
 // constructLDAPPane creates a ResourceEnrollmentCustomizationLDAPPane struct from Terraform configuration
-func constructLDAPPane(data map[string]any) (*jamfpro.ResourceEnrollmentCustomizationLDAPPane, error) {
-	ldapPane := &jamfpro.ResourceEnrollmentCustomizationLDAPPane{
+func constructLDAPPane(data map[string]any) (*enrollment_customization_preview.ResourceLdapPanel, error) {
+	ldapPane := &enrollment_customization_preview.ResourceLdapPanel{
 		Type:               "ldap",
 		DisplayName:        data["display_name"].(string),
 		Rank:               data["rank"].(int),
@@ -120,11 +121,11 @@ func constructLDAPPane(data map[string]any) (*jamfpro.ResourceEnrollmentCustomiz
 	if groupsData, ok := data["ldap_group_access"].(*schema.Set); ok && groupsData.Len() > 0 {
 		for _, groupData := range groupsData.List() {
 			group := groupData.(map[string]any)
-			ldapGroupAccess := jamfpro.EnrollmentCustomizationLDAPGroupAccess{
+			ldapGroupAccess := enrollment_customization_preview.ResourceLdapGroupAccess{
 				GroupName:    group["group_name"].(string),
-				LDAPServerID: group["ldap_server_id"].(int),
+				LdapServerID: group["ldap_server_id"].(int),
 			}
-			ldapPane.LDAPGroupAccess = append(ldapPane.LDAPGroupAccess, ldapGroupAccess)
+			ldapPane.LdapGroupAccess = append(ldapPane.LdapGroupAccess, ldapGroupAccess)
 		}
 	}
 
@@ -132,8 +133,8 @@ func constructLDAPPane(data map[string]any) (*jamfpro.ResourceEnrollmentCustomiz
 }
 
 // constructSSOPane creates a ResourceEnrollmentCustomizationSSOPane struct from Terraform configuration
-func constructSSOPane(data map[string]any) (*jamfpro.ResourceEnrollmentCustomizationSSOPane, error) {
-	ssoPane := &jamfpro.ResourceEnrollmentCustomizationSSOPane{
+func constructSSOPane(data map[string]any) (*enrollment_customization_preview.ResourceSsoPanel, error) {
+	ssoPane := &enrollment_customization_preview.ResourceSsoPanel{
 		Type:                           "sso",
 		DisplayName:                    data["display_name"].(string),
 		Rank:                           data["rank"].(int),

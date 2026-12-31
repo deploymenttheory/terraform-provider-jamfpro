@@ -1,12 +1,14 @@
 package user_initiated_enrollment_settings
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -22,8 +24,8 @@ import (
 // them to the Go zero value. current may be nil only when the GET itself
 // failed to return a value; callers are expected to have already errored out
 // in that case.
-func constructEnrollmentSettings(d *schema.ResourceData, current *jamfpro.ResourceEnrollment) (*jamfpro.ResourceEnrollment, error) {
-	resource := &jamfpro.ResourceEnrollment{
+func constructEnrollmentSettings(d *schema.ResourceData, current *enrollment.ResourceEnrollment) (*enrollment.ResourceEnrollment, error) {
+	resource := &enrollment.ResourceEnrollment{
 		// General settings
 		InstallSingleProfile: d.Get("skip_certificate_installation_during_enrollment").(bool),
 		RestrictReenrollment: d.Get("restrict_reenrollment_to_authorized_users_only").(bool),
@@ -47,7 +49,7 @@ func constructEnrollmentSettings(d *schema.ResourceData, current *jamfpro.Resour
 			resource.SigningMdmProfileEnabled = certMap["enabled"].(bool)
 
 			if resource.SigningMdmProfileEnabled {
-				resource.MdmSigningCertificate = &jamfpro.ResourceEnrollmentCertificate{
+				resource.MdmSigningCertificate = &enrollment.ResourceEnrollmentCertificate{
 					Filename:         certMap["filename"].(string),
 					IdentityKeystore: certMap["identity_keystore"].(string),
 					KeystorePassword: certMap["keystore_password"].(string),
@@ -86,7 +88,7 @@ func constructEnrollmentSettings(d *schema.ResourceData, current *jamfpro.Resour
 					resource.SignQuickAdd = quickAddMap["sign_quickadd_package"].(bool)
 
 					if resource.SignQuickAdd {
-						resource.DeveloperCertificateIdentity = &jamfpro.ResourceEnrollmentCertificate{
+						resource.DeveloperCertificateIdentity = &enrollment.ResourceEnrollmentCertificate{ //nolint:staticcheck // still in the provider schema
 							Filename:         quickAddMap["filename"].(string),
 							IdentityKeystore: quickAddMap["identity_keystore"].(string),
 							KeystorePassword: quickAddMap["keystore_password"].(string),
@@ -143,14 +145,14 @@ func constructEnrollmentSettings(d *schema.ResourceData, current *jamfpro.Resour
 }
 
 // constructEnrollmentMessaging builds enrollment language messages from schema data
-func constructEnrollmentMessaging(d *schema.ResourceData, client *jamfpro.Client) ([]jamfpro.ResourceEnrollmentLanguage, error) {
-	var messages []jamfpro.ResourceEnrollmentLanguage
+func constructEnrollmentMessaging(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client) ([]enrollment.ResourceEnrollmentLanguage, error) {
+	var messages []enrollment.ResourceEnrollmentLanguage
 
 	if v, ok := d.GetOk("messaging"); ok {
 		messagingSet := v.(*schema.Set).List()
 
 		// Get language codes for mapping from the API
-		langCodes, err := getLanguageCodesMap(client)
+		langCodes, err := getLanguageCodesMap(ctx, client)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get language codes: %w", err)
 		}
@@ -167,7 +169,7 @@ func constructEnrollmentMessaging(d *schema.ResourceData, client *jamfpro.Client
 			log.Printf("[DEBUG] Mapping language name '%s' to code '%s'", langName, langCode)
 
 			// Create language message
-			resource := jamfpro.ResourceEnrollmentLanguage{
+			resource := enrollment.ResourceEnrollmentLanguage{
 				LanguageCode: langCode,
 				Name:         langName,
 				Title:        msg["page_title"].(string),
@@ -257,8 +259,8 @@ func constructEnrollmentMessaging(d *schema.ResourceData, client *jamfpro.Client
 
 // In the constructDirectoryServiceGroupSettings function
 // constructDirectoryServiceGroupSettings builds directory service group settings
-func constructDirectoryServiceGroupSettings(d *schema.ResourceData) ([]*jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup, error) {
-	var resource []*jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup
+func constructDirectoryServiceGroupSettings(d *schema.ResourceData) ([]*enrollment.ResourceAccountDrivenUserEnrollmentAccessGroup, error) {
+	var resource []*enrollment.ResourceAccountDrivenUserEnrollmentAccessGroup
 
 	if v, ok := d.GetOk("directory_service_group_enrollment_settings"); ok {
 		groupsSet := v.(*schema.Set).List()
@@ -266,7 +268,7 @@ func constructDirectoryServiceGroupSettings(d *schema.ResourceData) ([]*jamfpro.
 		for _, groupData := range groupsSet {
 			groupMap := groupData.(map[string]any)
 
-			group := &jamfpro.ResourceAccountDrivenUserEnrollmentAccessGroup{
+			group := &enrollment.ResourceAccountDrivenUserEnrollmentAccessGroup{
 				ID:                                 groupMap["id"].(string),
 				GroupID:                            groupMap["directory_service_group_id"].(string),
 				LdapServerID:                       groupMap["ldap_server_id"].(string),

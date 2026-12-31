@@ -2,6 +2,8 @@ package smart_computer_group_v3
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -23,18 +25,34 @@ func (d *smartComputerGroupV3DataSource) Read(
 	defer cancel()
 	id := data.ID.ValueString()
 	if id == "" {
-		item, err := d.client.GetSmartComputerGroupByNameV3WithContext(ctx, data.Name.ValueString())
+		list, _, err := d.client.ListSmartV3(ctx, nil)
 		if err != nil {
 			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3", err.Error())
 			return
 		}
-		if item == nil {
+		if list == nil {
 			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3", errMissingResponse.Error())
 			return
 		}
-		id = item.ID
+		name := data.Name.ValueString()
+		for _, item := range list.Results {
+			if !strings.EqualFold(item.Name, name) {
+				continue
+			}
+			if id != "" {
+				resp.Diagnostics.AddError("Error Finding Smart Computer Group V3",
+					fmt.Sprintf("multiple smart computer groups have the requested name: %q", name))
+				return
+			}
+			id = item.ID
+		}
+		if id == "" {
+			resp.Diagnostics.AddError("Error Finding Smart Computer Group V3",
+				fmt.Sprintf("smart computer group with name %q not found", name))
+			return
+		}
 	}
-	group, err := d.client.GetSmartComputerGroupByIDV3WithContext(ctx, id)
+	group, _, err := d.client.GetSmartByIDV3(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError("Error Reading Smart Computer Group V3", err.Error())
 		return

@@ -4,8 +4,13 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment_customization_preview"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment_customizations"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -14,14 +19,24 @@ import (
 
 // create is responsible for creating a new enrollment customization
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	// Handle image upload first if image source is provided
 	imagePath, err := constructImageUpload(d)
 	if err == nil && imagePath != "" {
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-			uploadResponse, apiErr := client.UploadEnrollmentCustomizationsImage(imagePath)
+			// #nosec G304 -- the path is the image file named in the user's Terraform configuration.
+			file, err := os.Open(imagePath)
+			if err != nil {
+				return retry.NonRetryableError(fmt.Errorf("failed to open image file: %w", err))
+			}
+			defer func() { _ = file.Close() }()
+			info, err := file.Stat()
+			if err != nil {
+				return retry.NonRetryableError(fmt.Errorf("failed to stat image file: %w", err))
+			}
+			uploadResponse, _, apiErr := client.JamfProAPI.EnrollmentCustomizations.UploadImageV2(ctx, file, info.Size(), filepath.Base(imagePath))
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -29,7 +44,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			brandingSettings := d.Get("branding_settings").([]any)
 			if len(brandingSettings) > 0 {
 				settings := brandingSettings[0].(map[string]any)
-				settings["icon_url"] = uploadResponse.Url
+				settings["icon_url"] = uploadResponse.URL
 				brandingSettingsList := []any{settings}
 				if err := d.Set("branding_settings", brandingSettingsList); err != nil {
 					return retry.NonRetryableError(fmt.Errorf("failed to set icon_url in schema: %w", err))
@@ -47,10 +62,10 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		return diag.FromErr(fmt.Errorf("failed to construct enrollment customization: %w", err))
 	}
 
-	var response *jamfpro.ResponseEnrollmentCustomizationCreate
+	var response *enrollment_customizations.CreateResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.CreateEnrollmentCustomization(*resource)
+		response, _, apiErr = client.JamfProAPI.EnrollmentCustomizations.CreateV2(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -61,7 +76,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		return diag.FromErr(fmt.Errorf("failed to create enrollment customization: %w", err))
 	}
 
-	d.SetId(response.Id)
+	d.SetId(response.ID)
 
 	textPanes := d.Get("text_pane").([]any)
 	ldapPanes := d.Get("ldap_pane").([]any)
@@ -85,7 +100,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			}
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-				_, apiErr := client.CreateTextPrestagePane(response.Id, *textPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.CreateTextPanel(ctx, response.ID, textPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -107,7 +122,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			}
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-				_, apiErr := client.CreateLDAPPrestagePane(response.Id, *ldapPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.CreateLdapPanel(ctx, response.ID, ldapPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -129,7 +144,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 			}
 
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-				_, apiErr := client.CreateSSOPrestagePane(response.Id, *ssoPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.CreateSsoPanel(ctx, response.ID, ssoPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -147,13 +162,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the enrollment customization
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	var response *jamfpro.ResourceEnrollmentCustomization
+	var response *enrollment_customizations.ResourceEnrollmentCustomization
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetEnrollmentCustomizationByID(d.Id())
+		response, _, apiErr = client.JamfProAPI.EnrollmentCustomizations.GetByIDV2(ctx, d.Id())
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -170,10 +185,10 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 	}
 
 	// Get all prestage panes for this customization
-	var panesList *jamfpro.ResponsePrestagePanesList
+	var panesList *enrollment_customization_preview.PanelListResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		panesList, apiErr = client.GetPrestagePanes(d.Id())
+		panesList, _, apiErr = client.JamfProAPI.EnrollmentCustomizationPreview.GetAllPanels(ctx, d.Id())
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -193,7 +208,7 @@ func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) d
 }
 
 // readTextPanes fetches text panes and updates state
-func readTextPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, panesList *jamfpro.ResponsePrestagePanesList) error {
+func readTextPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, panesList *enrollment_customization_preview.PanelListResponse) error {
 	var textPanes []map[string]any
 
 	for _, panel := range panesList.Panels {
@@ -202,11 +217,11 @@ func readTextPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.
 		}
 
 		paneID := fmt.Sprintf("%d", panel.ID)
-		var textPane *jamfpro.ResourceEnrollmentCustomizationTextPane
+		var textPane *enrollment_customization_preview.ResourceTextPanel
 
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 			var apiErr error
-			textPane, apiErr = client.GetTextPrestagePaneByID(d.Id(), paneID)
+			textPane, _, apiErr = client.JamfProAPI.EnrollmentCustomizationPreview.GetTextPanel(ctx, d.Id(), paneID)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -232,7 +247,7 @@ func readTextPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.
 }
 
 // readLDAPPanes fetches LDAP panes and updates state
-func readLDAPPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, panesList *jamfpro.ResponsePrestagePanesList) error {
+func readLDAPPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, panesList *enrollment_customization_preview.PanelListResponse) error {
 	var ldapPanes []map[string]any
 
 	for _, panel := range panesList.Panels {
@@ -241,11 +256,11 @@ func readLDAPPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.
 		}
 
 		paneID := fmt.Sprintf("%d", panel.ID)
-		var ldapPane *jamfpro.ResourceEnrollmentCustomizationLDAPPane
+		var ldapPane *enrollment_customization_preview.ResourceLdapPanel
 
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 			var apiErr error
-			ldapPane, apiErr = client.GetLDAPPrestagePaneByID(d.Id(), paneID)
+			ldapPane, _, apiErr = client.JamfProAPI.EnrollmentCustomizationPreview.GetLdapPanel(ctx, d.Id(), paneID)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -271,7 +286,7 @@ func readLDAPPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.
 }
 
 // readSSOPanes fetches SSO panes and updates state
-func readSSOPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, panesList *jamfpro.ResponsePrestagePanesList) error {
+func readSSOPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, panesList *enrollment_customization_preview.PanelListResponse) error {
 	var ssoPanes []map[string]any
 
 	for _, panel := range panesList.Panels {
@@ -280,11 +295,11 @@ func readSSOPanes(ctx context.Context, d *schema.ResourceData, client *jamfpro.C
 		}
 
 		paneID := fmt.Sprintf("%d", panel.ID)
-		var ssoPane *jamfpro.ResourceEnrollmentCustomizationSSOPane
+		var ssoPane *enrollment_customization_preview.ResourceSsoPanel
 
 		err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 			var apiErr error
-			ssoPane, apiErr = client.GetSSOPrestagePaneByID(d.Id(), paneID)
+			ssoPane, _, apiErr = client.JamfProAPI.EnrollmentCustomizationPreview.GetSsoPanel(ctx, d.Id(), paneID)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -319,7 +334,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the enrollment customization
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	// Handle image upload if image source has changed
@@ -327,7 +342,17 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		imagePath, err := constructImageUpload(d)
 		if err == nil && imagePath != "" {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				uploadResponse, apiErr := client.UploadEnrollmentCustomizationsImage(imagePath)
+				// #nosec G304 -- the path is the image file named in the user's Terraform configuration.
+				file, err := os.Open(imagePath)
+				if err != nil {
+					return retry.NonRetryableError(fmt.Errorf("failed to open image file: %w", err))
+				}
+				defer func() { _ = file.Close() }()
+				info, err := file.Stat()
+				if err != nil {
+					return retry.NonRetryableError(fmt.Errorf("failed to stat image file: %w", err))
+				}
+				uploadResponse, _, apiErr := client.JamfProAPI.EnrollmentCustomizations.UploadImageV2(ctx, file, info.Size(), filepath.Base(imagePath))
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -335,7 +360,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 				brandingSettings := d.Get("branding_settings").([]any)
 				if len(brandingSettings) > 0 {
 					settings := brandingSettings[0].(map[string]any)
-					settings["icon_url"] = uploadResponse.Url
+					settings["icon_url"] = uploadResponse.URL
 					brandingSettingsList := []any{settings}
 					if err := d.Set("branding_settings", brandingSettingsList); err != nil {
 						return retry.NonRetryableError(fmt.Errorf("failed to set icon_url in schema: %w", err))
@@ -355,7 +380,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		_, apiErr := client.UpdateEnrollmentCustomizationByID(d.Id(), *resource)
+		_, _, apiErr := client.JamfProAPI.EnrollmentCustomizations.UpdateByIDV2(ctx, d.Id(), resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -374,10 +399,10 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		// Get current panes to determine what needs to be added, updated, or removed
-		var panesList *jamfpro.ResponsePrestagePanesList
+		var panesList *enrollment_customization_preview.PanelListResponse
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			var apiErr error
-			panesList, apiErr = client.GetPrestagePanes(d.Id())
+			panesList, _, apiErr = client.JamfProAPI.EnrollmentCustomizationPreview.GetAllPanels(ctx, d.Id())
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
@@ -415,11 +440,11 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 }
 
 // mapExistingPanesByType organizes existing panes by their type
-func mapExistingPanesByType(panesList *jamfpro.ResponsePrestagePanesList) map[string]map[int]jamfpro.PrestagePaneSummary {
-	result := map[string]map[int]jamfpro.PrestagePaneSummary{
-		"text": make(map[int]jamfpro.PrestagePaneSummary),
-		"ldap": make(map[int]jamfpro.PrestagePaneSummary),
-		"sso":  make(map[int]jamfpro.PrestagePaneSummary),
+func mapExistingPanesByType(panesList *enrollment_customization_preview.PanelListResponse) map[string]map[int]enrollment_customization_preview.ResourcePanel {
+	result := map[string]map[int]enrollment_customization_preview.ResourcePanel{
+		"text": make(map[int]enrollment_customization_preview.ResourcePanel),
+		"ldap": make(map[int]enrollment_customization_preview.ResourcePanel),
+		"sso":  make(map[int]enrollment_customization_preview.ResourcePanel),
 	}
 
 	for _, panel := range panesList.Panels {
@@ -432,7 +457,7 @@ func mapExistingPanesByType(panesList *jamfpro.ResponsePrestagePanesList) map[st
 }
 
 // handleTextPaneChanges processes changes to text panes
-func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, existingPanes map[int]jamfpro.PrestagePaneSummary) error {
+func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, existingPanes map[int]enrollment_customization_preview.ResourcePanel) error {
 	old, new := d.GetChange("text_pane")
 	oldPanes := old.([]any)
 	newPanes := new.([]any)
@@ -460,7 +485,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			if !found {
 				paneIDStr := fmt.Sprintf("%d", id)
 				err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					apiErr := client.DeletePrestagePane(d.Id(), paneIDStr)
+					_, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.DeletePanel(ctx, d.Id(), paneIDStr)
 					if apiErr != nil {
 						return retry.RetryableError(apiErr)
 					}
@@ -496,7 +521,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 		if isUpdate {
 			paneIDStr := fmt.Sprintf("%d", paneID)
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.UpdateTextPrestagePaneByID(d.Id(), paneIDStr, *textPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.UpdateTextPanel(ctx, d.Id(), paneIDStr, textPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -508,7 +533,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			}
 		} else {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.CreateTextPrestagePane(d.Id(), *textPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.CreateTextPanel(ctx, d.Id(), textPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -525,7 +550,7 @@ func handleTextPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 }
 
 // handleLDAPPaneChanges processes changes to LDAP panes
-func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, existingPanes map[int]jamfpro.PrestagePaneSummary) error {
+func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, existingPanes map[int]enrollment_customization_preview.ResourcePanel) error {
 	old, new := d.GetChange("ldap_pane")
 	oldPanes := old.([]any)
 	newPanes := new.([]any)
@@ -553,7 +578,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			if !found {
 				paneIDStr := fmt.Sprintf("%d", id)
 				err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					apiErr := client.DeletePrestagePane(d.Id(), paneIDStr)
+					_, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.DeletePanel(ctx, d.Id(), paneIDStr)
 					if apiErr != nil {
 						return retry.RetryableError(apiErr)
 					}
@@ -589,7 +614,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 		if isUpdate {
 			paneIDStr := fmt.Sprintf("%d", paneID)
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.UpdateLDAPPrestagePaneByID(d.Id(), paneIDStr, *ldapPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.UpdateLdapPanel(ctx, d.Id(), paneIDStr, ldapPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -601,7 +626,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 			}
 		} else {
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.CreateLDAPPrestagePane(d.Id(), *ldapPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.CreateLdapPanel(ctx, d.Id(), ldapPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -618,7 +643,7 @@ func handleLDAPPaneChanges(ctx context.Context, d *schema.ResourceData, client *
 }
 
 // handleSSOPaneChanges processes changes to SSO panes
-func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, existingPanes map[int]jamfpro.PrestagePaneSummary) error {
+func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *jamfpro.Client, existingPanes map[int]enrollment_customization_preview.ResourcePanel) error {
 	old, new := d.GetChange("sso_pane")
 	oldPanes := old.([]any)
 	newPanes := new.([]any)
@@ -646,7 +671,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 			if !found {
 				paneIDStr := fmt.Sprintf("%d", id)
 				err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					apiErr := client.DeleteSSOPrestagePane(d.Id(), paneIDStr)
+					_, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.DeleteSsoPanel(ctx, d.Id(), paneIDStr)
 					if apiErr != nil {
 						return retry.RetryableError(apiErr)
 					}
@@ -685,7 +710,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 			// Update existing pane
 			paneIDStr := fmt.Sprintf("%d", paneID)
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.UpdateSSOPrestagePaneByID(d.Id(), paneIDStr, *ssoPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.UpdateSsoPanel(ctx, d.Id(), paneIDStr, ssoPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -698,7 +723,7 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 		} else {
 			// Create new pane
 			err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				_, apiErr := client.CreateSSOPrestagePane(d.Id(), *ssoPane)
+				_, _, apiErr := client.JamfProAPI.EnrollmentCustomizationPreview.CreateSsoPanel(ctx, d.Id(), ssoPane)
 				if apiErr != nil {
 					return retry.RetryableError(apiErr)
 				}
@@ -716,11 +741,11 @@ func handleSSOPaneChanges(ctx context.Context, d *schema.ResourceData, client *j
 
 // delete is responsible for removing the enrollment customization
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		apiErr := client.DeleteEnrollmentCustomizationByID(d.Id())
+		_, apiErr := client.JamfProAPI.EnrollmentCustomizations.DeleteByIDV2(ctx, d.Id())
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

@@ -2,13 +2,13 @@
 package mobile_device_prestage_enrollment
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_prestages"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Mobile Device Prestage information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDevicePrestage) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *mobile_device_prestages.ResourceMobileDevicePrestage) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	prestageAttributes := map[string]any{
@@ -62,7 +62,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDevicePrest
 		"do_not_use_profile_from_backup":               resp.DoNotUseProfileFromBackup,
 	}
 
-	if locationInformation := resp.LocationInformation; locationInformation != (jamfpro.MobileDevicePrestageSubsetLocationInformation{}) {
+	if locationInformation := resp.LocationInformation; locationInformation != (mobile_device_prestages.SubsetLocationInformation{}) {
 		prestageAttributes["location_information"] = []any{
 			map[string]any{
 				"id":            locationInformation.ID,
@@ -79,7 +79,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDevicePrest
 		}
 	}
 
-	if purchasingInformation := resp.PurchasingInformation; purchasingInformation != (jamfpro.MobileDevicePrestageSubsetPurchasingInformation{}) {
+	if purchasingInformation := resp.PurchasingInformation; purchasingInformation != (mobile_device_prestages.SubsetPurchasingInformation{}) {
 		prestageAttributes["purchasing_information"] = []any{
 			map[string]any{
 				"id":                 purchasingInformation.ID,
@@ -135,7 +135,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDevicePrest
 }
 
 // skipSetupItems converts the MobileDevicePrestageSubsetSkipSetupItems struct to a map
-func skipSetupItems(skipSetupItems jamfpro.MobileDevicePrestageSubsetSkipSetupItems) map[string]any {
+func skipSetupItems(skipSetupItems mobile_device_prestages.SubsetSkipSetupItems) map[string]any {
 	return map[string]any{
 		"location":                skipSetupItems.Location,
 		"privacy":                 skipSetupItems.Privacy,

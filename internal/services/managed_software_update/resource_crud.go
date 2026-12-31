@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/managed_software_updates"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -18,7 +19,7 @@ import (
 // 3. Updates the Terraform state with the ID of the newly created managed software update.
 // 4. Initiates a read operation to synchronize the Terraform state with the actual state in Jamf Pro.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	err := checkAndEnableManagedSoftwareUpdateFeatureToggle(ctx, client)
 	if err != nil {
@@ -30,13 +31,13 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro Managed Software Update: %w", err))
 	}
 
-	var creationResponse *jamfpro.ResponseManagedSoftwareUpdatePlanCreate
+	var creationResponse *managed_software_updates.ResponsePlanCreate
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
 		if resource.Group.GroupId != "" {
-			creationResponse, apiErr = client.CreateManagedSoftwareUpdatePlanByGroupID(resource)
+			creationResponse, _, apiErr = client.JamfProAPI.ManagedSoftwareUpdates.CreatePlanByGroupID(ctx, resource)
 		} else {
-			creationResponse, apiErr = client.CreateManagedSoftwareUpdatePlanByDeviceID(resource)
+			creationResponse, _, apiErr = client.JamfProAPI.ManagedSoftwareUpdates.CreatePlanByDeviceID(ctx, resource)
 		}
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
@@ -62,15 +63,15 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 }
 
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceUUID := d.Id()
 
-	var response *jamfpro.ResponseManagedSoftwareUpdatePlan
+	var response *managed_software_updates.ResourcePlan
 
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetManagedSoftwareUpdatePlanByUUID(resourceUUID)
+		response, _, apiErr = client.JamfProAPI.ManagedSoftwareUpdates.GetPlanByUUID(ctx, resourceUUID)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

@@ -2,12 +2,12 @@
 package device_communication_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/device_communication_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceDeviceCommunicationSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *device_communication_settings.ResourceDeviceCommunicationSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	settings := map[string]any{

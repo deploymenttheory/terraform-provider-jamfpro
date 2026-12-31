@@ -5,17 +5,18 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_extension_attributes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct builds a ResourceComputerExtensionAttribute object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceComputerExtensionAttribute, error) {
-	resource := &jamfpro.ResourceComputerExtensionAttribute{
+func construct(d *schema.ResourceData) (*computer_extension_attributes.RequestComputerExtensionAttribute, error) {
+	enabled := d.Get("enabled").(bool)
+	resource := &computer_extension_attributes.RequestComputerExtensionAttribute{
 		Name:                 d.Get("name").(string),
 		Description:          d.Get("description").(string),
 		DataType:             d.Get("data_type").(string),
-		Enabled:              jamfpro.BoolPtr(d.Get("enabled").(bool)),
+		Enabled:              &enabled,
 		InventoryDisplayType: d.Get("inventory_display_type").(string),
 		InputType:            d.Get("input_type").(string),
 	}
@@ -36,7 +37,8 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceComputerExtensionAttrib
 	}
 
 	if v, ok := d.GetOk("ldap_extension_attribute_allowed"); ok {
-		resource.LDAPExtensionAttributeAllowed = jamfpro.BoolPtr(v.(bool))
+		allowed := v.(bool)
+		resource.LDAPExtensionAttributeAllowed = &allowed
 	}
 
 	resourceJSON, err := json.MarshalIndent(resource, "", "  ")

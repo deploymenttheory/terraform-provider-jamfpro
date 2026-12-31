@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/jamf_connect"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct creates a ResourceJamfConnectConfigProfileUpdate from the provided schema data
-func construct(d *schema.ResourceData) (*jamfpro.ResourceJamfConnectConfigProfileUpdate, error) {
-	resource := &jamfpro.ResourceJamfConnectConfigProfileUpdate{
+func construct(d *schema.ResourceData) (*jamf_connect.ResourceJamfConnectConfigProfileUpdate, error) {
+	resource := &jamf_connect.ResourceJamfConnectConfigProfileUpdate{
 		JamfConnectVersion: d.Get("jamf_connect_version").(string),
 		AutoDeploymentType: d.Get("auto_deployment_type").(string),
 	}

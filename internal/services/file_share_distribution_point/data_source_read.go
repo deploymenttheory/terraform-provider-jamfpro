@@ -3,8 +3,10 @@ package file_share_distribution_point
 import (
 	"context"
 	"fmt"
+	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/file_share_distribution_points"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -17,14 +19,19 @@ import (
 // 2. Updates the Terraform state with the fetched data to ensure it accurately reflects the current state in Jamf Pro.
 // 3. Handles any discrepancies, such as the file share distribution point being deleted outside of Terraform, to keep the Terraform state synchronized.
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	resourceID := d.Get("id").(string)
 
-	var resource *jamfpro.ResourceFileShareDistributionPoint
-	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
+	id, err := strconv.Atoi(resourceID)
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("invalid ID '%s' for Jamf Pro File Share Distribution Point: %w", resourceID, err))
+	}
+
+	var resource *file_share_distribution_points.ResourceFileShareDistributionPoint
+	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		resource, apiErr = client.GetDistributionPointByID(resourceID)
+		resource, _, apiErr = client.ClassicAPI.FileShareDistributionPoints.GetByID(ctx, id)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}

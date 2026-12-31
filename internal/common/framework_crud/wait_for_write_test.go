@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	apiresponse "github.com/deploymenttheory/go-api-http-client/response"
+	jamfprov2client "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/client"
 	"github.com/stretchr/testify/require"
 )
 
@@ -33,7 +33,7 @@ func TestWaitForWriteRetriesStaleAndTransientReads(t *testing.T) {
 				case 1:
 					return stale, nil
 				case 2:
-					return nil, fmt.Errorf("read group: %w", &apiresponse.APIError{StatusCode: status})
+					return nil, fmt.Errorf("read group: %w", &jamfprov2client.APIError{StatusCode: status})
 				case 3:
 					return nil, nil //nolint:nilnil // Exercise an empty successful SDK response before the write becomes visible.
 				default:
@@ -52,8 +52,8 @@ func TestWaitForWriteRetainsObservedValueOnTerminalError(t *testing.T) {
 		name string
 		err  error
 	}{
-		{name: "permission denied", err: &apiresponse.APIError{StatusCode: 403}},
-		{name: "invalid request", err: &apiresponse.APIError{StatusCode: 400}},
+		{name: "permission denied", err: &jamfprov2client.APIError{StatusCode: 403}},
+		{name: "invalid request", err: &jamfprov2client.APIError{StatusCode: 400}},
 		{name: "transport failure", err: errTestWriteReadBackTransport},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

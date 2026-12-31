@@ -3,15 +3,17 @@ package static_computer_group
 import (
 	"context"
 	"fmt"
+	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 
 	resourceID := d.Get("id").(string)
 	name := d.Get("name").(string)
@@ -20,14 +22,23 @@ func dataSourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		return diag.Errorf("either 'id' or 'name' must be provided")
 	}
 
-	var resource *jamfpro.ResourceComputerGroup
+	var id int
+	if name == "" {
+		var err error
+		id, err = strconv.Atoi(resourceID)
+		if err != nil {
+			return diag.FromErr(fmt.Errorf("failed to convert Static Computer Group id '%s' to int: %w", resourceID, err))
+		}
+	}
+
+	var resource *computer_groups.ResourceComputerGroup
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
 
 		if name != "" {
-			resource, apiErr = client.GetComputerGroupByName(name)
+			resource, _, apiErr = client.ClassicAPI.ComputerGroups.GetByName(ctx, name)
 		} else {
-			resource, apiErr = client.GetComputerGroupByID(resourceID)
+			resource, _, apiErr = client.ClassicAPI.ComputerGroups.GetByID(ctx, id)
 		}
 
 		if apiErr != nil {

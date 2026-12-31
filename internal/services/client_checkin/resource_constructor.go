@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/client_checkin"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/policy_properties"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructClientCheckInSettings constructs a ResourceComputerCheckin object from the provided schema data and logs its XML representation.
-func constructClientCheckInSettings(d *schema.ResourceData) (*jamfpro.ResourceClientCheckinSettings, error) {
-	resource := &jamfpro.ResourceClientCheckinSettings{
+func constructClientCheckInSettings(d *schema.ResourceData) (*client_checkin.ResourceClientCheckinSettings, error) {
+	resource := &client_checkin.ResourceClientCheckinSettings{
 		CheckInFrequency:                 d.Get("check_in_frequency").(int),
 		CreateHooks:                      d.Get("create_hooks").(bool),
 		HookLog:                          d.Get("hook_log").(bool),
@@ -34,10 +35,10 @@ func constructClientCheckInSettings(d *schema.ResourceData) (*jamfpro.ResourceCl
 }
 
 // constructPolicyProperties constructs a ResourcePolicyProperties object from the provided schema data.
-func constructPolicyProperties(d *schema.ResourceData) (*jamfpro.ResourcePolicyProperties, error) {
+func constructPolicyProperties(d *schema.ResourceData) (*policy_properties.ResourcePolicyProperties, error) {
 	allowNetworkStateChangeTriggers := d.Get("allow_network_state_change_triggers").(bool)
 
-	resource := &jamfpro.ResourcePolicyProperties{
+	resource := &policy_properties.ResourcePolicyProperties{
 		AllowNetworkStateChangeTriggers: allowNetworkStateChangeTriggers,
 	}
 

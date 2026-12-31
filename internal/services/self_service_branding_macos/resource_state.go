@@ -2,12 +2,12 @@
 package self_service_branding_macos
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/self_service_branding_macos"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceSelfServiceBrandingDetail) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *self_service_branding_macos.ResourceSelfServiceBrandingMacOS) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if resp == nil {

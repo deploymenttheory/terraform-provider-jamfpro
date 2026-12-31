@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/packages"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/files"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -17,7 +17,7 @@ import (
 // It extracts the filename from the full path provided in the schema and uses it for the FileName field.
 // If the full path is a URL, it downloads the file and uses the downloaded file path.
 // The function returns the constructed ResourcePackage, the local file path, and an error if any.
-func construct(d *schema.ResourceData) (*jamfpro.ResourcePackage, string, error) {
+func construct(d *schema.ResourceData) (*packages.ResourcePackage, string, error) {
 	fullPath := d.Get("package_file_source").(string)
 	var fileName string
 	var localFilePath string
@@ -42,7 +42,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourcePackage, string, error)
 	}
 
 	// Construct the ResourcePackage struct from the Terraform schema data
-	resource := &jamfpro.ResourcePackage{
+	resource := &packages.ResourcePackage{
 		PackageName:          d.Get("package_name").(string),
 		FileName:             fileName,
 		CategoryID:           d.Get("category_id").(string),
@@ -50,22 +50,22 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourcePackage, string, error)
 		Notes:                d.Get("notes").(string),
 		Priority:             d.Get("priority").(int),
 		OSRequirements:       d.Get("os_requirements").(string),
-		FillUserTemplate:     jamfpro.BoolPtr(d.Get("fill_user_template").(bool)),
-		Indexed:              jamfpro.BoolPtr(d.Get("indexed").(bool)),
-		FillExistingUsers:    jamfpro.BoolPtr(d.Get("fill_existing_users").(bool)),
-		SWU:                  jamfpro.BoolPtr(d.Get("swu").(bool)),
-		RebootRequired:       jamfpro.BoolPtr(d.Get("reboot_required").(bool)),
-		SelfHealNotify:       jamfpro.BoolPtr(d.Get("self_heal_notify").(bool)),
+		FillUserTemplate:     packages.BoolPtr(d.Get("fill_user_template").(bool)),
+		Indexed:              packages.BoolPtr(d.Get("indexed").(bool)),
+		FillExistingUsers:    packages.BoolPtr(d.Get("fill_existing_users").(bool)),
+		SWU:                  packages.BoolPtr(d.Get("swu").(bool)),
+		RebootRequired:       packages.BoolPtr(d.Get("reboot_required").(bool)),
+		SelfHealNotify:       packages.BoolPtr(d.Get("self_heal_notify").(bool)),
 		SelfHealingAction:    d.Get("self_healing_action").(string),
-		OSInstall:            jamfpro.BoolPtr(d.Get("os_install").(bool)),
+		OSInstall:            packages.BoolPtr(d.Get("os_install").(bool)),
 		SerialNumber:         d.Get("serial_number").(string),
 		ParentPackageID:      d.Get("parent_package_id").(string),
 		BasePath:             d.Get("base_path").(string),
-		SuppressUpdates:      jamfpro.BoolPtr(d.Get("suppress_updates").(bool)),
-		IgnoreConflicts:      jamfpro.BoolPtr(d.Get("ignore_conflicts").(bool)),
-		SuppressFromDock:     jamfpro.BoolPtr(d.Get("suppress_from_dock").(bool)),
-		SuppressEula:         jamfpro.BoolPtr(d.Get("suppress_eula").(bool)),
-		SuppressRegistration: jamfpro.BoolPtr(d.Get("suppress_registration").(bool)),
+		SuppressUpdates:      packages.BoolPtr(d.Get("suppress_updates").(bool)),
+		IgnoreConflicts:      packages.BoolPtr(d.Get("ignore_conflicts").(bool)),
+		SuppressFromDock:     packages.BoolPtr(d.Get("suppress_from_dock").(bool)),
+		SuppressEula:         packages.BoolPtr(d.Get("suppress_eula").(bool)),
+		SuppressRegistration: packages.BoolPtr(d.Get("suppress_registration").(bool)),
 		InstallLanguage:      d.Get("install_language").(string),
 		OSInstallerVersion:   d.Get("os_installer_version").(string),
 		Manifest:             d.Get("manifest").(string),

@@ -1,13 +1,13 @@
 package impact_alert_notification_settings
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/impact_alert_notification_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Impact Alert Notification Settings information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceImpactAlertNotificationSettings) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *impact_alert_notification_settings.ResourceImpactAlertNotificationSettings) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	impactAlertSettingsConfig := map[string]any{

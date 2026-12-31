@@ -6,19 +6,19 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
-// constructResource constructs a ResourceSmartMobileDeviceGroupV1 object from the provided framework resource model.
-func constructResource(ctx context.Context, data *smartMobileDeviceGroupV1ResourceModel) (*jamfpro.ResourceSmartMobileDeviceGroupV1, diag.Diagnostics) {
+// constructResource constructs a RequestSmartMobileDeviceGroup object from the provided framework resource model.
+func constructResource(ctx context.Context, data *smartMobileDeviceGroupV1ResourceModel) (*mobile_device_groups.RequestSmartMobileDeviceGroup, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
-	resource := &jamfpro.ResourceSmartMobileDeviceGroupV1{
-		GroupName:        data.Name.ValueString(),
-		GroupDescription: data.Description.ValueString(),
-		SiteId:           data.SiteID.ValueStringPointer(),
+	resource := &mobile_device_groups.RequestSmartMobileDeviceGroup{
+		Name:        data.Name.ValueString(),
+		Description: data.Description.ValueString(),
+		SiteId:      data.SiteID.ValueStringPointer(),
 	}
 
 	criteriaModels, critDiags := schemahelpers.Expand[smartMobileDeviceGroupV1CriteriaDataModel](ctx, data.Criteria)
@@ -28,9 +28,9 @@ func constructResource(ctx context.Context, data *smartMobileDeviceGroupV1Resour
 	}
 
 	if len(criteriaModels) > 0 {
-		resource.Criteria = make([]jamfpro.SharedSubsetCriteriaJamfProAPI, len(criteriaModels))
+		resource.Criteria = make([]mobile_device_groups.CriteriaJamfProAPI, len(criteriaModels))
 		for i, criterion := range criteriaModels {
-			apiCriterion := jamfpro.SharedSubsetCriteriaJamfProAPI{
+			apiCriterion := mobile_device_groups.CriteriaJamfProAPI{
 				Name:       criterion.Name.ValueString(),
 				Priority:   int(criterion.Priority.ValueInt64()),
 				AndOr:      criterion.AndOr.ValueString(),
@@ -56,7 +56,7 @@ func constructResource(ctx context.Context, data *smartMobileDeviceGroupV1Resour
 	if err != nil {
 		diags.AddError(
 			"Failed to marshal Smart Mobile Device Group",
-			fmt.Sprintf("Failed to marshal Smart Mobile Device Group '%s' to JSON: %v", resource.GroupName, err),
+			fmt.Sprintf("Failed to marshal Smart Mobile Device Group '%s' to JSON: %v", resource.Name, err),
 		)
 		return nil, diags
 	}

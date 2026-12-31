@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/scripts"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructJamfProScript constructs a ResourceScript object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceScript, error) {
-	resource := &jamfpro.ResourceScript{
+func construct(d *schema.ResourceData) (*scripts.RequestScript, error) {
+	resource := &scripts.RequestScript{
 		Name:           d.Get("name").(string),
 		Info:           d.Get("info").(string),
 		Notes:          d.Get("notes").(string),

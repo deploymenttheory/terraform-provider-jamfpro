@@ -5,37 +5,37 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/mobile_device_applications"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/constructors"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructMobileDeviceApplication constructs a MobileDeviceApplication object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication, error) {
-	resource := &jamfpro.ResourceMobileDeviceApplication{
-		General: jamfpro.MobileDeviceApplicationSubsetGeneral{
+func construct(d *schema.ResourceData) (*mobile_device_applications.Resource, error) {
+	resource := &mobile_device_applications.Resource{
+		General: mobile_device_applications.SubsetGeneral{
 			Name:                             d.Get("name").(string),
 			DisplayName:                      d.Get("display_name").(string),
 			Description:                      d.Get("description").(string),
 			BundleID:                         d.Get("bundle_id").(string),
 			Version:                          d.Get("version").(string),
-			InternalApp:                      jamfpro.BoolPtr(d.Get("internal_app").(bool)),
+			InternalApp:                      new(d.Get("internal_app").(bool)),
 			ITunesStoreURL:                   d.Get("itunes_store_url").(string),
 			MakeAvailableAfterInstall:        d.Get("make_available_after_install").(bool),
 			ITunesCountryRegion:              d.Get("itunes_country_region").(string),
 			ITunesSyncTime:                   d.Get("itunes_sync_time").(int),
 			DeploymentType:                   d.Get("deployment_type").(string),
-			DeployAutomatically:              jamfpro.BoolPtr(d.Get("deploy_automatically").(bool)),
-			DeployAsManagedApp:               jamfpro.BoolPtr(d.Get("deploy_as_managed_app").(bool)),
-			RemoveAppWhenMDMProfileIsRemoved: jamfpro.BoolPtr(d.Get("remove_app_when_mdm_profile_is_removed").(bool)),
-			AllowUserToDelete:                jamfpro.BoolPtr(d.Get("allow_user_to_delete").(bool)),
-			PreventBackupOfAppData:           jamfpro.BoolPtr(d.Get("prevent_backup_of_app_data").(bool)),
-			KeepDescriptionAndIconUpToDate:   jamfpro.BoolPtr(d.Get("keep_description_and_icon_up_to_date").(bool)),
-			KeepAppUpdatedOnDevices:          jamfpro.BoolPtr(d.Get("keep_app_updated_on_devices").(bool)),
-			Free:                             jamfpro.BoolPtr(d.Get("free").(bool)),
-			TakeOverManagement:               jamfpro.BoolPtr(d.Get("take_over_management").(bool)),
-			HostExternally:                   jamfpro.BoolPtr(d.Get("host_externally").(bool)),
+			DeployAutomatically:              new(d.Get("deploy_automatically").(bool)),
+			DeployAsManagedApp:               new(d.Get("deploy_as_managed_app").(bool)),
+			RemoveAppWhenMDMProfileIsRemoved: new(d.Get("remove_app_when_mdm_profile_is_removed").(bool)),
+			AllowUserToDelete:                new(d.Get("allow_user_to_delete").(bool)),
+			PreventBackupOfAppData:           new(d.Get("prevent_backup_of_app_data").(bool)),
+			KeepDescriptionAndIconUpToDate:   new(d.Get("keep_description_and_icon_up_to_date").(bool)),
+			KeepAppUpdatedOnDevices:          new(d.Get("keep_app_updated_on_devices").(bool)),
+			Free:                             new(d.Get("free").(bool)),
+			TakeOverManagement:               new(d.Get("take_over_management").(bool)),
+			HostExternally:                   new(d.Get("host_externally").(bool)),
 			ExternalURL:                      d.Get("external_url").(string),
 			ProvisioningProfile:              d.Get("mobile_device_provisioning_profile").(int),
 		},
@@ -43,7 +43,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication
 
 	if v, ok := d.GetOk("ipa"); ok && len(v.([]any)) > 0 {
 		ipaMap := v.([]any)[0].(map[string]any)
-		resource.General.IPA = jamfpro.MobileDeviceApplicationSubsetGeneralIPA{
+		resource.General.IPA = mobile_device_applications.SubsetIPA{
 			Name: ipaMap["name"].(string),
 			URI:  ipaMap["uri"].(string),
 			Data: ipaMap["data"].(string),
@@ -52,15 +52,15 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication
 
 	if v, ok := d.GetOk("icon"); ok && len(v.([]any)) > 0 {
 		iconMap := v.([]any)[0].(map[string]any)
-		resource.General.Icon = jamfpro.MobileDeviceApplicationSubsetIcon{
+		resource.General.Icon = mobile_device_applications.SubsetIcon{
 			ID:   iconMap["id"].(int),
 			Name: iconMap["name"].(string),
 			URI:  iconMap["uri"].(string),
 		}
 	}
 
-	resource.General.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
-	resource.General.Category = sharedschemas.ConstructSharedResourceCategory(d.Get("category_id").(int))
+	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
+	resource.General.Category = sharedschemas.ConstructSharedResourceCategoryV2(d.Get("category_id").(int))
 
 	if _, ok := d.GetOk("scope"); ok {
 		resource.Scope = constructMobileDeviceApplicationSubsetScope(d)
@@ -70,16 +70,16 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication
 
 	if v, ok := d.GetOk("self_service"); ok && len(v.([]any)) > 0 {
 		selfServiceMap := v.([]any)[0].(map[string]any)
-		selfService := jamfpro.MobileDeviceApplicationSubsetGeneralSelfService{
+		selfService := mobile_device_applications.SubsetSelfService{
 			SelfServiceDescription: selfServiceMap["self_service_description"].(string),
-			FeatureOnMainPage:      jamfpro.BoolPtr(selfServiceMap["feature_on_main_page"].(bool)),
-			Notification:           jamfpro.BoolPtr(selfServiceMap["notification"].(bool)),
+			FeatureOnMainPage:      new(selfServiceMap["feature_on_main_page"].(bool)),
+			Notification:           new(selfServiceMap["notification"].(bool)),
 			NotificationSubject:    selfServiceMap["notification_subject"].(string),
 			NotificationMessage:    selfServiceMap["notification_message"].(string),
 		}
 		if icon, ok := selfServiceMap["self_service_icon"].([]any); ok && len(icon) > 0 {
 			iconMap := icon[0].(map[string]any)
-			selfService.SelfServiceIcon = jamfpro.MobileDeviceApplicationSubsetIcon{
+			selfService.SelfServiceIcon = mobile_device_applications.SubsetIcon{
 				ID:   iconMap["id"].(int),
 				Name: iconMap["filename"].(string),
 				URI:  iconMap["uri"].(string),
@@ -89,19 +89,18 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication
 		resource.SelfService = selfService
 	}
 
+	// Always send both elements, empty when not configured, so removing a block clears it in Jamf.
+	resource.VPP = &mobile_device_applications.SubsetVPP{}
 	if v, ok := d.GetOk("vpp"); ok && len(v.([]any)) > 0 {
 		vppMap := v.([]any)[0].(map[string]any)
-		resource.VPP = jamfpro.MobileDeviceApplicationSubsetGeneralVPP{
-			AssignVPPDeviceBasedLicenses: jamfpro.BoolPtr(vppMap["assign_vpp_device_based_licenses"].(bool)),
-			VPPAdminAccountID:            vppMap["vpp_admin_account_id"].(int),
-		}
+		resource.VPP.AssignVPPDeviceBasedLicenses = new(vppMap["assign_vpp_device_based_licenses"].(bool))
+		resource.VPP.VPPAdminAccountID = vppMap["vpp_admin_account_id"].(int)
 	}
 
+	resource.AppConfiguration = &mobile_device_applications.SubsetAppConfiguration{}
 	if v, ok := d.GetOk("app_configuration"); ok && len(v.([]any)) > 0 {
 		appConfigMap := v.([]any)[0].(map[string]any)
-		resource.AppConfiguration = jamfpro.MobileDeviceApplicationSubsetGeneralAppConfiguration{
-			Preferences: appConfigMap["preferences"].(string),
-		}
+		resource.AppConfiguration.Preferences = appConfigMap["preferences"].(string)
 	}
 
 	resourceXML, err := xml.MarshalIndent(resource, "", "  ")
@@ -115,45 +114,45 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceMobileDeviceApplication
 }
 
 // constructMobileDeviceApplicationSubsetScope constructs the scope from the provided schema data.
-func constructMobileDeviceApplicationSubsetScope(d *schema.ResourceData) jamfpro.MobileDeviceApplicationSubsetScope {
-	scope := jamfpro.MobileDeviceApplicationSubsetScope{}
+func constructMobileDeviceApplicationSubsetScope(d *schema.ResourceData) mobile_device_applications.SubsetScope {
+	scope := mobile_device_applications.SubsetScope{}
 	scopeData := d.Get("scope").([]any)[0].(map[string]any)
 
-	scope.AllMobileDevices = jamfpro.BoolPtr(scopeData["all_mobile_devices"].(bool))
-	scope.AllJSSUsers = jamfpro.BoolPtr(scopeData["all_jss_users"].(bool))
+	scope.AllMobileDevices = new(scopeData["all_mobile_devices"].(bool))
+	scope.AllJSSUsers = new(scopeData["all_jss_users"].(bool))
 
-	var mobileDevices []jamfpro.MobileDeviceApplicationSubsetMobileDevice
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetMobileDevice, int](
+	var mobileDevices []mobile_device_applications.ScopeMobileDevice
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeMobileDevice, int](
 		"scope.0.mobile_device_ids", "ID", d, &mobileDevices); err == nil {
 		scope.MobileDevices = mobileDevices
 	}
 
-	var mobileDeviceGroups []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var mobileDeviceGroups []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.mobile_device_group_ids", "ID", d, &mobileDeviceGroups); err == nil {
 		scope.MobileDeviceGroups = mobileDeviceGroups
 	}
 
-	var buildings []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var buildings []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.building_ids", "ID", d, &buildings); err == nil {
 		scope.Buildings = buildings
 	}
 
-	var departments []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var departments []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.department_ids", "ID", d, &departments); err == nil {
 		scope.Departments = departments
 	}
 
-	var jssUsers []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var jssUsers []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.jss_user_ids", "ID", d, &jssUsers); err == nil {
 		scope.JSSUsers = jssUsers
 	}
 
-	var jssUserGroups []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var jssUserGroups []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.jss_user_group_ids", "ID", d, &jssUserGroups); err == nil {
 		scope.JSSUserGroups = jssUserGroups
 	}
@@ -170,23 +169,23 @@ func constructMobileDeviceApplicationSubsetScope(d *schema.ResourceData) jamfpro
 }
 
 // constructLimitations constructs the limitations from the provided schema data.
-func constructLimitations(d *schema.ResourceData) jamfpro.MobileDeviceApplicationSubsetLimitation {
-	limitations := jamfpro.MobileDeviceApplicationSubsetLimitation{}
+func constructLimitations(d *schema.ResourceData) mobile_device_applications.SubsetLimitation {
+	limitations := mobile_device_applications.SubsetLimitation{}
 
-	var users []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, string](
+	var users []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, string](
 		"scope.0.limitations.0.directory_service_or_local_usernames", "Name", d, &users); err == nil {
 		limitations.Users = users
 	}
 
-	var userGroups []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, string](
+	var userGroups []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, string](
 		"scope.0.limitations.0.directory_service_usergroup_names", "Name", d, &userGroups); err == nil {
 		limitations.UserGroups = userGroups
 	}
 
-	var networkSegments []jamfpro.MobileDeviceApplicationSubsetNetworkSegment
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetNetworkSegment, int](
+	var networkSegments []mobile_device_applications.ScopeNetworkSegment
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeNetworkSegment, int](
 		"scope.0.limitations.0.network_segment_ids", "ID", d, &networkSegments); err == nil {
 		limitations.NetworkSegments = networkSegments
 	}
@@ -195,59 +194,59 @@ func constructLimitations(d *schema.ResourceData) jamfpro.MobileDeviceApplicatio
 }
 
 // constructExclusions constructs the exclusions from the provided schema data.
-func constructExclusions(d *schema.ResourceData) jamfpro.MobileDeviceApplicationSubsetExclusion {
-	exclusions := jamfpro.MobileDeviceApplicationSubsetExclusion{}
+func constructExclusions(d *schema.ResourceData) mobile_device_applications.SubsetExclusion {
+	exclusions := mobile_device_applications.SubsetExclusion{}
 
-	var mobileDevices []jamfpro.MobileDeviceApplicationSubsetMobileDevice
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetMobileDevice, int](
+	var mobileDevices []mobile_device_applications.ScopeMobileDevice
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeMobileDevice, int](
 		"scope.0.exclusions.0.mobile_device_ids", "ID", d, &mobileDevices); err == nil {
 		exclusions.MobileDevices = mobileDevices
 	}
 
-	var mobileDeviceGroups []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var mobileDeviceGroups []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.exclusions.0.mobile_device_group_ids", "ID", d, &mobileDeviceGroups); err == nil {
 		exclusions.MobileDeviceGroups = mobileDeviceGroups
 	}
 
-	var users []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, string](
+	var users []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, string](
 		"scope.0.exclusions.0.directory_service_or_local_usernames", "Name", d, &users); err == nil {
 		exclusions.Users = users
 	}
 
-	var userGroups []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, string](
+	var userGroups []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, string](
 		"scope.0.exclusions.0.directory_service_usergroup_names", "Name", d, &userGroups); err == nil {
 		exclusions.UserGroups = userGroups
 	}
 
-	var buildings []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var buildings []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.exclusions.0.building_ids", "ID", d, &buildings); err == nil {
 		exclusions.Buildings = buildings
 	}
 
-	var departments []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var departments []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.exclusions.0.department_ids", "ID", d, &departments); err == nil {
 		exclusions.Departments = departments
 	}
 
-	var networkSegments []jamfpro.MobileDeviceApplicationSubsetNetworkSegment
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetNetworkSegment, int](
+	var networkSegments []mobile_device_applications.ScopeNetworkSegment
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeNetworkSegment, int](
 		"scope.0.exclusions.0.network_segment_ids", "ID", d, &networkSegments); err == nil {
 		exclusions.NetworkSegments = networkSegments
 	}
 
-	var jssUsers []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var jssUsers []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.exclusions.0.jss_user_ids", "ID", d, &jssUsers); err == nil {
 		exclusions.JSSUsers = jssUsers
 	}
 
-	var jssUserGroups []jamfpro.MobileDeviceApplicationSubsetScopeEntity
-	if err := constructors.MapSetToStructs[jamfpro.MobileDeviceApplicationSubsetScopeEntity, int](
+	var jssUserGroups []mobile_device_applications.ScopeEntity
+	if err := constructors.MapSetToStructs[mobile_device_applications.ScopeEntity, int](
 		"scope.0.exclusions.0.jss_user_group_ids", "ID", d, &jssUserGroups); err == nil {
 		exclusions.JSSUserGroups = jssUserGroups
 	}

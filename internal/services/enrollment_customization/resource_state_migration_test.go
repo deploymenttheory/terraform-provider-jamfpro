@@ -185,7 +185,7 @@ func TestConstructorUsesLDAPAccessSet(t *testing.T) {
 	pane := data.Get("ldap_pane").([]any)[0].(map[string]any)
 	payload, err := constructLDAPPane(pane)
 	require.NoError(t, err)
-	require.Len(t, payload.LDAPGroupAccess, 2)
+	require.Len(t, payload.LdapGroupAccess, 2)
 	require.Equal(t, 1, payload.Rank)
 }
 

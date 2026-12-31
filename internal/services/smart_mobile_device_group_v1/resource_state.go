@@ -4,27 +4,27 @@ import (
 	"context"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // state updates the Terraform model with the latest Smart Mobile Device Group V1 information from the Jamf Pro API.
-func state(ctx context.Context, data *smartMobileDeviceGroupV1ResourceModel, resourceID string, resp *jamfpro.ResourceSmartMobileDeviceGroupV1) diag.Diagnostics {
+func state(ctx context.Context, data *smartMobileDeviceGroupV1ResourceModel, resourceID string, resp *mobile_device_groups.ResourceSmartMobileDeviceGroup) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	data.ID = types.StringValue(resourceID)
-	data.Name = types.StringValue(resp.GroupName)
+	data.Name = types.StringValue(resp.Name)
 
-	if resp.GroupDescription == "" && (data.Description.IsNull() || data.Description.IsUnknown()) {
+	if resp.Description == "" && (data.Description.IsNull() || data.Description.IsUnknown()) {
 		data.Description = types.StringNull()
 	} else {
-		data.Description = types.StringValue(resp.GroupDescription)
+		data.Description = types.StringValue(resp.Description)
 	}
 
-	if resp.SiteId != nil && *resp.SiteId != "" {
-		data.SiteID = types.StringValue(*resp.SiteId)
+	if resp.SiteId != "" {
+		data.SiteID = types.StringValue(resp.SiteId)
 	} else {
 		data.SiteID = types.StringNull()
 	}

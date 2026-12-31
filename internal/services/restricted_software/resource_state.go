@@ -3,13 +3,13 @@ package restricted_software
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/restricted_software"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest RestrictedSoftware information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceRestrictedSoftware) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *restricted_software.ResourceRestrictedSoftware) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	if err := d.Set("id", strconv.Itoa(resp.General.ID)); err != nil {
@@ -22,7 +22,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceRestrictedSoftwar
 }
 
 // stateGeneral reads response and states general/root level items
-func stateGeneral(d *schema.ResourceData, resp *jamfpro.ResourceRestrictedSoftware, diags *diag.Diagnostics) {
+func stateGeneral(d *schema.ResourceData, resp *restricted_software.ResourceRestrictedSoftware, diags *diag.Diagnostics) {
 	var err error
 
 	err = d.Set("name", resp.General.Name)
@@ -65,7 +65,7 @@ func stateGeneral(d *schema.ResourceData, resp *jamfpro.ResourceRestrictedSoftwa
 		*diags = append(*diags, diag.FromErr(err)...)
 	}
 }
-func stateScope(d *schema.ResourceData, resp *jamfpro.ResourceRestrictedSoftware, diags *diag.Diagnostics) {
+func stateScope(d *schema.ResourceData, resp *restricted_software.ResourceRestrictedSoftware, diags *diag.Diagnostics) {
 	var err error
 
 	out_scope := make([]map[string]any, 0, 1)

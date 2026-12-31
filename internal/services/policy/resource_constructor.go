@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/policies"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/constructors"
 	sharedschemas "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/shared_schemas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // constructPolicy builds the policy object from the HCL. It's composed of several sub-objects, each with their own schema.
-func construct(d *schema.ResourceData) (*jamfpro.ResourcePolicy, error) {
+func construct(d *schema.ResourceData) (*policies.ResourcePolicy, error) {
 	var err error
-	resource := &jamfpro.ResourcePolicy{}
+	resource := &policies.ResourcePolicy{}
 
 	constructGeneral(d, resource)
 
@@ -38,8 +38,8 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourcePolicy, error) {
 }
 
 // constructGeneral builds the general settings of the jamf pro policy from the HCL.
-func constructGeneral(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
-	resource.General = jamfpro.PolicySubsetGeneral{
+func constructGeneral(d *schema.ResourceData, resource *policies.ResourcePolicy) {
+	resource.General = policies.PolicySubsetGeneral{
 		Name:                       d.Get("name").(string),
 		Enabled:                    d.Get("enabled").(bool),
 		TriggerCheckin:             d.Get("trigger_checkin").(bool),
@@ -57,18 +57,18 @@ func constructGeneral(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) 
 		NetworkRequirements:        d.Get("network_requirements").(string),
 	}
 
-	resource.General.Category = sharedschemas.ConstructSharedResourceCategory(d.Get("category_id").(int))
+	resource.General.Category = sharedschemas.ConstructSharedResourceCategoryV2(d.Get("category_id").(int))
 
 	setDateTimeLimitations(d, resource)
 
 	setNetworkLimitations(d, resource)
 
-	resource.General.Site = sharedschemas.ConstructSharedResourceSite(d.Get("site_id").(int))
+	resource.General.Site = sharedschemas.ConstructSharedResourceSiteV2(d.Get("site_id").(int))
 
 }
 
 // Helper function to set DateTime Limitations
-func setDateTimeLimitations(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func setDateTimeLimitations(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	if dateTimeLimitations, ok := d.GetOk("date_time_limitations"); ok {
 		dateTimeLimitationsList := dateTimeLimitations.([]any)
 		if len(dateTimeLimitationsList) > 0 {
@@ -81,7 +81,7 @@ func setDateTimeLimitations(d *schema.ResourceData, resource *jamfpro.ResourcePo
 				}
 			}
 
-			resource.General.DateTimeLimitations = &jamfpro.PolicySubsetGeneralDateTimeLimitations{
+			resource.General.DateTimeLimitations = &policies.PolicySubsetGeneralDateTimeLimitations{
 				ActivationDate:      dateTimeLimitationsMap["activation_date"].(string),
 				ActivationDateEpoch: dateTimeLimitationsMap["activation_date_epoch"].(int),
 				ActivationDateUTC:   dateTimeLimitationsMap["activation_date_utc"].(string),
@@ -97,12 +97,12 @@ func setDateTimeLimitations(d *schema.ResourceData, resource *jamfpro.ResourcePo
 }
 
 // Helper function to set Network Limitations
-func setNetworkLimitations(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func setNetworkLimitations(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	if networkLimitations, ok := d.GetOk("network_limitations"); ok {
 		networkLimitationsList := networkLimitations.([]any)
 		if len(networkLimitationsList) > 0 {
 			networkLimitationsMap := networkLimitationsList[0].(map[string]any)
-			resource.General.NetworkLimitations = &jamfpro.PolicySubsetGeneralNetworkLimitations{
+			resource.General.NetworkLimitations = &policies.PolicySubsetGeneralNetworkLimitations{
 				MinimumNetworkConnection: networkLimitationsMap["minimum_network_connection"].(string),
 				AnyIPAddress:             networkLimitationsMap["any_ip_address"].(bool),
 			}
@@ -111,7 +111,7 @@ func setNetworkLimitations(d *schema.ResourceData, resource *jamfpro.ResourcePol
 }
 
 // Pulls "scope" settings from HCL and packages into object
-func constructScope(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) error {
+func constructScope(d *schema.ResourceData, resource *policies.ResourcePolicy) error {
 	var err error
 
 	if len(d.Get("scope").([]any)) == 0 {
@@ -119,13 +119,13 @@ func constructScope(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) er
 	}
 
 	// Targets
-	resource.Scope = jamfpro.PolicySubsetScope{
-		Computers:      &[]jamfpro.PolicySubsetComputer{},
-		ComputerGroups: &[]jamfpro.PolicySubsetComputerGroup{},
-		JSSUsers:       &[]jamfpro.PolicySubsetJSSUser{},
-		JSSUserGroups:  &[]jamfpro.PolicySubsetJSSUserGroup{},
-		Buildings:      &[]jamfpro.PolicySubsetBuilding{},
-		Departments:    &[]jamfpro.PolicySubsetDepartment{},
+	resource.Scope = policies.PolicySubsetScope{
+		Computers:      &[]policies.PolicySubsetComputer{},
+		ComputerGroups: &[]policies.PolicySubsetComputerGroup{},
+		JSSUsers:       &[]policies.PolicySubsetJSSUser{},
+		JSSUserGroups:  &[]policies.PolicySubsetJSSUserGroup{},
+		Buildings:      &[]policies.PolicySubsetBuilding{},
+		Departments:    &[]policies.PolicySubsetDepartment{},
 	}
 
 	// Bools
@@ -133,69 +133,69 @@ func constructScope(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) er
 	resource.Scope.AllJSSUsers = d.Get("scope.0.all_jss_users").(bool)
 
 	// Computers
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetComputer, int]("scope.0.computer_ids", "ID", d, resource.Scope.Computers)
+	err = constructors.MapSetToStructs[policies.PolicySubsetComputer, int]("scope.0.computer_ids", "ID", d, resource.Scope.Computers)
 	if err != nil {
 		return err
 	}
 
 	// Computer Groups
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetComputerGroup, int]("scope.0.computer_group_ids", "ID", d, resource.Scope.ComputerGroups)
+	err = constructors.MapSetToStructs[policies.PolicySubsetComputerGroup, int]("scope.0.computer_group_ids", "ID", d, resource.Scope.ComputerGroups)
 	if err != nil {
 		return err
 	}
 
 	// JSS Users
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetJSSUser, int]("scope.0.jss_user_ids", "ID", d, resource.Scope.JSSUsers)
+	err = constructors.MapSetToStructs[policies.PolicySubsetJSSUser, int]("scope.0.jss_user_ids", "ID", d, resource.Scope.JSSUsers)
 	if err != nil {
 		return err
 	}
 
 	// JSS User Groups
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetJSSUserGroup, int]("scope.0.jss_user_group_ids", "ID", d, resource.Scope.JSSUserGroups)
+	err = constructors.MapSetToStructs[policies.PolicySubsetJSSUserGroup, int]("scope.0.jss_user_group_ids", "ID", d, resource.Scope.JSSUserGroups)
 	if err != nil {
 		return err
 	}
 
 	// Buildings
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetBuilding, int]("scope.0.building_ids", "ID", d, resource.Scope.Buildings)
+	err = constructors.MapSetToStructs[policies.PolicySubsetBuilding, int]("scope.0.building_ids", "ID", d, resource.Scope.Buildings)
 	if err != nil {
 		return err
 	}
 
 	// Departments
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetDepartment, int]("scope.0.department_ids", "ID", d, resource.Scope.Departments)
+	err = constructors.MapSetToStructs[policies.PolicySubsetDepartment, int]("scope.0.department_ids", "ID", d, resource.Scope.Departments)
 	if err != nil {
 		return err
 	}
 
 	// Limitations
-	resource.Scope.Limitations = &jamfpro.PolicySubsetScopeLimitations{
-		Users:           &[]jamfpro.PolicySubsetUser{},
-		UserGroups:      &[]jamfpro.PolicySubsetUserGroup{},
-		NetworkSegments: &[]jamfpro.PolicySubsetNetworkSegment{},
-		IBeacons:        &[]jamfpro.PolicySubsetIBeacon{},
+	resource.Scope.Limitations = &policies.PolicySubsetScopeLimitations{
+		Users:           &[]policies.PolicySubsetUser{},
+		UserGroups:      &[]policies.PolicySubsetUserGroup{},
+		NetworkSegments: &[]policies.PolicySubsetNetworkSegment{},
+		IBeacons:        &[]policies.PolicySubsetIBeacon{},
 	}
 
 	// Network Segments
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetNetworkSegment, int]("scope.0.limitations.0.network_segment_ids", "ID", d, resource.Scope.Limitations.NetworkSegments)
+	err = constructors.MapSetToStructs[policies.PolicySubsetNetworkSegment, int]("scope.0.limitations.0.network_segment_ids", "ID", d, resource.Scope.Limitations.NetworkSegments)
 	if err != nil {
 		return err
 	}
 
 	// IBeacons
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetIBeacon, int]("scope.0.limitations.0.ibeacon_ids", "ID", d, resource.Scope.Limitations.IBeacons)
+	err = constructors.MapSetToStructs[policies.PolicySubsetIBeacon, int]("scope.0.limitations.0.ibeacon_ids", "ID", d, resource.Scope.Limitations.IBeacons)
 	if err != nil {
 		return err
 	}
 
 	// Users
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetUser, string]("scope.0.limitations.0.directory_service_or_local_usernames", "Name", d, resource.Scope.Limitations.Users)
+	err = constructors.MapSetToStructs[policies.PolicySubsetUser, string]("scope.0.limitations.0.directory_service_or_local_usernames", "Name", d, resource.Scope.Limitations.Users)
 	if err != nil {
 		return err
 	}
 
 	// User Groups
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetUserGroup, string]("scope.0.limitations.0.directory_service_usergroup_names", "Name", d, resource.Scope.Limitations.UserGroups)
+	err = constructors.MapSetToStructs[policies.PolicySubsetUserGroup, string]("scope.0.limitations.0.directory_service_usergroup_names", "Name", d, resource.Scope.Limitations.UserGroups)
 	if err != nil {
 		return err
 	}
@@ -205,75 +205,75 @@ func constructScope(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) er
 	// Exclusions
 
 	// TODO I don't really want this here but it won't work without it. I think it's defeating the purpose of the struct layout slightly.
-	resource.Scope.Exclusions = &jamfpro.PolicySubsetScopeExclusions{
-		Computers:       &[]jamfpro.PolicySubsetComputer{},
-		ComputerGroups:  &[]jamfpro.PolicySubsetComputerGroup{},
-		Users:           &[]jamfpro.PolicySubsetUser{},
-		UserGroups:      &[]jamfpro.PolicySubsetUserGroup{},
-		Buildings:       &[]jamfpro.PolicySubsetBuilding{},
-		Departments:     &[]jamfpro.PolicySubsetDepartment{},
-		NetworkSegments: &[]jamfpro.PolicySubsetNetworkSegment{},
-		JSSUsers:        &[]jamfpro.PolicySubsetJSSUser{},
-		JSSUserGroups:   &[]jamfpro.PolicySubsetJSSUserGroup{},
-		IBeacons:        &[]jamfpro.PolicySubsetIBeacon{},
+	resource.Scope.Exclusions = &policies.PolicySubsetScopeExclusions{
+		Computers:       &[]policies.PolicySubsetComputer{},
+		ComputerGroups:  &[]policies.PolicySubsetComputerGroup{},
+		Users:           &[]policies.PolicySubsetUser{},
+		UserGroups:      &[]policies.PolicySubsetUserGroup{},
+		Buildings:       &[]policies.PolicySubsetBuilding{},
+		Departments:     &[]policies.PolicySubsetDepartment{},
+		NetworkSegments: &[]policies.PolicySubsetNetworkSegment{},
+		JSSUsers:        &[]policies.PolicySubsetJSSUser{},
+		JSSUserGroups:   &[]policies.PolicySubsetJSSUserGroup{},
+		IBeacons:        &[]policies.PolicySubsetIBeacon{},
 	}
 
 	// Computers
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetComputer, int]("scope.0.exclusions.0.computer_ids", "ID", d, resource.Scope.Exclusions.Computers)
+	err = constructors.MapSetToStructs[policies.PolicySubsetComputer, int]("scope.0.exclusions.0.computer_ids", "ID", d, resource.Scope.Exclusions.Computers)
 	if err != nil {
 		return err
 	}
 
 	// Computer Groups
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetComputerGroup, int]("scope.0.exclusions.0.computer_group_ids", "ID", d, resource.Scope.Exclusions.ComputerGroups)
+	err = constructors.MapSetToStructs[policies.PolicySubsetComputerGroup, int]("scope.0.exclusions.0.computer_group_ids", "ID", d, resource.Scope.Exclusions.ComputerGroups)
 	if err != nil {
 		return err
 	}
 
 	// Users
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetUser, string]("scope.0.exclusions.0.directory_service_or_local_usernames", "Name", d, resource.Scope.Exclusions.Users)
+	err = constructors.MapSetToStructs[policies.PolicySubsetUser, string]("scope.0.exclusions.0.directory_service_or_local_usernames", "Name", d, resource.Scope.Exclusions.Users)
 	if err != nil {
 		return err
 	}
 
 	// User Groups
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetUserGroup, string]("scope.0.exclusions.0.directory_service_usergroup_names", "Name", d, resource.Scope.Exclusions.UserGroups)
+	err = constructors.MapSetToStructs[policies.PolicySubsetUserGroup, string]("scope.0.exclusions.0.directory_service_usergroup_names", "Name", d, resource.Scope.Exclusions.UserGroups)
 	if err != nil {
 		return err
 	}
 
 	// Buildings
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetBuilding, int]("scope.0.exclusions.0.building_ids", "ID", d, resource.Scope.Exclusions.Buildings)
+	err = constructors.MapSetToStructs[policies.PolicySubsetBuilding, int]("scope.0.exclusions.0.building_ids", "ID", d, resource.Scope.Exclusions.Buildings)
 	if err != nil {
 		return err
 	}
 
 	// Departments
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetDepartment, int]("scope.0.exclusions.0.department_ids", "ID", d, resource.Scope.Exclusions.Departments)
+	err = constructors.MapSetToStructs[policies.PolicySubsetDepartment, int]("scope.0.exclusions.0.department_ids", "ID", d, resource.Scope.Exclusions.Departments)
 	if err != nil {
 		return err
 	}
 
 	// Network Segments
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetNetworkSegment, int]("scope.0.exclusions.0.network_segment_ids", "ID", d, resource.Scope.Exclusions.NetworkSegments)
+	err = constructors.MapSetToStructs[policies.PolicySubsetNetworkSegment, int]("scope.0.exclusions.0.network_segment_ids", "ID", d, resource.Scope.Exclusions.NetworkSegments)
 	if err != nil {
 		return err
 	}
 
 	// JSS Users
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetJSSUser, int]("scope.0.exclusions.0.jss_user_ids", "ID", d, resource.Scope.Exclusions.JSSUsers)
+	err = constructors.MapSetToStructs[policies.PolicySubsetJSSUser, int]("scope.0.exclusions.0.jss_user_ids", "ID", d, resource.Scope.Exclusions.JSSUsers)
 	if err != nil {
 		return err
 	}
 
 	// JSS User Groups
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetJSSUserGroup, int]("scope.0.exclusions.0.jss_user_group_ids", "ID", d, resource.Scope.Exclusions.JSSUserGroups)
+	err = constructors.MapSetToStructs[policies.PolicySubsetJSSUserGroup, int]("scope.0.exclusions.0.jss_user_group_ids", "ID", d, resource.Scope.Exclusions.JSSUserGroups)
 	if err != nil {
 		return err
 	}
 
 	// IBeacons
-	err = constructors.MapSetToStructs[jamfpro.PolicySubsetIBeacon, int]("scope.0.exclusions.0.ibeacon_ids", "ID", d, resource.Scope.Exclusions.IBeacons)
+	err = constructors.MapSetToStructs[policies.PolicySubsetIBeacon, int]("scope.0.exclusions.0.ibeacon_ids", "ID", d, resource.Scope.Exclusions.IBeacons)
 	if err != nil {
 		return err
 	}
@@ -282,7 +282,7 @@ func constructScope(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) er
 }
 
 // Pulls "self service" settings from HCL and packages into object
-func constructSelfService(d *schema.ResourceData, out *jamfpro.ResourcePolicy) {
+func constructSelfService(d *schema.ResourceData, out *policies.ResourcePolicy) {
 	if len(d.Get("self_service").([]any)) == 0 {
 		return
 	}
@@ -290,18 +290,21 @@ func constructSelfService(d *schema.ResourceData, out *jamfpro.ResourcePolicy) {
 	useForSelfService := d.Get("self_service.0.use_for_self_service").(bool)
 	notification := d.Get("self_service.0.notification").(bool)
 
-	out.SelfService = jamfpro.PolicySubsetSelfService{
+	out.SelfService = policies.PolicySubsetSelfService{
 		UseForSelfService:           useForSelfService,
 		SelfServiceDisplayName:      d.Get("self_service.0.self_service_display_name").(string),
 		InstallButtonText:           d.Get("self_service.0.install_button_text").(string),
 		ReinstallButtonText:         d.Get("self_service.0.reinstall_button_text").(string),
 		SelfServiceDescription:      d.Get("self_service.0.self_service_description").(string),
 		ForceUsersToViewDescription: d.Get("self_service.0.force_users_to_view_description").(bool),
-		SelfServiceIcon: &jamfpro.SharedResourceSelfServiceIcon{
-			ID: d.Get("self_service.0.self_service_icon_id").(int),
-		},
-		FeatureOnMainPage: d.Get("self_service.0.feature_on_main_page").(bool),
-		Notification:      notification,
+		FeatureOnMainPage:           d.Get("self_service.0.feature_on_main_page").(bool),
+		Notification:                notification,
+	}
+
+	// The SDK's icon type always sends its id, and Jamf answers 409 to id 0,
+	// so the icon is left out when none is set.
+	if iconID := d.Get("self_service.0.self_service_icon_id").(int); iconID != 0 {
+		out.SelfService.SelfServiceIcon = &policies.PolicySubsetSelfServiceIcon{ID: iconID}
 	}
 
 	if notification {
@@ -318,7 +321,7 @@ func constructSelfService(d *schema.ResourceData, out *jamfpro.ResourcePolicy) {
 	categories := d.Get("self_service.0.self_service_category")
 	if categories != nil {
 		for _, v := range categories.(*schema.Set).List() {
-			out.SelfService.SelfServiceCategories = append(out.SelfService.SelfServiceCategories, jamfpro.PolicySubsetSelfServiceCategory{
+			out.SelfService.SelfServiceCategories = append(out.SelfService.SelfServiceCategories, policies.PolicySubsetSelfServiceCategory{
 				ID:        v.(map[string]any)["id"].(int),
 				FeatureIn: v.(map[string]any)["feature_in"].(bool),
 				DisplayIn: v.(map[string]any)["display_in"].(bool),
@@ -329,7 +332,7 @@ func constructSelfService(d *schema.ResourceData, out *jamfpro.ResourcePolicy) {
 }
 
 // constructPayloads builds the policy payload(s) from the HCL
-func constructPayloads(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloads(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	constructPayloadPackages(d, resource)
 	constructPayloadScripts(d, resource)
 	constructPayloadDiskEncryption(d, resource)
@@ -343,17 +346,17 @@ func constructPayloads(d *schema.ResourceData, resource *jamfpro.ResourcePolicy)
 }
 
 // constructPayloadPackages builds the packages payload settings of the policy.
-func constructPayloadPackages(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadPackages(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.packages.0")
 	if len(hcl.(map[string]any)) == 0 {
 		return
 	}
-	var payload jamfpro.PolicySubsetPackageConfiguration
+	var payload policies.PolicySubsetPackageConfiguration
 	payload.DistributionPoint = hcl.(map[string]any)["distribution_point"].(string)
 	packageList := hcl.(map[string]any)["package"].(*schema.Set).List()
 
 	for _, v := range packageList {
-		payload.Packages = append(payload.Packages, jamfpro.PolicySubsetPackageConfigurationPackage{
+		payload.Packages = append(payload.Packages, policies.PolicySubsetPackageConfigurationPackage{
 			ID:                v.(map[string]any)["id"].(int),
 			Action:            v.(map[string]any)["action"].(string),
 			FillUserTemplate:  v.(map[string]any)["fill_user_template"].(bool),
@@ -365,15 +368,15 @@ func constructPayloadPackages(d *schema.ResourceData, resource *jamfpro.Resource
 }
 
 // Pulls "script" settings from HCL and packages them into the resource.
-func constructPayloadScripts(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadScripts(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.scripts")
 	if hcl == nil || hcl.(*schema.Set).Len() == 0 {
 		return
 	}
 
-	var payloads []jamfpro.PolicySubsetScript
+	var payloads []policies.PolicySubsetScript
 	for _, v := range hcl.(*schema.Set).List() {
-		payloads = append(payloads, jamfpro.PolicySubsetScript{
+		payloads = append(payloads, policies.PolicySubsetScript{
 			ID:          v.(map[string]any)["id"].(string),
 			Priority:    v.(map[string]any)["priority"].(string),
 			Parameter4:  v.(map[string]any)["parameter4"].(string),
@@ -391,16 +394,16 @@ func constructPayloadScripts(d *schema.ResourceData, resource *jamfpro.ResourceP
 }
 
 // Pulls "disk encryption" settings from HCL and packages them into the resource.
-func constructPayloadDiskEncryption(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadDiskEncryption(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.disk_encryption")
 	if hcl == nil || len(hcl.([]any)) == 0 {
-		outBlock := new(jamfpro.PolicySubsetDiskEncryption)
+		outBlock := new(policies.PolicySubsetDiskEncryption)
 		outBlock.RemediateKeyType = "Individual"
 		resource.DiskEncryption = *outBlock
 		return
 	}
 
-	outBlock := new(jamfpro.PolicySubsetDiskEncryption)
+	outBlock := new(policies.PolicySubsetDiskEncryption)
 	data := hcl.([]any)[0].(map[string]any)
 
 	outBlock.Action = data["action"].(string)
@@ -414,17 +417,17 @@ func constructPayloadDiskEncryption(d *schema.ResourceData, resource *jamfpro.Re
 }
 
 // Pulls "printers" settings from HCL and packages them into the resource.
-func constructPayloadPrinters(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadPrinters(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.printers")
 	if hcl == nil || len(hcl.([]any)) == 0 {
 		return
 	}
 
-	outBlock := new(jamfpro.PolicySubsetPrinters)
-	outBlock.Printer = []jamfpro.PolicySubsetPrinter{}
+	outBlock := new(policies.PolicySubsetPrinters)
+	outBlock.Printer = []policies.PolicySubsetPrinter{}
 	payload := outBlock.Printer
 	for _, v := range hcl.([]any) {
-		payload = append(payload, jamfpro.PolicySubsetPrinter{
+		payload = append(payload, policies.PolicySubsetPrinter{
 			ID:          v.(map[string]any)["id"].(int),
 			Name:        v.(map[string]any)["name"].(string),
 			Action:      v.(map[string]any)["action"].(string),
@@ -438,16 +441,16 @@ func constructPayloadPrinters(d *schema.ResourceData, resource *jamfpro.Resource
 }
 
 // constructPayloadDockItems builds the dock items payload settings of the policy.
-func constructPayloadDockItems(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadDockItems(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.dock_items")
 	if hcl == nil || len(hcl.([]any)) == 0 {
 		return
 	}
 
-	var payload []jamfpro.PolicySubsetDockItem
+	var payload []policies.PolicySubsetDockItem
 
 	for _, v := range hcl.([]any) {
-		newObj := jamfpro.PolicySubsetDockItem{
+		newObj := policies.PolicySubsetDockItem{
 			ID:     v.(map[string]any)["id"].(int),
 			Name:   v.(map[string]any)["name"].(string),
 			Action: v.(map[string]any)["action"].(string),
@@ -460,13 +463,13 @@ func constructPayloadDockItems(d *schema.ResourceData, resource *jamfpro.Resourc
 }
 
 // constructPayloadAccountMaintenance builds the account maintenance payload settings of the policy.
-func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.account_maintenance")
 	if hcl == nil || len(hcl.([]any)) == 0 {
 		return
 	}
 
-	outBlock := new(jamfpro.PolicySubsetAccountMaintenance)
+	outBlock := new(policies.PolicySubsetAccountMaintenance)
 
 	for _, v := range hcl.([]any) {
 		data := v.(map[string]any)
@@ -476,10 +479,10 @@ func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *jamfpr
 			localAccountsList := localAccounts.([]any)
 			if len(localAccountsList) > 0 {
 				accountsData := localAccountsList[0].(map[string]any)["account"].(*schema.Set).List()
-				accounts := []jamfpro.PolicySubsetAccountMaintenanceAccount{}
+				accounts := []policies.PolicySubsetAccountMaintenanceAccount{}
 				for _, account := range accountsData {
 					accountData := account.(map[string]any)
-					accounts = append(accounts, jamfpro.PolicySubsetAccountMaintenanceAccount{
+					accounts = append(accounts, policies.PolicySubsetAccountMaintenanceAccount{
 						Action:                 accountData["action"].(string),
 						Username:               accountData["username"].(string),
 						Realname:               accountData["realname"].(string),
@@ -500,13 +503,13 @@ func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *jamfpr
 
 		// Handle directory bindings
 		if directoryBindings, ok := data["directory_bindings"]; ok && len(directoryBindings.([]any)) > 0 {
-			bindings := []jamfpro.PolicySubsetAccountMaintenanceDirectoryBindings{}
+			bindings := []policies.PolicySubsetAccountMaintenanceDirectoryBindings{}
 			for _, bindingGroup := range directoryBindings.([]any) {
 				bindingGroupData := bindingGroup.(map[string]any)
 				bindingItems := bindingGroupData["binding"].(*schema.Set).List()
 				for _, binding := range bindingItems {
 					bindingData := binding.(map[string]any)
-					bindings = append(bindings, jamfpro.PolicySubsetAccountMaintenanceDirectoryBindings{
+					bindings = append(bindings, policies.PolicySubsetAccountMaintenanceDirectoryBindings{
 						Name: bindingData["name"].(string),
 					})
 				}
@@ -521,7 +524,7 @@ func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *jamfpr
 			managementAccountList := managementAccount.([]any)
 			if len(managementAccountList) > 0 {
 				managementAccountData := managementAccountList[0].(map[string]any)
-				outBlock.ManagementAccount = &jamfpro.PolicySubsetAccountMaintenanceManagementAccount{
+				outBlock.ManagementAccount = &policies.PolicySubsetAccountMaintenanceManagementAccount{
 					Action:                managementAccountData["action"].(string),
 					ManagedPassword:       managementAccountData["managed_password"].(string),
 					ManagedPasswordLength: managementAccountData["managed_password_length"].(int),
@@ -534,7 +537,7 @@ func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *jamfpr
 			openFirmwareEfiPasswordList := openFirmwareEfiPassword.([]any)
 			if len(openFirmwareEfiPasswordList) > 0 {
 				openFirmwareEfiPasswordData := openFirmwareEfiPasswordList[0].(map[string]any)
-				outBlock.OpenFirmwareEfiPassword = &jamfpro.PolicySubsetAccountMaintenanceOpenFirmwareEfiPassword{
+				outBlock.OpenFirmwareEfiPassword = &policies.PolicySubsetAccountMaintenanceOpenFirmwareEfiPassword{
 					OfMode:     openFirmwareEfiPasswordData["of_mode"].(string),
 					OfPassword: openFirmwareEfiPasswordData["of_password"].(string),
 				}
@@ -546,18 +549,17 @@ func constructPayloadAccountMaintenance(d *schema.ResourceData, resource *jamfpr
 }
 
 // constructPayloadFilesProcesses builds the files and processes payload settings of the policy.
-func constructPayloadFilesProcesses(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadFilesProcesses(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.files_processes")
 	if hcl == nil || len(hcl.([]any)) == 0 {
 		return
 	}
 
-	outBlock := new(jamfpro.PolicySubsetFilesProcesses)
-	payload := []jamfpro.PolicySubsetFilesProcesses{}
+	payload := []policies.PolicySubsetFilesProcesses{}
 
 	for _, v := range hcl.([]any) {
 		data := v.(map[string]any)
-		payload = append(payload, jamfpro.PolicySubsetFilesProcesses{
+		payload = append(payload, policies.PolicySubsetFilesProcesses{
 			SearchByPath:         data["search_by_path"].(string),
 			DeleteFile:           data["delete_file"].(bool),
 			LocateFile:           data["locate_file"].(string),
@@ -570,25 +572,23 @@ func constructPayloadFilesProcesses(d *schema.ResourceData, resource *jamfpro.Re
 	}
 
 	if len(payload) > 0 {
-		outBlock = &payload[0]
-		resource.FilesProcesses = *outBlock
+		resource.FilesProcesses = payload[0]
 	}
 
 }
 
 // constructPayloadUserInteraction builds the user interaction payload settings of the policy.
-func constructPayloadUserInteraction(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadUserInteraction(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.user_interaction")
 	if hcl == nil || len(hcl.([]any)) == 0 {
 		return
 	}
 
-	outBlock := new(jamfpro.PolicySubsetUserInteraction)
-	payload := []jamfpro.PolicySubsetUserInteraction{}
+	payload := []policies.PolicySubsetUserInteraction{}
 
 	for _, v := range hcl.([]any) {
 		data := v.(map[string]any)
-		payload = append(payload, jamfpro.PolicySubsetUserInteraction{
+		payload = append(payload, policies.PolicySubsetUserInteraction{
 			MessageStart:          data["message_start"].(string),
 			AllowUsersToDefer:     data["allow_users_to_defer"].(bool),
 			AllowDeferralUntilUtc: data["allow_deferral_until_utc"].(string),
@@ -597,22 +597,21 @@ func constructPayloadUserInteraction(d *schema.ResourceData, resource *jamfpro.R
 		})
 	}
 
-	outBlock = &payload[0]
-	resource.UserInteraction = *outBlock
+	resource.UserInteraction = payload[0]
 
 }
 
 // constructPayloadReboot builds the reboot payload settings of the policy.
-func constructPayloadReboot(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadReboot(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.reboot")
 	if len(hcl.([]any)) == 0 {
-		resource.Reboot = jamfpro.PolicySubsetReboot{StartupDisk: "Current Startup Disk"}
+		resource.Reboot = policies.PolicySubsetReboot{StartupDisk: "Current Startup Disk"}
 		return
 	}
 
 	hcl = d.Get("payloads.0.reboot.0")
 
-	var payload jamfpro.PolicySubsetReboot
+	var payload policies.PolicySubsetReboot
 
 	payload.Message = hcl.(map[string]any)["message"].(string)
 	payload.SpecifyStartup = hcl.(map[string]any)["specify_startup"].(string)
@@ -628,18 +627,17 @@ func constructPayloadReboot(d *schema.ResourceData, resource *jamfpro.ResourcePo
 }
 
 // constructPayloadMaintenance builds the maintenance payload settings of the policy.
-func constructPayloadMaintenance(d *schema.ResourceData, resource *jamfpro.ResourcePolicy) {
+func constructPayloadMaintenance(d *schema.ResourceData, resource *policies.ResourcePolicy) {
 	hcl := d.Get("payloads.0.maintenance")
 	if hcl == nil || len(hcl.([]any)) == 0 {
 		return
 	}
 
-	outBlock := new(jamfpro.PolicySubsetMaintenance)
-	payload := []jamfpro.PolicySubsetMaintenance{}
+	payload := []policies.PolicySubsetMaintenance{}
 
 	for _, v := range hcl.([]any) {
 		data := v.(map[string]any)
-		payload = append(payload, jamfpro.PolicySubsetMaintenance{
+		payload = append(payload, policies.PolicySubsetMaintenance{
 			Recon:                    data["recon"].(bool),
 			ResetName:                data["reset_name"].(bool),
 			InstallAllCachedPackages: data["install_all_cached_packages"].(bool),
@@ -653,7 +651,6 @@ func constructPayloadMaintenance(d *schema.ResourceData, resource *jamfpro.Resou
 		})
 	}
 
-	outBlock = &payload[0]
-	resource.Maintenance = *outBlock
+	resource.Maintenance = payload[0]
 
 }

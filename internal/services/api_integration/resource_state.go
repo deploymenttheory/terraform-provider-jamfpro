@@ -4,13 +4,13 @@ package api_integration
 import (
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/api_integrations"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest API Integration information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceApiIntegration) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *api_integrations.ResourceApiIntegration) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	apiIntegrationData := map[string]any{

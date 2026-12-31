@@ -16,7 +16,6 @@ type frameworkProviderModel struct {
 	EnableClientSDKLogs               types.Bool   `tfsdk:"enable_client_sdk_logs"`
 	ClientSDKLogExportPath            types.String `tfsdk:"client_sdk_log_export_path"`
 	HideSensitiveData                 types.Bool   `tfsdk:"hide_sensitive_data"`
-	LoadBalancerLock                  types.Bool   `tfsdk:"jamfpro_load_balancer_lock"`
 	TokenRefreshBufferPeriodSeconds   types.Int64  `tfsdk:"token_refresh_buffer_period_seconds"`
 	MandatoryRequestDelayMilliseconds types.Int64  `tfsdk:"mandatory_request_delay_milliseconds"`
 	CustomCookies                     types.List   `tfsdk:"custom_cookies"`

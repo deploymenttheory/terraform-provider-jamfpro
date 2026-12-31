@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -17,7 +17,7 @@ func TestUpdateWaitsForNewCriterion(t *testing.T) {
 	prior := testModel(t)
 	old, diags := constructResource(context.Background(), &prior)
 	require.False(t, diags.HasError())
-	sdk := &fakeGroupSDK{stale: []*jamfpro.ResourceSmartComputerGroupV3{old}}
+	sdk := &fakeGroupSDK{stale: []*computer_groups.ResourceSmartGroupV3{asResource(old)}}
 	r, definition := testResource(t, sdk)
 	// The write uses its operation deadline, not the delete-confirmation budget.
 	r.deleteConfirmationTimeout = time.Nanosecond
@@ -43,9 +43,9 @@ func TestUpdateStaleReadHonorsDeadlineAndKeepsObservedState(t *testing.T) {
 	prior := testModel(t)
 	old, diags := constructResource(context.Background(), &prior)
 	require.False(t, diags.HasError())
-	sdk := &fakeGroupSDK{stale: make([]*jamfpro.ResourceSmartComputerGroupV3, 1000)}
+	sdk := &fakeGroupSDK{stale: make([]*computer_groups.ResourceSmartGroupV3, 1000)}
 	for i := range sdk.stale {
-		sdk.stale[i] = old
+		sdk.stale[i] = asResource(old)
 	}
 	r, definition := testResource(t, sdk)
 	plan := testModel(t)

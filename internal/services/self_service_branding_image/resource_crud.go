@@ -7,7 +7,8 @@ import (
 	"net/url"
 	"path"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/self_service_branding_upload"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/files"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -28,7 +29,7 @@ var (
 // from the URL).
 // Extract the final path segment from the returned URL (e.g. .../download/5 -> 5)
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	filePath, err := construct(d)
@@ -36,10 +37,10 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		return diag.FromErr(fmt.Errorf("%s: %w", ErrFailedConstruct.Error(), err))
 	}
 
-	var uploadResponse *jamfpro.ResponseSelfServiceBrandingImage
+	var uploadResponse *self_service_branding_upload.ResourceBrandingImage
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		uploadResponse, apiErr = client.UploadSelfServiceBrandingImage(filePath)
+		uploadResponse, _, apiErr = client.JamfProAPI.SelfServiceBrandingUpload.UploadFromFile(ctx, filePath)
 		if apiErr != nil {
 			return retry.RetryableError(fmt.Errorf("%s: %w", ErrUploadFailed.Error(), apiErr))
 		}

@@ -5,12 +5,26 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/mobile_device_groups"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"resty.dev/v3"
 )
+
+// findByName lets the server match the name, unescaped, so wildcards and case behave as they always have.
+func findByName(
+	ctx context.Context,
+	list func(context.Context, map[string]string) (*mobile_device_groups.ListSmartResponse, *resty.Response, error),
+	name string,
+) ([]mobile_device_groups.ResourceSmartMobileDeviceGroup, error) {
+	result, _, err := list(ctx, map[string]string{"filter": fmt.Sprintf("groupName==\"%s\"", name)})
+	if err != nil {
+		return nil, err
+	}
+	return result.Results, nil
+}
 
 // Read fetches the smart mobile device group data from Jamf Pro.
 func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -24,12 +38,12 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 	resourceID := data.ID.ValueString()
 	name := data.Name.ValueString()
 
-	var resource *jamfpro.ResourceSmartMobileDeviceGroupV1
+	var resource *mobile_device_groups.ResourceSmartMobileDeviceGroup
 
 	switch {
 	case resourceID != "":
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
-		fetchedResource, err := d.client.GetSmartMobileDeviceGroupByIDV1(resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Mobile Device Group",
@@ -47,7 +61,7 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 		resource = fetchedResource
 	case name != "":
 		tflog.Debug(ctx, fmt.Sprintf("Looking up Smart Mobile Device Group by name: %s", name))
-		listItem, err := d.client.GetSmartMobileDeviceGroupByNameV1(name)
+		matches, err := findByName(ctx, d.client.JamfProAPI.MobileDeviceGroups.ListSmartV1, name) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Finding Smart Mobile Device Group",
@@ -55,16 +69,16 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 			)
 			return
 		}
-		if listItem == nil {
+		if len(matches) == 0 {
 			resp.Diagnostics.AddError(
 				"Resource Not Found",
 				fmt.Sprintf("Smart Mobile Device Group with name '%s' was not found", name),
 			)
 			return
 		}
-		resourceID = listItem.GroupID
+		resourceID = matches[0].ID
 		tflog.Debug(ctx, fmt.Sprintf("Reading Smart Mobile Device Group by ID: %s", resourceID))
-		fetchedResource, err := d.client.GetSmartMobileDeviceGroupByIDV1(resourceID)
+		fetchedResource, _, err := d.client.JamfProAPI.MobileDeviceGroups.GetSmartByIDV1(ctx, resourceID) //nolint:staticcheck // this data source reads the v1 endpoint, the same one its resource writes to
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error Reading Smart Mobile Device Group",
@@ -90,16 +104,16 @@ func (d *smartMobileDeviceGroupV1FrameworkDataSource) Read(ctx context.Context, 
 
 	data.ID = types.StringValue(resourceID)
 
-	data.Name = types.StringValue(resource.GroupName)
+	data.Name = types.StringValue(resource.Name)
 
-	if resource.GroupDescription != "" {
-		data.Description = types.StringValue(resource.GroupDescription)
+	if resource.Description != "" {
+		data.Description = types.StringValue(resource.Description)
 	} else {
 		data.Description = types.StringNull()
 	}
 
-	if resource.SiteId != nil && *resource.SiteId != "" {
-		data.SiteID = types.StringValue(*resource.SiteId)
+	if resource.SiteId != "" {
+		data.SiteID = types.StringValue(resource.SiteId)
 	} else {
 		data.SiteID = types.StringNull()
 	}

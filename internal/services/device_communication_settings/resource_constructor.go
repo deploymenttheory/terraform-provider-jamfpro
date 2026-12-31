@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/device_communication_settings"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func construct(d *schema.ResourceData) (*jamfpro.ResourceDeviceCommunicationSettings, error) {
-	resource := &jamfpro.ResourceDeviceCommunicationSettings{
+func construct(d *schema.ResourceData) (*device_communication_settings.ResourceDeviceCommunicationSettings, error) {
+	resource := &device_communication_settings.ResourceDeviceCommunicationSettings{
 		AutoRenewMobileDeviceMdmProfileWhenCaRenewed:                  d.Get("auto_renew_mobile_device_mdm_profile_when_ca_renewed").(bool),
 		AutoRenewMobileDeviceMdmProfileWhenDeviceIdentityCertExpiring: d.Get("auto_renew_mobile_device_mdm_profile_when_device_identity_cert_expiring").(bool),
 		AutoRenewComputerMdmProfileWhenCaRenewed:                      d.Get("auto_renew_computer_mdm_profile_when_ca_renewed").(bool),

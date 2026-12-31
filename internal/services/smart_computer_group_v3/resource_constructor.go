@@ -5,14 +5,16 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	classic_computer_groups "github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/shared/models"
 	schemahelpers "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/schema/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
 func constructResource(
 	ctx context.Context, data *smartComputerGroupV3ResourceModel,
-) (*jamfpro.ResourceSmartComputerGroupV3, diag.Diagnostics) {
+) (*computer_groups.RequestSmartGroupV3, diag.Diagnostics) {
 	criteria, diags := schemahelpers.Expand[criterionModel](ctx, data.Criteria)
 	if diags.HasError() {
 		return nil, diags
@@ -21,12 +23,12 @@ func constructResource(
 	if siteID == "" {
 		siteID = "-1"
 	}
-	result := &jamfpro.ResourceSmartComputerGroupV3{
-		Name: data.Name.ValueString(), Description: data.Description.ValueString(), SiteID: &siteID,
-		Criteria: make([]jamfpro.SubsetComputerSmartGroupCriteriaV3, 0, len(criteria)),
+	result := &computer_groups.RequestSmartGroupV3{
+		Name: data.Name.ValueString(), Description: data.Description.ValueString(), SiteID: siteID,
+		Criteria: make([]computer_groups.CriterionV3, 0, len(criteria)),
 	}
 	for _, criterion := range criteria {
-		result.Criteria = append(result.Criteria, jamfpro.SubsetComputerSmartGroupCriteriaV3{
+		result.Criteria = append(result.Criteria, computer_groups.CriterionV3{
 			Name: criterion.Name.ValueString(), Priority: int(criterion.Priority.ValueInt64()),
 			AndOr: criterion.AndOr.ValueString(), SearchType: criterion.SearchType.ValueString(),
 			Value: criterion.Value.ValueString(), OpeningParen: criterion.OpeningParen.ValueBool(),
@@ -36,19 +38,19 @@ func constructResource(
 	return result, diags
 }
 
-func constructClassic(input *jamfpro.ResourceSmartComputerGroupV3) (*jamfpro.ResourceComputerGroup, error) {
+func constructClassic(input *computer_groups.RequestSmartGroupV3) (*classic_computer_groups.RequestComputerGroup, error) {
 	siteID, err := strconv.Atoi(normalizedSiteID(input.SiteID))
 	if err != nil {
 		return nil, fmt.Errorf("parse site ID: %w", err)
 	}
-	criteria := make([]jamfpro.SharedSubsetCriteria, 0, len(input.Criteria))
+	criteria := make([]models.SharedSubsetCriteria, 0, len(input.Criteria))
 	for _, criterion := range input.Criteria {
-		criteria = append(criteria, jamfpro.SharedSubsetCriteria(criterion))
+		criteria = append(criteria, models.SharedSubsetCriteria(criterion))
 	}
 	// A single Classic request must carry all criteria, name, and site: splitting
 	// this write would expose an intermediate membership to scoped policies.
-	return &jamfpro.ResourceComputerGroup{
-		Name: input.Name, IsSmart: true, Site: &jamfpro.SharedResourceSite{ID: siteID},
-		Criteria: &jamfpro.ComputerGroupSubsetContainerCriteria{Size: len(criteria), Criterion: &criteria},
+	return &classic_computer_groups.RequestComputerGroup{
+		Name: input.Name, IsSmart: true, Site: &models.SharedResourceSite{ID: siteID},
+		Criteria: &classic_computer_groups.CriteriaContainer{Size: len(criteria), Criterion: criteria},
 	}, nil
 }

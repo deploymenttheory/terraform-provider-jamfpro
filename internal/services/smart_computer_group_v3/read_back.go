@@ -3,9 +3,12 @@ package smart_computer_group_v3
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/computer_groups"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/groups"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	frameworkcrud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/framework_crud"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -16,13 +19,17 @@ import (
 // deadline, retaining the ID and last observed state without replaying writes.
 // SDK reads also avoid Read removing state for a transient 404/410 after a write.
 func (r *smartComputerGroupV3FrameworkResource) waitForWrite(
-	ctx context.Context, id string, desired *jamfpro.ResourceSmartComputerGroupV3, description bool,
-) (*jamfpro.ResourceSmartComputerGroupV3, error) {
+	ctx context.Context, id string, desired *computer_groups.RequestSmartGroupV3, description bool,
+) (*computer_groups.ResourceSmartGroupV3, error) {
 	got, err := frameworkcrud.WaitForWrite(ctx,
-		func(ctx context.Context) (*jamfpro.ResourceSmartComputerGroupV3, error) {
-			return r.client.GetSmartComputerGroupByIDV3WithContext(ctx, id)
+		func(ctx context.Context) (*computer_groups.ResourceSmartGroupV3, error) {
+			got, _, err := r.client.GetSmartByIDV3(ctx, id)
+			if err != nil {
+				return got, fmt.Errorf("get smart computer group v3 %s: %w", id, err)
+			}
+			return got, nil
 		},
-		func(got *jamfpro.ResourceSmartComputerGroupV3) bool {
+		func(got *computer_groups.ResourceSmartGroupV3) bool {
 			return groupReflectsWrite(got, desired, description)
 		},
 		r.pollInterval,
@@ -34,8 +41,8 @@ func (r *smartComputerGroupV3FrameworkResource) waitForWrite(
 }
 
 func (r *smartComputerGroupV3FrameworkResource) completeWrite(
-	ctx context.Context, id string, input *jamfpro.ResourceSmartComputerGroupV3, patchDescription bool,
-) (*jamfpro.ResourceSmartComputerGroupV3, error) {
+	ctx context.Context, id string, input *computer_groups.RequestSmartGroupV3, patchDescription bool,
+) (*computer_groups.ResourceSmartGroupV3, error) {
 	if !patchDescription {
 		return r.waitForWrite(ctx, id, input, true)
 	}
@@ -45,11 +52,19 @@ func (r *smartComputerGroupV3FrameworkResource) completeWrite(
 	if err != nil {
 		return got, err
 	}
-	platformID, err := r.client.GetComputerSmartGroupPlatformIDByJamfProIDWithContext(ctx, id)
+	list, _, err := r.groups.ListV2(ctx, map[string]string{"filter": `groupType=="COMPUTER" and isSmart=="true"`})
 	if err != nil {
 		return got, fmt.Errorf("resolve Platform identifier for description update: %w", err)
 	}
-	if err := r.client.UpdateGroupDescriptionByIDV2WithContext(ctx, platformID, input.Description); err != nil {
+	i := slices.IndexFunc(list.Results, func(g groups.ResourceGroup) bool {
+		return g.GroupJamfProId == id && g.GroupPlatformId != "" && g.GroupType == "COMPUTER"
+	})
+	if i < 0 {
+		return got, fmt.Errorf("resolve Platform identifier for description update: %w: computer group with Jamf Pro ID %s", errors.ErrNotFound, id)
+	}
+	// The pointer sends an empty description too, so it can be cleared.
+	update := &groups.RequestUpdateGroupV2{GroupDescription: &input.Description}
+	if _, _, err := r.groups.UpdateByIDV2(ctx, list.Results[i].GroupPlatformId, update); err != nil {
 		return got, fmt.Errorf("group saved but description update failed: %w", err)
 	}
 	return r.waitForWrite(ctx, id, input, true)
@@ -59,7 +74,7 @@ func (r *smartComputerGroupV3FrameworkResource) waitUntilGone(ctx context.Contex
 	ctx, cancel := context.WithTimeout(ctx, r.deleteConfirmationTimeout)
 	defer cancel()
 	for ctx.Err() == nil {
-		_, err := r.client.GetSmartComputerGroupByIDV3WithContext(ctx, id)
+		_, _, err := r.client.GetSmartByIDV3(ctx, id)
 		if isNotFound(err) {
 			return
 		}

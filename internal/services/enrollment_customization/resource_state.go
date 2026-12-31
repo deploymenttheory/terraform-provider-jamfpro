@@ -2,13 +2,14 @@
 package enrollment_customization
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment_customization_preview"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment_customizations"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest Enrollment Customization information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceEnrollmentCustomization) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *enrollment_customizations.ResourceEnrollmentCustomization) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	// Set main attributes
@@ -46,7 +47,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceEnrollmentCustomi
 }
 
 // stateTextPrestagePane converts API response to Terraform state format
-func stateTextPrestagePane(textPane *jamfpro.ResourceEnrollmentCustomizationTextPane) map[string]any {
+func stateTextPrestagePane(textPane *enrollment_customization_preview.ResourceTextPanel) map[string]any {
 	return map[string]any{
 		"id":                   textPane.ID,
 		"display_name":         textPane.DisplayName,
@@ -60,12 +61,12 @@ func stateTextPrestagePane(textPane *jamfpro.ResourceEnrollmentCustomizationText
 }
 
 // stateLDAPPrestagePane converts API response to Terraform state format
-func stateLDAPPrestagePane(ldapPane *jamfpro.ResourceEnrollmentCustomizationLDAPPane) map[string]any {
+func stateLDAPPrestagePane(ldapPane *enrollment_customization_preview.ResourceLdapPanel) map[string]any {
 	ldapGroupAccess := make([]map[string]any, 0)
-	for _, group := range ldapPane.LDAPGroupAccess {
+	for _, group := range ldapPane.LdapGroupAccess {
 		groupMap := map[string]any{
 			"group_name":     group.GroupName,
-			"ldap_server_id": group.LDAPServerID,
+			"ldap_server_id": group.LdapServerID,
 		}
 		ldapGroupAccess = append(ldapGroupAccess, groupMap)
 	}
@@ -84,7 +85,7 @@ func stateLDAPPrestagePane(ldapPane *jamfpro.ResourceEnrollmentCustomizationLDAP
 }
 
 // stateSSOPrestagePane converts API response to Terraform state format
-func stateSSOPrestagePane(ssoPane *jamfpro.ResourceEnrollmentCustomizationSSOPane) map[string]any {
+func stateSSOPrestagePane(ssoPane *enrollment_customization_preview.ResourceSsoPanel) map[string]any {
 	return map[string]any{
 		"id":                                 ssoPane.ID,
 		"display_name":                       ssoPane.DisplayName,

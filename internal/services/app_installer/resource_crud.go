@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/app_installers"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	crud "github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/sdkv2_crud"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -19,29 +20,18 @@ import (
 // 3. Updates the Terraform state with the ID of the newly created attribute.
 // 4. Initiates a read operation to synchronize the Terraform state with the actual state in Jamf Pro.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
-	// ==== Temp removal since jamf broke this end point in v11.14.0
-	// will reinstate with jamf fix it.
-	// jamf appears to have fixed this and no longer needed as of v11.20.0
-	// will remove in next provider version > v0.28.0
-	//
-	// Check and accept the Jamf App Catalog App Installer terms and conditions
-	// err := checkJamfAppCatalogAppInstallerTermsAndConditions(ctx, client)
-	// if err != nil {
-	// 	return diag.FromErr(fmt.Errorf("failed to ensure Jamf Pro App Installer terms and conditions are accepted: %v", err))
-	// }
-
-	resource, err := construct(d, client)
+	resource, err := construct(ctx, d, client)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("failed to construct Jamf Pro App Installer: %w", err))
 	}
 
-	var creationResponse *jamfpro.ResponseJamfAppCatalogDeploymentCreateAndUpdate
+	var creationResponse *app_installers.CreateDeploymentResponse
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		var apiErr error
-		creationResponse, apiErr = client.CreateJamfAppCatalogAppInstallerDeployment(resource)
+		creationResponse, _, apiErr = client.JamfProAPI.AppInstallers.CreateDeploymentV1(ctx, resource)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -59,14 +49,14 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read reads and states a jamfpro building
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	resourceID := d.Id()
 	var diags diag.Diagnostics
 
-	var response *jamfpro.ResourceJamfAppCatalogDeployment
+	var response *app_installers.ResourceJamfAppCatalogDeployment
 	err := retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetJamfAppCatalogAppInstallerByID(resourceID)
+		response, _, apiErr = client.JamfProAPI.AppInstallers.GetDeploymentByIDV1(ctx, resourceID)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -92,24 +82,24 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update updates a jamfpro building
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
-	return crud.Update(
+	client := meta.(*clients.Clients).V2
+	return crud.UpdateV2(
 		ctx,
 		d,
 		meta,
-		func(d *schema.ResourceData) (*jamfpro.ResourceJamfAppCatalogDeployment, error) {
-			return construct(d, client)
+		func(d *schema.ResourceData) (*app_installers.RequestDeployment, error) {
+			return construct(ctx, d, client)
 		},
-		client.UpdateJamfAppCatalogAppInstallerDeploymentByID,
+		client.JamfProAPI.AppInstallers.UpdateDeploymentByIDV1,
 		readNoCleanup,
 	)
 }
 
 func delete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	return crud.Delete(
+	return crud.DeleteV2(
 		ctx,
 		d,
 		meta,
-		meta.(*jamfpro.Client).DeleteJamfAppCatalogAppInstallerDeploymentByID,
+		meta.(*clients.Clients).V2.JamfProAPI.AppInstallers.DeleteDeploymentByIDV1,
 	)
 }

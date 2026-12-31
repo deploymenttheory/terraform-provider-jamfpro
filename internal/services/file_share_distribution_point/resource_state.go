@@ -4,13 +4,13 @@ package file_share_distribution_point
 import (
 	"strconv"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/file_share_distribution_points"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest File Share Distribution Point information from the Jamf Pro API.
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceFileShareDistributionPoint) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *file_share_distribution_points.ResourceFileShareDistributionPoint) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	resourceData := map[string]any{

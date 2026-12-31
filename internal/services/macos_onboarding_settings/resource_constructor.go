@@ -6,22 +6,22 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/onboarding"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct constructs the macOS onboarding settings resource from the Terraform schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceUpdateOnboardingSettings, error) {
-	var onboardingItems []jamfpro.SubsetOnboardingItemRequest
+func construct(d *schema.ResourceData) (*onboarding.ResourceUpdateOnboardingSettings, error) {
+	var onboardingItems []onboarding.SubsetOnboardingItemRequest
 
 	if v, ok := d.GetOk("onboarding_items"); ok {
 		itemsList := v.(*schema.Set).List()
-		onboardingItems = make([]jamfpro.SubsetOnboardingItemRequest, 0, len(itemsList))
+		onboardingItems = make([]onboarding.SubsetOnboardingItemRequest, 0, len(itemsList))
 
 		for _, item := range itemsList {
 			itemMap := item.(map[string]any)
 
-			onboardingItem := jamfpro.SubsetOnboardingItemRequest{
+			onboardingItem := onboarding.SubsetOnboardingItemRequest{
 				EntityID:              itemMap["entity_id"].(string),
 				SelfServiceEntityType: itemMap["self_service_entity_type"].(string),
 				Priority:              itemMap["priority"].(int),
@@ -35,7 +35,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceUpdateOnboardingSetting
 		}
 	}
 
-	resource := &jamfpro.ResourceUpdateOnboardingSettings{
+	resource := &onboarding.ResourceUpdateOnboardingSettings{
 		Enabled:         d.Get("enabled").(bool),
 		OnboardingItems: onboardingItems,
 	}

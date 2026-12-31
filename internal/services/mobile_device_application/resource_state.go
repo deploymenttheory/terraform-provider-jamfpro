@@ -1,14 +1,14 @@
 package mobile_device_application
 
 import (
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/classic_api/mobile_device_applications"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // updateState updates the Terraform state with the latest ResourceMobileDeviceApplication
-func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceApplication) diag.Diagnostics {
+func updateState(d *schema.ResourceData, resp *mobile_device_applications.Resource) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	d.Set("name", resp.General.Name)
@@ -56,7 +56,9 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceAppli
 				"uri":  resp.General.Icon.URI,
 			},
 		}
-		d.Set("icon", icon)
+		if err := d.Set("icon", icon); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
 
 	if resp.SelfService.SelfServiceDescription != "" || resp.SelfService.NotificationMessage != "" {
@@ -83,7 +85,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceAppli
 		d.Set("self_service", selfService)
 	}
 
-	if resp.VPP.VPPAdminAccountID != 0 {
+	if resp.VPP != nil && resp.VPP.VPPAdminAccountID != 0 {
 		vpp := []map[string]any{
 			{
 				"assign_vpp_device_based_licenses": resp.VPP.AssignVPPDeviceBasedLicenses,
@@ -93,7 +95,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceAppli
 		d.Set("vpp", vpp)
 	}
 
-	if resp.AppConfiguration.Preferences != "" {
+	if resp.AppConfiguration != nil && resp.AppConfiguration.Preferences != "" {
 		appConfig := []map[string]any{
 			{
 				"preferences": utils.NormalizeWhitespace(resp.AppConfiguration.Preferences),
@@ -112,7 +114,7 @@ func updateState(d *schema.ResourceData, resp *jamfpro.ResourceMobileDeviceAppli
 }
 
 // setScope converts the scope structure into a format suitable for setting in the Terraform state.
-func setScope(resp *jamfpro.ResourceMobileDeviceApplication) (map[string]any, error) {
+func setScope(resp *mobile_device_applications.Resource) (map[string]any, error) {
 	scopeData := map[string]any{
 		"all_mobile_devices": resp.Scope.AllMobileDevices,
 		"all_jss_users":      resp.Scope.AllJSSUsers,
@@ -120,27 +122,27 @@ func setScope(resp *jamfpro.ResourceMobileDeviceApplication) (map[string]any, er
 
 	scopeData["mobile_device_ids"] = utils.FlattenSortIDs(
 		resp.Scope.MobileDevices,
-		func(device jamfpro.MobileDeviceApplicationSubsetMobileDevice) int { return device.ID },
+		func(device mobile_device_applications.ScopeMobileDevice) int { return device.ID },
 	)
 	scopeData["mobile_device_group_ids"] = utils.FlattenSortIDs(
 		resp.Scope.MobileDeviceGroups,
-		func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+		func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["jss_user_ids"] = utils.FlattenSortIDs(
 		resp.Scope.JSSUsers,
-		func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+		func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["jss_user_group_ids"] = utils.FlattenSortIDs(
 		resp.Scope.JSSUserGroups,
-		func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+		func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["building_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Buildings,
-		func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+		func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 	)
 	scopeData["department_ids"] = utils.FlattenSortIDs(
 		resp.Scope.Departments,
-		func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+		func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 	)
 
 	limitationsData, err := setLimitations(resp.Scope.Limitations)
@@ -163,13 +165,13 @@ func setScope(resp *jamfpro.ResourceMobileDeviceApplication) (map[string]any, er
 }
 
 // setLimitations collects and formats limitations data for the Terraform state.
-func setLimitations(limitations jamfpro.MobileDeviceApplicationSubsetLimitation) ([]map[string]any, error) {
+func setLimitations(limitations mobile_device_applications.SubsetLimitation) ([]map[string]any, error) {
 	result := map[string]any{}
 
 	if len(limitations.NetworkSegments) > 0 {
 		networkSegmentIDs := utils.FlattenSortIDs(
 			limitations.NetworkSegments,
-			func(segment jamfpro.MobileDeviceApplicationSubsetNetworkSegment) int { return segment.ID },
+			func(segment mobile_device_applications.ScopeNetworkSegment) int { return segment.ID },
 		)
 		if len(networkSegmentIDs) > 0 {
 			result["network_segment_ids"] = networkSegmentIDs
@@ -179,7 +181,7 @@ func setLimitations(limitations jamfpro.MobileDeviceApplicationSubsetLimitation)
 	if len(limitations.Users) > 0 {
 		userNames := utils.FlattenSortStrings(
 			limitations.Users,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) string { return entity.Name },
+			func(entity mobile_device_applications.ScopeEntity) string { return entity.Name },
 		)
 		if len(userNames) > 0 {
 			result["directory_service_or_local_usernames"] = userNames
@@ -189,7 +191,7 @@ func setLimitations(limitations jamfpro.MobileDeviceApplicationSubsetLimitation)
 	if len(limitations.UserGroups) > 0 {
 		userGroupNames := utils.FlattenSortStrings(
 			limitations.UserGroups,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) string { return entity.Name },
+			func(entity mobile_device_applications.ScopeEntity) string { return entity.Name },
 		)
 		if len(userGroupNames) > 0 {
 			result["directory_service_usergroup_names"] = userGroupNames
@@ -204,13 +206,13 @@ func setLimitations(limitations jamfpro.MobileDeviceApplicationSubsetLimitation)
 }
 
 // setExclusions collects and formats exclusion data for the Terraform state.
-func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([]map[string]any, error) {
+func setExclusions(exclusions mobile_device_applications.SubsetExclusion) ([]map[string]any, error) {
 	result := map[string]any{}
 
 	if len(exclusions.MobileDevices) > 0 {
 		computerIDs := utils.FlattenSortIDs(
 			exclusions.MobileDevices,
-			func(device jamfpro.MobileDeviceApplicationSubsetMobileDevice) int { return device.ID },
+			func(device mobile_device_applications.ScopeMobileDevice) int { return device.ID },
 		)
 		if len(computerIDs) > 0 {
 			result["mobile_device_ids"] = computerIDs
@@ -220,7 +222,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.MobileDeviceGroups) > 0 {
 		computerGroupIDs := utils.FlattenSortIDs(
 			exclusions.MobileDeviceGroups,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+			func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 		)
 		if len(computerGroupIDs) > 0 {
 			result["mobile_device_group_ids"] = computerGroupIDs
@@ -230,7 +232,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.Buildings) > 0 {
 		buildingIDs := utils.FlattenSortIDs(
 			exclusions.Buildings,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+			func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 		)
 		if len(buildingIDs) > 0 {
 			result["building_ids"] = buildingIDs
@@ -240,7 +242,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.JSSUsers) > 0 {
 		jssUserIDs := utils.FlattenSortIDs(
 			exclusions.JSSUsers,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+			func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 		)
 		if len(jssUserIDs) > 0 {
 			result["jss_user_ids"] = jssUserIDs
@@ -250,7 +252,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.JSSUserGroups) > 0 {
 		jssUserGroupIDs := utils.FlattenSortIDs(
 			exclusions.JSSUserGroups,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+			func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 		)
 		if len(jssUserGroupIDs) > 0 {
 			result["jss_user_group_ids"] = jssUserGroupIDs
@@ -260,7 +262,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.Departments) > 0 {
 		departmentIDs := utils.FlattenSortIDs(
 			exclusions.Departments,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) int { return entity.ID },
+			func(entity mobile_device_applications.ScopeEntity) int { return entity.ID },
 		)
 		if len(departmentIDs) > 0 {
 			result["department_ids"] = departmentIDs
@@ -270,7 +272,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.NetworkSegments) > 0 {
 		networkSegmentIDs := utils.FlattenSortIDs(
 			exclusions.NetworkSegments,
-			func(segment jamfpro.MobileDeviceApplicationSubsetNetworkSegment) int { return segment.ID },
+			func(segment mobile_device_applications.ScopeNetworkSegment) int { return segment.ID },
 		)
 		if len(networkSegmentIDs) > 0 {
 			result["network_segment_ids"] = networkSegmentIDs
@@ -280,7 +282,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.Users) > 0 {
 		userNames := utils.FlattenSortStrings(
 			exclusions.Users,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) string { return entity.Name },
+			func(entity mobile_device_applications.ScopeEntity) string { return entity.Name },
 		)
 		if len(userNames) > 0 {
 			result["directory_service_or_local_usernames"] = userNames
@@ -290,7 +292,7 @@ func setExclusions(exclusions jamfpro.MobileDeviceApplicationSubsetExclusion) ([
 	if len(exclusions.UserGroups) > 0 {
 		userGroupNames := utils.FlattenSortStrings(
 			exclusions.UserGroups,
-			func(entity jamfpro.MobileDeviceApplicationSubsetScopeEntity) string { return entity.Name },
+			func(entity mobile_device_applications.ScopeEntity) string { return entity.Name },
 		)
 		if len(userGroupNames) > 0 {
 			result["directory_service_usergroup_names"] = userGroupNames

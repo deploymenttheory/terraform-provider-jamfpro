@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/managed_software_updates"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct builds a ResourceManagedSoftwareUpdatePlan object from the provided schema data.
-func construct(d *schema.ResourceData) (*jamfpro.ResourceManagedSoftwareUpdatePlan, error) {
-	resource := &jamfpro.ResourceManagedSoftwareUpdatePlan{
-		Config: jamfpro.ResourcManagedSoftwareUpdatePlanConfig{},
+func construct(d *schema.ResourceData) (*managed_software_updates.RequestPlanCreate, error) {
+	resource := &managed_software_updates.RequestPlanCreate{
+		Config: managed_software_updates.PlanConfig{},
 	}
 
 	// Handle group
@@ -20,7 +20,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceManagedSoftwareUpdatePl
 		groupList := v.([]any)
 		if len(groupList) > 0 {
 			group := groupList[0].(map[string]any)
-			resource.Group = jamfpro.ResourcManagedSoftwareUpdatePlanObject{
+			resource.Group = managed_software_updates.PlanObject{
 				GroupId:    group["group_id"].(string),
 				ObjectType: group["object_type"].(string),
 			}
@@ -32,7 +32,7 @@ func construct(d *schema.ResourceData) (*jamfpro.ResourceManagedSoftwareUpdatePl
 		deviceList := v.([]any)
 		if len(deviceList) > 0 {
 			device := deviceList[0].(map[string]any)
-			resource.Devices = []jamfpro.ResourcManagedSoftwareUpdatePlanObject{
+			resource.Devices = []managed_software_updates.PlanObject{
 				{
 					DeviceId:   device["device_id"].(string),
 					ObjectType: device["object_type"].(string),

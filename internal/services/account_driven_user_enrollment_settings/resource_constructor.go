@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // construct builds the request for UpdateADUESessionTokenSettings
-func construct(d *schema.ResourceData) (*jamfpro.ResourceADUETokenSettings, error) {
-	resource := &jamfpro.ResourceADUETokenSettings{
+func construct(d *schema.ResourceData) (*enrollment.ResourceADUESessionTokenSettings, error) {
+	resource := &enrollment.ResourceADUESessionTokenSettings{
 		Enabled: d.Get("enabled").(bool),
 	}
 

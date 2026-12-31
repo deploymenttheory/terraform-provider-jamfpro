@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/deploymenttheory/go-api-sdk-jamfpro/sdk/jamfpro"
+	"github.com/deploymenttheory/go-sdk-jamfpro-v2/jamfpro/jamf_pro_api/enrollment"
+	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/clients"
 	"github.com/deploymenttheory/terraform-provider-jamfpro/internal/common/errors"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -14,7 +15,7 @@ import (
 
 // create is responsible for initializing the Jamf Pro Account Driven User Enrollment Settings in Terraform.
 func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	settings, err := construct(d)
@@ -23,7 +24,7 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 	}
 
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, apiErr := client.UpdateADUESessionTokenSettings(*settings)
+		_, _, apiErr := client.JamfProAPI.Enrollment.UpdateADUESessionTokenSettingsV1(ctx, settings)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -41,14 +42,14 @@ func create(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 
 // read is responsible for reading the current state of the Jamf Pro Account Driven User Enrollment Settings.
 func read(ctx context.Context, d *schema.ResourceData, meta any, cleanup bool) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 	var err error
 
-	var response *jamfpro.ResourceADUETokenSettings
+	var response *enrollment.ResourceADUESessionTokenSettings
 	err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutRead), func() *retry.RetryError {
 		var apiErr error
-		response, apiErr = client.GetADUESessionTokenSettings()
+		response, _, apiErr = client.JamfProAPI.Enrollment.GetADUESessionTokenSettingsV1(ctx)
 		if apiErr != nil {
 			return retry.RetryableError(apiErr)
 		}
@@ -74,7 +75,7 @@ func readNoCleanup(ctx context.Context, d *schema.ResourceData, meta any) diag.D
 
 // update is responsible for updating the Jamf Pro Account Driven User Enrollment Settings.
 func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
-	client := meta.(*jamfpro.Client)
+	client := meta.(*clients.Clients).V2
 	var diags diag.Diagnostics
 
 	if d.HasChanges("enabled", "expiration_interval_days", "expiration_interval_seconds") {
@@ -84,7 +85,7 @@ func update(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnost
 		}
 
 		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			_, apiErr := client.UpdateADUESessionTokenSettings(*settings)
+			_, _, apiErr := client.JamfProAPI.Enrollment.UpdateADUESessionTokenSettingsV1(ctx, settings)
 			if apiErr != nil {
 				return retry.RetryableError(apiErr)
 			}
